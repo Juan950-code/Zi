@@ -1,2 +1,99 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Zi</title></head><body><p>Base inicial del proyecto Zi.</p></body></html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supervivencia 2D — MVP 1</title>
+<style>
+:root{color-scheme:dark;--panel:#17251d;--line:#3e5a45;--text:#edf5e9;--muted:#a9bba9;--accent:#b9dc75}
+*{box-sizing:border-box}body{margin:0;background:#101912;color:var(--text);font:15px system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;background:#17251d;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}header small{color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px}
+#game-wrap{position:relative;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:#263f2b;min-height:440px}
+#game{width:100%;height:100%;min-height:440px}canvas{display:block;image-rendering:pixelated}
+aside,.help{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px}
+h2{font-size:15px;margin:0 0 10px}#inventory{display:grid;gap:7px}.item{display:flex;justify-content:space-between;padding:7px 9px;background:#223329;border-radius:6px}
+button{background:#35583c;color:white;border:1px solid #66875d;border-radius:7px;padding:8px 10px;font:inherit;cursor:pointer}button:hover{background:#456e4b}button:disabled{opacity:.4;cursor:not-allowed}
+.actions{display:grid;gap:8px;margin-top:12px}.status{color:var(--muted);font-size:13px;line-height:1.5;margin-top:12px}
+#message{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#101912dd;border:1px solid #77936c;padding:8px 12px;border-radius:7px;white-space:nowrap;pointer-events:none}
+#modal{display:none;position:absolute;inset:0;background:#09110ddd;align-items:center;justify-content:center;padding:18px}
+.modal-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(420px,100%);max-height:90%;overflow:auto}
+.recipe{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.help{grid-column:1/-1;color:var(--muted);font-size:13px}.help strong{color:var(--text)}
+@media(max-width:720px){main{grid-template-columns:1fr}#game-wrap,#game{min-height:380px}aside{order:2}.help{order:3}header{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div><h1>🌲 Supervivencia 2D</h1><small>MVP 1 · Explora, recolecta y fabrica</small></div><small>Progreso guardado automáticamente</small></header>
+<main>
+<section id="game-wrap"><div id="game"></div><div id="message">WASD o flechas para moverte · E para recolectar</div>
+<div id="modal"><div class="modal-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="modal-title">Inventario</h2><button id="close">Cerrar (Esc)</button></div><div id="modal-content"></div></div></div></section>
+<aside><h2>🎒 Inventario</h2><div id="inventory"></div><div class="actions"><button id="craft-btn">🛠️ Fabricar (C)</button><button id="save-btn">💾 Guardar partida</button><button id="reset-btn">↻ Reiniciar partida</button></div><p class="status" id="status">Acércate a un recurso y pulsa E.</p></aside>
+<div class="help"><strong>Controles:</strong> WASD / flechas: moverse · E: recolectar · I: inventario · C: fabricación · Esc: cerrar ventana. Recolecta madera, piedra y fibra para fabricar herramientas y una mesa de trabajo.</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+<script>
+(()=>{
+const SAVE_KEY='supervivencia2d_mvp1';
+const defaults={wood:0,stone:0,fiber:0,berries:0,axe:0,pickaxe:0,workbench:0};
+let bag={...defaults},game,player,resources=[],keys={},lastSave=0;
+const names={wood:'Madera',stone:'Piedra',fiber:'Fibra',berries:'Bayas',axe:'Hacha',pickaxe:'Pico',workbench:'Mesa de trabajo'};
+const recipes=[
+ {id:'axe',label:'Hacha',cost:{wood:5,stone:2},desc:'Herramienta para conseguir madera más rápido.'},
+ {id:'pickaxe',label:'Pico',cost:{wood:3,stone:5},desc:'Herramienta para conseguir piedra más rápido.'},
+ {id:'workbench',label:'Mesa de trabajo',cost:{wood:10,stone:4,fiber:3},desc:'Estación básica de fabricación.'}
+];
+function load(){try{const data=JSON.parse(localStorage.getItem(SAVE_KEY));if(data)bag={...defaults,...data}}catch(e){}}
+function save(){localStorage.setItem(SAVE_KEY,JSON.stringify(bag));document.getElementById('status').textContent='Partida guardada en este navegador.'}
+function renderBag(){const el=document.getElementById('inventory');el.innerHTML='';Object.keys(names).forEach(k=>{if(bag[k]>0||['wood','stone','fiber','berries'].includes(k)){const d=document.createElement('div');d.className='item';d.innerHTML='<span>'+names[k]+'</span><strong>'+bag[k]+'</strong>';el.appendChild(d)}})}
+function say(t){document.getElementById('message').textContent=t}
+function modal(title,html){document.getElementById('modal-title').textContent=title;document.getElementById('modal-content').innerHTML=html;document.getElementById('modal').style.display='flex'}
+function closeModal(){document.getElementById('modal').style.display='none'}
+function can(cost){return Object.entries(cost).every(([k,v])=>bag[k]>=v)}
+function costText(cost){return Object.entries(cost).map(([k,v])=>v+' '+names[k].toLowerCase()).join(', ')}
+function openCraft(){modal('Fabricación',recipes.map(r=>'<div class="recipe"><div><strong>'+r.label+'</strong><div style="font-size:12px;color:#a9bba9">'+r.desc+'<br>Coste: '+costText(r.cost)+'</div></div><button data-craft="'+r.id+'" '+(bag[r.id]?'disabled':'')+'>'+(bag[r.id]?'Creado':'Fabricar')+'</button></div>').join('')+'<p style="font-size:12px;color:#a9bba9">Las recetas se desbloquean desde el inicio en este primer prototipo.</p>');document.querySelectorAll('[data-craft]').forEach(b=>b.onclick=()=>{const r=recipes.find(x=>x.id===b.dataset.craft);if(bag[r.id])return;if(!can(r.cost)){say('No tienes materiales suficientes.');return}Object.entries(r.cost).forEach(([k,v])=>bag[k]-=v);bag[r.id]=1;renderBag();save();openCraft();say('¡Fabricaste '+r.label+'!')})}
+function openInventory(){modal('Inventario',Object.keys(names).map(k=>'<div class="item"><span>'+names[k]+'</span><strong>'+bag[k]+'</strong></div>').join(''))}
+document.getElementById('close').onclick=closeModal;document.getElementById('craft-btn').onclick=openCraft;document.getElementById('save-btn').onclick=save;
+document.getElementById('reset-btn').onclick=()=>{if(confirm('¿Borrar toda la partida guardada y empezar de nuevo?')){bag={...defaults};save();renderBag();say('Partida reiniciada.')}};
+load();renderBag();
+if(!window.Phaser){say('No se pudo cargar Phaser. Revisa tu conexión a internet.');return}
+const config={type:Phaser.AUTO,parent:'game',width:900,height:560,backgroundColor:'#5a8c4c',pixelArt:true,physics:{default:'arcade',arcade:{debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload,create,update}};
+game=new Phaser.Game(config);
+function preload(){}
+function create(){
+ const s=this;
+ // Suelo con pequeñas motas para dar textura pixel-art.
+ for(let y=0;y<560;y+=32)for(let x=0;x<900;x+=32){s.add.rectangle(x+16,y+16,31,31,((x/32+y/32)%2)?0x5a8c4c:0x568647).setStrokeStyle(1,0x4d7b42,0.25);if((x*7+y*3)%5===0)s.add.rectangle(x+8,y+9,3,3,0x83a85b)}
+ // Decoración y recursos recolectables.
+ for(let i=0;i<34;i++){let x=Phaser.Math.Between(35,865),y=Phaser.Math.Between(35,525);if(Math.abs(x-450)<95&&Math.abs(y-280)<90)continue;let type=['tree','tree','rock','bush'][i%4];addResource(s,x,y,type)}
+ player=s.add.container(450,280);const shadow=s.add.ellipse(0,12,24,10,0x203321,.5);const body=s.add.rectangle(0,0,17,22,0x3979c7).setStrokeStyle(2,0x183d68);const head=s.add.rectangle(0,-14,13,12,0xe6b987).setStrokeStyle(1,0x704b31);const hair=s.add.rectangle(0,-20,13,4,0x493326);player.add([shadow,body,head,hair]);s.physics.add.existing(player);player.body.setSize(18,22);player.body.setCollideWorldBounds(true);
+ keys=s.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,C,ESC');
+ s.input.keyboard.on('keydown-E',()=>gather(s));s.input.keyboard.on('keydown-I',()=>openInventory());s.input.keyboard.on('keydown-C',openCraft);s.input.keyboard.on('keydown-ESC',closeModal);
+ say('Explora el bosque y acércate a los recursos.');
+}
+function addResource(s,x,y,type){
+ const c=s.add.container(x,y);let obj;
+ if(type==='tree'){obj=s.add.container(0,0);obj.add([s.add.rectangle(0,9,12,25,0x76502e),s.add.circle(0,-7,19,0x24613a).setStrokeStyle(2,0x17452a),s.add.circle(-10,-12,11,0x2f7842),s.add.circle(10,-12,11,0x2f7842)])}
+ if(type==='rock'){obj=s.add.container(0,0);obj.add([s.add.ellipse(0,3,30,22,0x858d8d).setStrokeStyle(2,0x505858),s.add.line(-6,-3,0,0,7,-4,0xadb6b4,2)])}
+ if(type==='bush'){obj=s.add.container(0,0);obj.add([s.add.circle(-7,0,10,0x397d3c),s.add.circle(6,-3,11,0x438a42),s.add.circle(0,5,10,0x2f7038),s.add.circle(-4,-3,2,0xc84b4b),s.add.circle(7,2,2,0xc84b4b)])}
+ c.add(obj);c.setSize(34,38);s.physics.add.existing(c,true);resources.push({x,y,type,container:c,active:true});
+}
+function gather(s){
+ let target=null,dist=60;resources.forEach(r=>{if(!r.active)return;const d=Phaser.Math.Distance.Between(player.x,player.y,r.x,r.y);if(d<dist){dist=d;target=r}});
+ if(!target){say('No hay recursos cerca. Acércate a un árbol, roca o arbusto.');return}
+ let amount=1;
+ if(target.type==='tree'){amount=bag.axe?3:1;bag.wood+=amount;say('Recolectaste '+amount+' de madera.')}
+ if(target.type==='rock'){amount=bag.pickaxe?3:1;bag.stone+=amount;say('Recolectaste '+amount+' de piedra.')}
+ if(target.type==='bush'){bag.fiber+=1;bag.berries+=1;say('Recolectaste 1 fibra y 1 baya.')}
+ target.active=false;target.container.destroy();renderBag();save();
+}
+function update(){
+ if(!player)return;const speed=175;let vx=0,vy=0;
+ if(keys.A.isDown||keys.LEFT.isDown)vx=-1;if(keys.D.isDown||keys.RIGHT.isDown)vx=1;if(keys.W.isDown||keys.UP.isDown)vy=-1;if(keys.S.isDown||keys.DOWN.isDown)vy=1;
+ if(vx&&vy){vx*=.707;vy*=.707}player.body.setVelocity(vx*speed,vy*speed);
+}
+})();
+</script>
+</body>
+</html>
