@@ -71,6 +71,28 @@ button:hover{filter:brightness(1.2)}button:disabled{opacity:.45;cursor:not-allow
 .px-berries{background-image:var(--px-berries)}
 .px-workbench{background-image:var(--px-workbench)}
 .px-pickaxe{background-image:var(--px-pickaxe)}
+@keyframes enterPanel{from{opacity:0;transform:translateY(14px) scale(.96)}70%{transform:translateY(-3px)}to{opacity:1;transform:none}}
+@keyframes exitPanel{to{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes shine{0%,45%{background:#5b5129;box-shadow:inset 0 0 0 3px #ffe065}100%{background:transparent}}
+@keyframes pop{40%{transform:scale(1.26) translateY(-3px)}}
+@keyframes rise{0%{transform:translateY(8px)}70%{opacity:1}100%{transform:translateY(-18px);opacity:0}}
+@keyframes blinkLife{50%{filter:brightness(1.9);background:#932d27;transform:translateX(2px)}}
+@keyframes fillBar{from{width:0}to{width:100%}}
+@keyframes hammer{50%{transform:rotate(-32deg)}}
+.modal-card{animation:enterPanel .2s ease-out}
+#modal.leaving .modal-card{animation:exitPanel .15s forwards;pointer-events:none}
+.item{position:relative}
+.reward{animation:shine .8s}
+.reward .px,.restored{animation:pop .38s ease-out}
+.bonus{position:absolute;right:6px;top:0;background:#29222c;border:2px solid #ebad51;padding:0 4px;color:#ffe76c;animation:rise 1s forwards;z-index:2;pointer-events:none}
+.damage{animation:blinkLife .28s steps(2) 2}
+#process{margin-top:12px;background:#211b27;border:2px solid #ac743e;padding:10px;color:#ffe4a2;font-size:20px}
+#process .px-craft{animation:hammer .4s steps(4) infinite}
+.track{background:#15121b;border:2px solid #bf8340;padding:3px;margin:6px 0}
+.track div{height:13px;background:repeating-linear-gradient(90deg,#aee64c 0 12px,#53812c 12px 15px);animation:fillBar 1.5s steps(28) forwards}
+button:active:not(:disabled){transform:translateY(2px)}
+#message{white-space:normal;width:max-content;max-width:94%;text-align:center}
+@media(prefers-reduced-motion:reduce){.modal-card,#modal.leaving .modal-card,.reward,.reward .px,.damage,.restored,.bonus,#process .px-craft{animation:none}}
 </style>
 </head>
 <body>
@@ -163,13 +185,75 @@ function save(){
  const checkpoint={...bag};
  for(const e of impacts)for(const [k,n] of Object.entries(e.items))checkpoint[k]+=n;
  localStorage.setItem(SAVE_KEY,JSON.stringify(checkpoint));document.getElementById('status').textContent='Partida guardada en este navegador.'}
-function renderBag(){const el=document.getElementById('inventory');el.innerHTML='';Object.keys(names).forEach(k=>{if(bag[k]>0||['wood','stone','fiber','berries'].includes(k)){const d=document.createElement('div');d.className='item';d.innerHTML='<span><span class="icon">'+icons[k]+'</span><br>'+names[k]+'</span><strong>'+bag[k]+'</strong>';el.appendChild(d)}});document.getElementById('goal').textContent=(bag.workbench?1:0)+' / 1'}
+function renderBag(){const el=document.getElementById('inventory');el.innerHTML='';Object.keys(names).forEach(k=>{if(bag[k]>0||['wood','stone','fiber','berries'].includes(k)){const d=document.createElement('div');d.className='item';d.dataset.slot=k;d.innerHTML='<span><span class="icon">'+icons[k]+'</span><br>'+names[k]+'</span><strong>'+bag[k]+'</strong>';el.appendChild(d)}});document.getElementById('goal').textContent=(bag.workbench?1:0)+' / 1'}
 function say(t){document.getElementById('message').textContent=t}
-function modal(title,html){document.getElementById('modal-title').innerHTML=title;document.getElementById('modal-content').innerHTML=html;document.getElementById('modal').style.display='flex'}
-function closeModal(){document.getElementById('modal').style.display='none'}
+const overlay=document.getElementById('modal'),card=overlay.querySelector('.modal-card');
+let closing,job;
+function stopJob(){
+ clearTimeout(job);job=null
+}
+function modal(title,html){
+ stopJob();clearTimeout(closing);
+ overlay.classList.remove('leaving');
+ document.getElementById('modal-title').innerHTML=title;
+ document.getElementById('modal-content').innerHTML=html;
+ overlay.style.display='flex';
+}
+function closeModal(){
+ if(overlay.classList.contains('leaving'))return;
+ stopJob();overlay.classList.add('leaving');
+ closing=setTimeout(()=>{overlay.style.display='none';overlay.classList.remove('leaving')},145)
+}
+function receive(items){
+ for(const [key,n] of Object.entries(items)){
+  const slot=document.querySelector('[data-slot="'+key+'"]');
+  if(!slot)continue;
+  slot.classList.add('reward');
+  const label=document.createElement('span');
+  label.className='bonus';label.textContent='+'+n;
+  slot.append(label);
+  setTimeout(()=>{label.remove();slot.classList.remove('reward')},1050)
+ }
+}
+let health=4;
+function showHealth(value){
+ const box=document.querySelector('#hud .hud-box');
+ const lost=value<health;
+ health=Math.max(0,Math.min(5,value));
+ box.setAttribute('aria-label','Vida '+health+' de 5');
+ box.innerHTML=icon('heart').repeat(health)+icon('empty').repeat(5-health);
+ if(lost){
+  box.classList.remove('damage');void box.offsetWidth;box.classList.add('damage')
+ }else if(health)box.children[health-1].classList.add('restored')
+}
 function can(cost){return Object.entries(cost).every(([k,v])=>bag[k]>=v)}
 function costText(cost){return Object.entries(cost).map(([k,v])=>icons[k]+' '+v).join('　')}
-function openCraft(){modal('<i aria-hidden="true" class="px px-craft"></i> FABRICACIÓN',recipes.map(r=>'<div class="recipe"><div><b>'+icons[r.id]+' '+r.label+'</b><small>'+r.desc+'<br>Materiales: '+costText(r.cost)+'</small></div><button data-craft="'+r.id+'" '+(bag[r.id]?'disabled':'')+'>'+(bag[r.id]?'Creado':'Fabricar')+'</button></div>').join(''));document.querySelectorAll('[data-craft]').forEach(b=>b.onclick=()=>{const r=recipes.find(x=>x.id===b.dataset.craft);if(bag[r.id])return;if(!can(r.cost)){say('No tienes materiales suficientes.');return}Object.entries(r.cost).forEach(([k,v])=>bag[k]-=v);bag[r.id]=1;renderBag();save();openCraft();say('¡Fabricaste '+r.label+'!')})}
+function openCraft(){
+ modal(icon('craft')+' FABRICACIÓN',recipes.map(r=>
+  '<div class="recipe"><div><b>'+icons[r.id]+' '+r.label+'</b><small>'+r.desc+'<br>Materiales: '+costText(r.cost)+'</small></div><button data-craft="'+r.id+'" '+(bag[r.id]?'disabled':'')+'>'+(bag[r.id]?'Creado':'Fabricar')+'</button></div>'
+ ).join('')+'<div id="process" role="status">Elige una receta.</div>');
+ const info=document.getElementById('process');
+ const buttons=overlay.querySelectorAll('[data-craft]');
+ buttons.forEach(b=>b.onclick=()=>{
+  const r=recipes.find(x=>x.id===b.dataset.craft);
+  if(job||bag[r.id]||overlay.classList.contains('leaving'))return;
+  if(!can(r.cost)){
+   info.textContent='Falta material: '+Object.entries(r.cost).filter(([k,v])=>v>bag[k]).map(([k,v])=>names[k]+' × '+(v-bag[k])).join(' · ');
+   return
+  }
+  buttons.forEach(btn=>btn.disabled=true);
+  info.innerHTML=icon('craft')+' Fabricando '+r.label+'…<div class="track"><div></div></div><small>Esc para cancelar</small>';
+  job=setTimeout(()=>{
+   job=null;
+   if(!can(r.cost)||bag[r.id]){openCraft();return}
+   for(const [k,v] of Object.entries(r.cost))bag[k]-=v;
+   bag[r.id]=1;renderBag();save();receive({[r.id]:1});openCraft();
+   document.getElementById('process').innerHTML=icons[r.id]+' ¡Fabricaste '+r.label+'!';
+   overlay.querySelector('[data-craft="'+r.id+'"]').closest('.recipe').classList.add('reward');
+   say('¡Fabricaste '+r.label+'!')
+  },1500)
+ })
+}
 function openInventory(){modal('<i aria-hidden="true" class="px px-bag"></i> INVENTARIO',Object.keys(names).map(k=>'<div class="recipe"><b>'+icons[k]+' '+names[k]+'</b><strong>'+bag[k]+'</strong></div>').join(''))}
 function openPause(){modal('<i aria-hidden="true" class="px px-pause"></i> MENÚ DE PAUSA','<div class="actions"><button class="green" id="resume"><i aria-hidden="true" class="px px-play"></i> Continuar</button><button id="pause-save"><i aria-hidden="true" class="px px-save"></i> Guardar partida</button><button id="pause-close"><i aria-hidden="true" class="px px-back"></i> Volver al juego</button></div>');document.getElementById('resume').onclick=closeModal;document.getElementById('pause-close').onclick=closeModal;document.getElementById('pause-save').onclick=()=>{save();closeModal()}}
 document.getElementById('close').onclick=closeModal;document.getElementById('craft-btn').onclick=openCraft;document.getElementById('save-btn').onclick=save;document.getElementById('pause-btn').onclick=openPause;
@@ -471,7 +555,7 @@ function animateHarvest(delta){
    impacts.splice(i,1);
    for(const [k,n] of Object.entries(items))bag[k]+=n;
    say(Object.entries(items).map(([k,n])=>'+'+n+' '+names[k]).join(' · '));
-   releaseEffect(e);renderBag();save()
+   releaseEffect(e);renderBag();receive(items);save()
   }
  }
 }
