@@ -240,7 +240,74 @@ function direction(x,y){
 const config={type:Phaser.AUTO,parent:'game',width:900,height:560,backgroundColor:'#5a8c4c',pixelArt:true,physics:{default:'arcade',arcade:{debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload,create,update}};
 new Phaser.Game(config);
 function preload(){this.load.image('atlas',sheet.src)}
+// Environmental effects share a clock so opening a menu freezes the whole scene.
+let natureTick;
+function environment(scene,plants,ground){
+ const water=scene.add.graphics(),flame=scene.add.graphics().setDepth(141.5);
+ const glow=scene.add.ellipse(652,115,100,68,0xff9820,.16).setDepth(141.1).setBlendMode(Phaser.BlendModes.ADD);
+ const shore=[];
+ for(let x=0;x<190;x+=3){
+  const column=ground.getImageData(x,450,1,110).data;
+  for(let i=0;i<110;i++){
+   if(column[i*4+2]>175&&column[i*4]<120){shore.push([x,450+i]);break}
+  }
+ }
+ let ms=0,prev=-1;
+ const {sin,cos,round}=Math;
+ return delta=>{
+  ms+=delta;
+  const frame=Math.floor(ms/75);
+  if(frame===prev)return;
+  prev=frame;
+  const t=frame*.075;
+  for(const p of plants){
+   if(!p.obj.active)continue;
+   const wave=sin(t*2.3-p.x*.014+p.y*.008),gust=.58+.42*sin(t*1.34-p.x*.01);
+   const breeze=wave*gust+.19*sin(t*5+p.y);
+   if(!p.leaves){p.obj.rotation=breeze*.19;continue}
+   p.shadow.x=round(3*breeze);
+   p.shadow.scaleX=1+.07*breeze;
+   const l=p.leaves.clear();
+   for(let j=0;j<8;j++){
+    const a=j*2.4,dx=cos(a)*p.w*.25,dy=sin(a)*p.h*.16;
+    const x=round(dx+breeze*3),y=round(-p.h*.61+dy+sin(a+t*3)*1.5);
+    l.fillStyle(j%2?0x173f32:0x235b36,.66).fillRect(x-2,y+2,6,3);
+    l.fillStyle(j%2?0x7dcf24:0x4aa628,.92).fillRect(x,y,5,3).fillRect(x+round(2*breeze),y-2,3,2)
+   }
+  }
+  water.clear();
+  for(const [x,y] of shore){
+   const crest=sin(3*t+x*.065),v=y+4+round(crest*3);
+   water.fillStyle(0x64deff,.58).fillRect(x,v,4,2);
+   if(crest>.25)water.fillStyle(0xeaffff,.88).fillRect(x,v,4,1);
+   for(let k=1;k<6;k++){
+    const u=v+k*14+round(3*sin(x*.1+k+t));
+    if(sin(x*.17+2*t+k*9)>.45)water.fillStyle(0x87e6ff,.65).fillRect(x,u,4,2)
+   }
+  }
+  flame.clear();
+  const flicker=sin(t*15)+.6*cos(t*23);
+  glow.alpha=.15+.04*flicker;
+  // Overlapping rising tongues and a white-hot centre.
+  for(let i=0;i<4;i++){
+   const h=round([18,13,12,8][i]+flicker+2*sin(i*3+t*10));
+   for(let j=0;j<h;j++){
+    const w=Math.max(1,round((8-i*1.7)*(1-j/h)**.65));
+    const x=round(652+sin(j*.34-t*9)*j*.19+cos(t*5)*j*.13);
+    flame.fillStyle([0xd4480a,0xff8f08,0xffd636,0xfffee0][i]).fillRect(x-w,117-j*2,w*2,2)
+   }
+  }
+  for(let j=0;j<16;j++){
+   const smoke=j>9,u=(t*(smoke?.51:.94)+j*.38197)%1;
+   const x=round(652+sin(j*4+u*5)*7+u*(10+sin(t*2)*5)),y=round(100-u*66);
+   const size=smoke?round(4+u*7):2;
+   flame.fillStyle(smoke?0xdad6bd:j%2?0xffed85:0xff9a19,(1-u)*(smoke?.48:1)).fillRect(x,y,size,size)
+  }
+ }
+}
+
 function create(){
+ const plants=[];
  const s=this, atlas=s.textures.get('atlas').getSourceImage();
  // Isolate each sprite by removing the grass connected to the outer edge.
  function sprite(name,x,y,w,h){
@@ -253,7 +320,9 @@ function create(){
   }
   for(let i=0;i<w*h;i++)if(i<w||i>=w*(h-1)||i%w===0||i%w===w-1)visit(i);
   while(queue.length){const i=queue.pop();visit(i-w);visit(i+w);if(i%w)visit(i-1);if(i%w<w-1)visit(i+1)}
-  ctx.putImageData(pixels,0,0);t.refresh()
+  ctx.putImageData(pixels,0,0);
+  if(name==='fence'){ctx.clearRect(0,67,121,70);ctx.clearRect(247,67,50,70)}
+  t.refresh()
  }
  bakeHero(s);
  sprite('tree',839,104,176,199);
@@ -274,10 +343,20 @@ function create(){
  }
  g.save();g.beginPath();g.moveTo(0,451);g.lineTo(85,472);g.lineTo(183,524);g.lineTo(211,560);g.lineTo(0,560);g.clip();g.drawImage(atlas,0,440,300,171,0,440,211,120);g.restore();
  ground.refresh();s.add.image(0,0,'meadow').setOrigin(0);
- for(let i=0;i<53;i++)s.add.image(random()*900,random()*440,i%7?'grass':'flowers').setScale(.29+random()*.19);
+ for(let i=0;i<53;i++){
+  const x=random()*900,y=random()*440;
+  const obj=s.add.image(x,y,i%7?'grass':'flowers').setScale(.29+random()*.19).setOrigin(.5,1);
+  obj.y+=obj.displayHeight/2;
+  plants.push({obj,x,y})
+ }
  function place(key,x,y,scale,type){
   const c=s.add.container(x,y).setDepth(y);
   c.add([s.add.ellipse(0,-3,s.textures.get(key).getSourceImage().width*scale*.84,13,0x104b32,.42),s.add.image(0,0,key).setOrigin(.5,1).setScale(scale)]);
+  if(type==='tree'||type==='bush'){
+   const leaves=s.add.graphics(),img=c.getAt(1);
+   c.add(leaves);
+   plants.push({obj:c,x,y,leaves,shadow:c.getAt(0),w:img.displayWidth,h:img.displayHeight})
+  }
   if(type)resources.push({x,y,type,container:c,active:true});
  }
  place('fence',628,141,.72);
@@ -286,6 +365,7 @@ function create(){
  bush:[[118,222],[263,155],[533,224],[847,273],[344,311],[486,399],[233,436],[775,367],[93,460]],
  rock:[[121,108],[403,211],[618,271],[140,334],[698,408],[414,497],[824,521],[737,132]]};
  for(const [type,points] of Object.entries(groups))points.forEach(([x,y],i)=>place(type==='tree'&&i%2?'oak':type,x,y,.48+random()*.19,type));
+ natureTick=environment(s,plants,g);
  player=s.add.container(450,280).setDepth(281);
  player.add(s.add.image(0,0,'motion',0).setOrigin(.5,40/48).setScale(2));
  s.physics.add.existing(player);player.body.setSize(18,22,false).setOffset(-9,-22);player.body.setCollideWorldBounds(true);
@@ -312,6 +392,7 @@ function collect(target){
 function update(time,delta){
  if(!player)return;
  if(inMenu()){player.body.setVelocity(0,0);return}
+ natureTick(delta);
  elapsed+=delta;
  let vx=0,vy=0;
  if(action){
