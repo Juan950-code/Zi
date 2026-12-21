@@ -95,6 +95,7 @@ button:hover{filter:brightness(1.2)}button:disabled{opacity:.45;cursor:not-allow
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
 <script>
 (()=>{
+const impacts=[],itemArt={};
 const SAVE_KEY='supervivencia2d_mvp1';
 const defaults={wood:0,stone:0,fiber:0,berries:0,axe:0,pickaxe:0,workbench:0};
 let bag={...defaults},player,resources=[],keys={};
@@ -146,6 +147,7 @@ sheet.onload=()=>{
    }
    ctx.putImageData(img,0,0);
   }
+  if(["wood","stone","berries","fiber"].includes(k))itemArt[k]=c;
   document.documentElement.style.setProperty('--px-'+k,'url('+c.toDataURL()+')')
  }
 };
@@ -156,7 +158,11 @@ const recipes=[
 {id:'workbench',label:'Mesa de trabajo',cost:{wood:10,stone:4,fiber:3},desc:'Estación básica de fabricación.'}
 ];
 function load(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(d)bag={...defaults,...d}}catch(e){}}
-function save(){localStorage.setItem(SAVE_KEY,JSON.stringify(bag));document.getElementById('status').textContent='Partida guardada en este navegador.'}
+function save(){
+ // Include airborne loot in the checkpoint if the tab closes before landing.
+ const checkpoint={...bag};
+ for(const e of impacts)for(const [k,n] of Object.entries(e.items))checkpoint[k]+=n;
+ localStorage.setItem(SAVE_KEY,JSON.stringify(checkpoint));document.getElementById('status').textContent='Partida guardada en este navegador.'}
 function renderBag(){const el=document.getElementById('inventory');el.innerHTML='';Object.keys(names).forEach(k=>{if(bag[k]>0||['wood','stone','fiber','berries'].includes(k)){const d=document.createElement('div');d.className='item';d.innerHTML='<span><span class="icon">'+icons[k]+'</span><br>'+names[k]+'</span><strong>'+bag[k]+'</strong>';el.appendChild(d)}});document.getElementById('goal').textContent=(bag.workbench?1:0)+' / 1'}
 function say(t){document.getElementById('message').textContent=t}
 function modal(title,html){document.getElementById('modal-title').innerHTML=title;document.getElementById('modal-content').innerHTML=html;document.getElementById('modal').style.display='flex'}
@@ -167,7 +173,7 @@ function openCraft(){modal('<i aria-hidden="true" class="px px-craft"></i> FABRI
 function openInventory(){modal('<i aria-hidden="true" class="px px-bag"></i> INVENTARIO',Object.keys(names).map(k=>'<div class="recipe"><b>'+icons[k]+' '+names[k]+'</b><strong>'+bag[k]+'</strong></div>').join(''))}
 function openPause(){modal('<i aria-hidden="true" class="px px-pause"></i> MENÚ DE PAUSA','<div class="actions"><button class="green" id="resume"><i aria-hidden="true" class="px px-play"></i> Continuar</button><button id="pause-save"><i aria-hidden="true" class="px px-save"></i> Guardar partida</button><button id="pause-close"><i aria-hidden="true" class="px px-back"></i> Volver al juego</button></div>');document.getElementById('resume').onclick=closeModal;document.getElementById('pause-close').onclick=closeModal;document.getElementById('pause-save').onclick=()=>{save();closeModal()}}
 document.getElementById('close').onclick=closeModal;document.getElementById('craft-btn').onclick=openCraft;document.getElementById('save-btn').onclick=save;document.getElementById('pause-btn').onclick=openPause;
-document.getElementById('reset-btn').onclick=()=>{if(confirm('¿Borrar toda la partida guardada y empezar de nuevo?')){action=null;mode=0;elapsed=0;bag={...defaults};save();renderBag();say('Partida reiniciada.')}};
+document.getElementById('reset-btn').onclick=()=>{if(confirm('¿Borrar toda la partida guardada y empezar de nuevo?')){impacts.splice(0).forEach(releaseEffect);action=null;mode=0;elapsed=0;bag={...defaults};save();renderBag();say('Partida reiniciada.')}};
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 load();renderBag();
 if(!window.Phaser){say('No se pudo cargar Phaser. Revisa tu conexión a internet.');return}
@@ -321,7 +327,17 @@ function create(){
   for(let i=0;i<w*h;i++)if(i<w||i>=w*(h-1)||i%w===0||i%w===w-1)visit(i);
   while(queue.length){const i=queue.pop();visit(i-w);visit(i+w);if(i%w)visit(i-1);if(i%w<w-1)visit(i+1)}
   ctx.putImageData(pixels,0,0);
-  if(name==='fence'){ctx.clearRect(0,67,121,70);ctx.clearRect(247,67,50,70)}
+  if(name==='fence'){
+   // Keep the rails behind the flame and trim grass below the posts.
+   ctx.drawImage(atlas,1038,64,20,21,172,42,20,21);
+   ctx.clearRect(0,66,w,2);ctx.clearRect(0,0,w,3);ctx.clearRect(164,0,65,9)
+  }
+  if(name==='campfire'){
+   ctx.globalCompositeOperation='destination-in';
+   ctx.beginPath();
+   for(const [u,v] of [[1068,66],[1076,72],[1084,88],[1100,101],[1114,123],[1108,141],[1090,153],[1065,156],[1041,152],[1025,136],[1026,118],[1039,102],[1057,88]])ctx.lineTo(u-x,v-y);
+   ctx.closePath();ctx.fill()
+  }
   t.refresh()
  }
  bakeHero(s);
@@ -331,7 +347,8 @@ function create(){
  sprite('rock',384,118,103,78);
  sprite('flowers',466,373,89,68);
  sprite('grass',955,320,93,65);
- sprite('fence',887,22,297,137);
+ sprite('fence',887,22,297,68);
+ sprite('campfire',1024,65,92,94);
  let seed=921;
  const random=()=>((seed=seed*16807%2147483647)/2147483647);
  const ground=s.textures.createCanvas('meadow',900,560),g=ground.context;
@@ -359,7 +376,9 @@ function create(){
   }
   if(type)resources.push({x,y,type,container:c,active:true});
  }
- place('fence',628,141,.72);
+ // Sort each object by its own base, not the combined atlas rectangle.
+ place('fence',628,91,.72);
+ place('campfire',652.96,141,.72);
  const groups={
  tree:[[55,208],[191,138],[349,177],[493,157],[815,156],[726,262],[229,291],[65,390],[357,437],[595,381],[854,424],[184,536],[503,542],[710,531]],
  bush:[[118,222],[263,155],[533,224],[847,273],[344,311],[486,399],[233,436],[775,367],[93,460]],
@@ -383,20 +402,87 @@ function gather(){
  action=target;
  elapsed=0;
 }
+// Drops travel independently of the player. The scene clock stops in menus.
+
 function collect(target){
  if(!target.active)return;
- if(target.type==='tree'){const n=bag.axe?3:1;bag.wood+=n;say('¡Recolectaste '+n+' de madera!')}
- if(target.type==='rock'){const n=bag.pickaxe?3:1;bag.stone+=n;say('¡Recolectaste '+n+' de piedra!')}
- if(target.type==='bush'){bag.fiber++;bag.berries++;say('¡Recolectaste fibra y una baya!')}
- target.active=false;target.container.destroy();renderBag();save()}
+ target.active=false;
+ const {type,x,y,container}=target, scene=container.scene;
+ const items=type==='tree'?{wood:mode===4?3:1}:type==='rock'?{stone:mode===5?3:1}:{berries:1,fiber:1};
+ const colors=type==='tree'?[0x854525,0xe39137,0xffcd76,0x8bc72c]:type==='rock'?[0x444057,0x817d94,0xe2dfce]:[0x226340,0x86d431,0xf62f43];
+ const dust=scene.add.graphics().setDepth(602);
+ const bits=Array.from({length:18},(_,i)=>{
+  const angle=i*2.4;
+  return {vx:Math.cos(angle)*(38+Math.random()*82),vy:65+Math.random()*98,
+    color:colors[i%colors.length],w:3+i%5,h:2+i%3}
+ });
+ const list=Object.entries(items).flatMap(([key,n])=>Array(n).fill(key));
+ const drops=list.map((k,i)=>{
+  const name='loot-'+k;
+  if(!scene.textures.exists(name))scene.textures.addCanvas(name,itemArt[k]);
+  const spot=(i-(list.length-1)/2);
+  return {img:scene.add.image(x,y,name).setDisplaySize(25,25).setDepth(604).setVisible(false),
+   shadow:scene.add.ellipse(x,y,20,6,0x182b1c,.42).setDepth(601).setVisible(false),
+   dx:spot*27,dy:Math.min(549-y,10+Math.abs(spot)*8),height:32+i*6}
+ });
+ impacts.push({target,items,dust,bits,drops,age:0});
+ save()
+}
+function releaseEffect(e){
+ e.dust.destroy();
+ for(const p of e.drops){p.img.destroy();p.shadow.destroy()}
+ if(e.target.container.active)e.target.container.destroy()
+}
+function animateHarvest(delta){
+ for(let i=impacts.length-1;i>=0;i--){
+  const e=impacts[i],{target:{x,y,type,container},dust,bits,drops,items}=e;
+  const t=(e.age+=delta)/1000;
+  if(t<.21){
+   const kick=Math.sin(t*64)*(1-t/.21);
+   container.x=x+kick*(type==='rock'?3:6);
+   container.rotation=kick*(type==='tree'?.09:.045);
+   container.alpha=Math.min(1,(.21-t)/.08)
+  }else if(container.active)container.destroy();
+  dust.clear();
+  if(t<.13){
+   for(let j=0;j<8;j++){
+    const a=j*Math.PI/4,r=6+t*118;
+    dust.lineStyle(3,0xfff4a0,1-t/.13).lineBetween(x+Math.cos(a)*r,y-18+Math.sin(a)*r,x+Math.cos(a)*(r+7),y-18+Math.sin(a)*(r+7))
+   }
+  }
+  for(const b of bits){
+   const u=x+b.vx*t,v=y-18-b.vy*t+305*t*t;
+   if(v>y+2)continue;
+   const w=type==='tree'?b.w:4;
+   dust.fillStyle(0x241926,.89).fillRect(u-1,v-1,w+2,b.h+2);
+   dust.fillStyle(b.color).fillRect(u,v,w,b.h)
+  }
+  if(t<.12)continue;
+  for(const p of drops){
+   const a=Math.min(1,(t-.12)/.4),bounce=Math.max(0,Math.min(1,(t-.52)/.16));
+   const h=(1-a)*18+4*p.height*a*(1-a)+32*bounce*(1-bounce);
+   const px=x+p.dx*a,py=y+p.dy*a;
+   const pull=Math.min(1,Math.max(0,(t-.76)/.28))**2;
+   p.shadow.setVisible(true).setPosition(px,py).setAlpha(.42*(1-pull)).setScale(1-h/100);
+   p.img.setVisible(true).setPosition(px+(player.x-px)*pull,py-12-h+(player.y-14-py)*pull-12*Math.sin(Math.PI*pull))
+      .setRotation((1-a)*p.dx*.045).setDisplaySize(25-11*pull,25-11*pull)
+  }
+  if(t>=1.04){
+   impacts.splice(i,1);
+   for(const [k,n] of Object.entries(items))bag[k]+=n;
+   say(Object.entries(items).map(([k,n])=>'+'+n+' '+names[k]).join(' · '));
+   releaseEffect(e);renderBag();save()
+  }
+ }
+}
 function update(time,delta){
  if(!player)return;
  if(inMenu()){player.body.setVelocity(0,0);return}
- natureTick(delta);
+ natureTick(delta);animateHarvest(delta);
  elapsed+=delta;
  let vx=0,vy=0;
  if(action){
-  // El recurso se entrega una sola vez al contacto de la mano o herramienta.
+  // Un solo impacto por acción. La entrega se anima por separado.
   if(elapsed>=duration[mode]*(mode===3?4:5)&&action.active)collect(action);
   if(elapsed>=duration[mode]*counts[mode])action=null
  }
