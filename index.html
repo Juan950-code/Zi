@@ -278,9 +278,43 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
 .px-moon{background-image:var(--px-moon)}#biome{position:absolute;top:calc(1.3cqw + clamp(12px,2.25cqw,30px) + 20px);left:calc(1.3cqw + 5 * clamp(12px,2.25cqw,30px) + 5ch + 38px);color:#ffe4ac;background:#2c2131ed;border:2px solid #b87938;padding:4px 7px;pointer-events:none;font:bold clamp(10px,1.25cqw,16px) monospace}
 @container(max-width:700px){#biome{left:1.3cqw;top:calc(1.3cqw + 2 * clamp(12px,2.25cqw,30px) + 12px);padding:1px 3px}}
 #game-wrap.upper #biome{opacity:.25}
+</style><style>
+.catchRow{display:flex;align-items:center;gap:10px;padding:5px;border-bottom:1px dashed #905430}
+.catchRow .px,#reelMsg .px{width:40px;height:40px}
+#modal.angling .modal-card{width:min(94vw,495px)}
+#reelPanel{text-align:center;color:#ffe4a6;font:bold 15px monospace}
+#reelPanel canvas{width:min(100%,54dvh);margin:auto}
+#reelPanel button{width:84%;font:bold 21px monospace;touch-action:manipulation}
+#reelPanel p{margin:10px 0}
+ #reelMsg .px{animation:catchJump .55s ease-out}
+ @keyframes catchJump{0%{transform:translate(35px,-15px) rotate(-40deg)}48%{transform:translate(10px,-65px) rotate(20deg)}100%{transform:none}}
+ @media(prefers-reduced-motion:reduce){#reelMsg .px{animation:none}}
+.px-rod{background-image:var(--px-rod)}
+.px-rod2{background-image:var(--px-rod2)}
+.px-bait{background-image:var(--px-bait)}
+.px-worm{background-image:var(--px-worm)}
+.px-lure{background-image:var(--px-lure)}
+.px-net{background-image:var(--px-net)}
+.px-trap{background-image:var(--px-trap)}
+.px-fish0{background-image:var(--px-fish0)}
+.px-fish1{background-image:var(--px-fish1)}
+.px-fish2{background-image:var(--px-fish2)}
+.px-fish3{background-image:var(--px-fish3)}
+.px-fish4{background-image:var(--px-fish4)}
+.px-fish5{background-image:var(--px-fish5)}
+.px-fish6{background-image:var(--px-fish6)}
+.px-fish7{background-image:var(--px-fish7)}
+.px-grill0{background-image:var(--px-grill0)}
+.px-grill1{background-image:var(--px-grill1)}
+.px-grill2{background-image:var(--px-grill2)}
+.px-grill3{background-image:var(--px-grill3)}
+.px-grill4{background-image:var(--px-grill4)}
+.px-grill5{background-image:var(--px-grill5)}
+.px-grill6{background-image:var(--px-grill6)}
+.px-grill7{background-image:var(--px-grill7)}
 </style></head>
 <body>
-<div id="survival-bar"><button id="points">T · PC</button><button id="guide">Guía</button><button id="journal">Diario</button><button id="controls">Ajustes</button><span id="condition"></span><button id="quick"></button></div><main>
+<div id="survival-bar"><button id="points">T · PC</button><button id="fishBook">Pesca · P</button><button id="guide">Guía</button><button id="journal">Diario</button><button id="controls">Ajustes</button><span id="condition"></span><button id="quick"></button></div><main>
 <section id="game-wrap"><div id="game"></div><div id="injury" style="position:absolute;inset:0;pointer-events:none"></div>
 <button id="radar" aria-label="Ampliar o reducir mapa"><canvas id="forestMap" width="225" height="140"></canvas></button><button id="togglePack" aria-label="Abrir panel de mochila" aria-controls="side" aria-expanded="false"><i class="px px-bag"></i></button><div id="biome"></div><div id="hud"><div class="hud-box" aria-label="Vida 4 de 5"><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-empty"></i></div><div class="hud-box" aria-label="Hambre 5 de 5"><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i></div><div class="hud-box"><i aria-hidden="true" class="px px-sun"></i> Día 1 · 08:20</div></div>
 <div id="ghostItem" hidden></div><div id="notice"></div><div id="torch"></div><div id="belt"></div><div id="alerts"><strong id="danger"></strong><progress id="pan" hidden max="3"></progress></div><div id="message">Explora el bosque y acércate a los recursos.</div></section>
@@ -323,6 +357,49 @@ const drawings={
 };
 function icon(k){return '<i aria-hidden="true" class="px px-'+k+'"></i>'}
 Object.assign(names,{axe:'Hacha de madera',pickaxe:'Pico de madera',saxe:'Hacha de piedra',spick:'Pico de piedra',bench:'Carpintería',fire:'Fogata',chest:'Cofre',stick:'Palo',board:'Tabla',rope:'Cuerda',blade:'Piedra afilada',wax:'Resina',seed:'Semilla',coal:'Carbón',torch:'Antorcha',sickle:'Hoz',hammer:'Martillo',knife:'Cuchillo',shovel:'Pala'});
+const species=[
+ ['Sardina',40,2600,15,'#86cbea',22,0.2],['Tilapia',36,2375,20,'#68ba81',35,1.1],
+ ['Trucha',32,2150,25,'#e88c8b',45,1.8],['Bagre',28,1950,30,'#9584ab',65,4.4],
+ ['Salmón',24,1775,35,'#fa7657',82,6.3],['Anguila',20,1625,30,'#5cc9b7',95,2.7],
+ ['Pez dorado',16,1500,45,'#ffaa1c',38,1.6],['Carpa lunar',10,1400,60,'#b3a8ff',105,14]
+];
+const tackle={rod:'Caña de madera',rod2:'Caña reforzada',bait:'Carnada',worm:'Lombriz',lure:'Carnada avanzada',net:'Red de pesca',trap:'Trampa de pesca'};
+Object.assign(names,tackle);
+species.forEach(([name],i)=>{names['fish'+i]=name;names['grill'+i]=name+' a la brasa'});
+function fishingArt(){
+ for(const k of [...Object.keys(tackle),...Object.keys(names).filter(k=>/^(fish|grill)/.test(k))]){
+ const pic=document.createElement('canvas');pic.width=pic.height=24;
+ const g=pic.getContext('2d'),ink='#1e1427',gold='#ffc64c',cream='#fff1bd';
+ function dot(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
+ const i=Number(k.slice(-1)),c=k.startsWith('grill')?'#dd7937':species[i]?.[4];
+ if(c){
+ const h=[3,5,4,4,4,2,5,6][i];
+ for(let pass=1;pass>=0;pass--){
+ for(let x=0;x<22;x++){
+ let y=13-Math.floor(x*.15)+(i===5?Math.round(Math.sin(x*.35)*2):0);
+ const r=x<5?5-x:Math.round(h*Math.sqrt(Math.max(0,1-((x-13)/8.5)**2)));
+ dot(x+1-pass,y-r-pass,1+2*pass,r*2+1+2*pass,pass?ink:c);
+ if(!pass){dot(x+1,y+r-1,1,2,'#20172b88');dot(x+1,y-r,1,1,cream)}
+ }}
+ for(let x=8;x<16;x+=3)dot(x,10,1,h,'#3922398a');
+ dot(17,9,3,3,ink);dot(18,9,1,1,'white');
+ if(i===3)dot(19,13,5,1,ink);
+ if(k.startsWith('grill')){dot(3,21,18,2,gold);for(const x of [8,13,17])dot(x,1,1,3,cream)}
+ }else if(k.startsWith('rod')){
+ for(let j=0;j<19;j++){dot(1+j,19-j,4,4,ink);dot(2+j,20-j,2,2,k==='rod'?gold:'#79d5f4')}
+ dot(6,15,6,6,ink);dot(7,16,4,4,gold);dot(8,17,2,2,'#6d3429');dot(21,4,1,11,cream);dot(19,13,4,6,ink);dot(20,13,2,3,'#ff5836');dot(20,16,2,2,cream)
+ }else if(k==='net'||k==='trap'){
+ if(k==='net')for(let j=0;j<11;j++)dot(j,21-j,3,3,'#c57034');
+ for(let j=0;j<=16;j+=4){dot(5+j,2,2,18,ink);dot(5,2+j,18,2,ink);dot(5+j,2,1,17,cream);dot(5,2+j,17,1,gold)}
+ if(k==='trap'){dot(3,4,20,3,'#a44d26');dot(3,15,20,3,'#a44d26')}
+ }else{
+ for(let j=0;j<18;j++){let y=11+4*Math.sin(j*.45);dot(j+1,y,5,6,ink);dot(j+2,y+1,3,4,k==='lure'?gold:'#f26f88')}
+ if(k!=='worm'){dot(8,3,4,8,cream);dot(8,3,8,2,cream);dot(14,3,2,4,cream)}
+ }
+ itemArt[k]=pic;document.documentElement.style.setProperty('--px-'+k,'url('+pic.toDataURL()+')')
+ }
+}
+
 for(const k in names)defaults[k]??=0;
 bag={...defaults};
 const icons=Object.fromEntries(Object.keys(names).map(k=>[k,icon(k)]));
@@ -354,7 +431,7 @@ sheet.onload=()=>{
   itemArt[k]=c;
   document.documentElement.style.setProperty('--px-'+k,'url('+c.toDataURL()+')')
  }
- addArt();
+ addArt();fishingArt();
  new Phaser.Game(config);
 };
 
@@ -591,7 +668,7 @@ function surroundings(dt){
 }
 function outOfHealth(cause='Inanición'){
  player.body.setVelocity(0,0);
- run.cause=cause;run.deaths++;run.cook=0;
+ cast=null;run.cause=cause;run.deaths++;run.cook=0;
  if(meal){meal.obj.destroy();meal=null}
  cancelPlace();hold=null;z.lit=false;action=null;mode=0;elapsed=0;
  for(const e of impacts.splice(0)){
@@ -627,7 +704,7 @@ function startAdvanced(){
 
 }
 function eat(k){
- if(run.cook){say('Espera a que termine la cocción.');return}if(!hp||meal||action||!foods[k]||!bag[k]||food>99){
+ if(cast)return;if(run.cook){say('Espera a que termine la cocción.');return}if(!hp||meal||action||!foods[k]||!bag[k]||food>99){
   say(food>99?'Ya estás completamente alimentado.':action?'Termina de recolectar primero.':'Elige un alimento disponible en la mochila.');return
  }
  preferred=k;if(inMenu())closeModal();
@@ -698,7 +775,7 @@ function seasons(dt){
  }
  if(fireDistance()<=66)txt=burning()?'Fuego · −5 de vida/s':'Fogata · E para cocinar';
  if(nearestPack()>=0)txt='Mochila · E para recuperar';
- if(ui('near').textContent!==txt)ui('near').textContent=txt
+ if(riverNear()&&!cast)txt='P · Pescar o abrir el álbum';if(ui('near').textContent!==txt)ui('near').textContent=txt
 }
 function renderBag(){sync();draw3()}
 let messageUntil=0;
@@ -708,7 +785,7 @@ let closing,job;
 function stopJob(){
  clearTimeout(job);job=null
 }
-function modal(title,html){drawer(false);ui('radar').classList.remove('large');overlay.classList.remove('welcome');
+function modal(title,html){reelStop=null;overlay.classList.remove("angling");drawer(false);ui('radar').classList.remove('large');overlay.classList.remove('welcome');
  ui('close').hidden=!hp;
  stopJob();clearTimeout(closing);overlay.classList.remove('pack','newpage','book','tech','leather');
  overlay.classList.remove('leaving');
@@ -716,7 +793,7 @@ function modal(title,html){drawer(false);ui('radar').classList.remove('large');o
  document.getElementById('modal-content').innerHTML=html;
  overlay.style.display='flex';
 }
-function closeModal(){if(!hp)return;
+function closeModal(){if(!hp)return;reelStop=null;
  if(overlay.classList.contains('leaving'))return;
  stopJob();overlay.classList.add('leaving');
  closing=setTimeout(()=>{overlay.style.display='none';overlay.classList.remove('leaving')},145)
@@ -776,7 +853,7 @@ const descriptions={
  pickaxe:'Al picar una roca obtienes 3 unidades de piedra en lugar de 1.',
  workbench:'Colócala en una casilla libre. Acércate para fabricar herramientas.'
 };
-const limits={axe:40,pickaxe:40,saxe:100,spick:100,hammer:100,shovel:80,knife:60,sickle:80,torch:600};
+const limits={rod:35,rod2:85,net:30,axe:40,pickaxe:40,saxe:100,spick:100,hammer:100,shovel:80,knife:60,sickle:80,torch:600};
 const stations=['workbench','fire','bench','chest'];
 const product={
  stick:[4,{wood:1},0],board:[2,{wood:1},0],rope:[1,{fiber:3},1],blade:[1,{stone:2},2],
@@ -788,8 +865,16 @@ const product={
  bench:[1,{board:10,stick:4,rope:3},5,'workbench'],chest:[1,{board:8,rope:2},8,'bench'],
  coal:[1,{wood:2},-1,'fire'],torch:[1,{stick:1,wax:1,coal:1},9,'workbench'],roast:[1,{wood:1,mushroom:1},-1,'fire']
 };
+Object.assign(product,{rod:[1,{wood:5,fiber:3},-1],rod2:[1,{board:3,rope:2,wax:2},4,'workbench'],bait:[1,{berries:2},-1],lure:[1,{worm:1,berries:1},-1],net:[1,{fiber:8,rope:3},1],trap:[1,{stick:5,fiber:4},0]});
+Object.assign(descriptions,{rod:'35 lances. Pulsa P en la orilla del río.',rod2:'85 lances. Atrae peces raros.',net:'Duplica las tres capturas más comunes.',bait:'Atrae especies menos frecuentes.',worm:'Aparece al recoger arbustos.',lure:'Aumenta la probabilidad de peces raros.',trap:'Instálala con P en la orilla. Revisa cada dos minutos de juego.'});
+species.forEach(([name,,,points],i)=>{
+ const k='fish'+i,out='grill'+i;
+ foods[out]=[points,0];product[out]=[1,{[k]:1,wood:1},-1,'fire'];
+ descriptions[k]='Cocina en la fogata con una madera.';descriptions[out]='Recupera '+points+' de alimento.'
+});
 const research=[['Madera',5],['Fibras',5],['Piedra',10],['Herramientas básicas',15,0,1],['Mesa de trabajo',20,3],['Carpintería',30,4],['Herramientas de piedra',35,4,2],['Técnicas agrícolas',25,6],['Almacenamiento',20,5],['Iluminación',15,4]];
 const goals=[['Recolecta 5 maderas','wood',5],['Recolecta 5 piedras','stone',5],['Fabrica 4 palos','stick',4],['Fabrica una cuerda','rope'],['Fabrica un hacha','axe'],['Fabrica un pico','pickaxe'],['Coloca una mesa','+workbench'],['Fabrica una herramienta de piedra','stoneTool'],['Coloca un banco de carpintería','+bench'],['Coloca un cofre','+chest'],['Sobrevive tres días','days',3]];
+goals.push(['Fabrica una caña','rod'],['Captura cinco peces','fishing',5],['Cocina pescado','fishMeal'],['Descubre tres especies','species',3]);
 const emptySlots=()=>Array(15).fill(null);
 let z,scene,selected=0,hand,placing,ghost,hitBar,halo,sprites=[],artMap={},audioCtx,callbacks=[],ticks=0,hold=null;
 const sum=(a,k)=>a.reduce((n,o)=>n+(o?.k===k?o.n:0),0);
@@ -821,6 +906,7 @@ function notify(msg){ui('notice').textContent=msg;ui('notice').animate([{opacity
 function award(n,label){z.pc+=n;notify(label+' · +'+n+' PC');tone(870,.22)}
 function track(k,n=1,kind='find'){
  z.stats[k]=(z.stats[k]||0)+n;
+ if(k.startsWith('grill')&&kind==='make')z.stats.fishMeal=1;
  if(['saxe','spick','knife','sickle'].includes(k))z.stats.stoneTool=1;
  const id=kind+k;
  if(!z.seen[id]){z.seen[id]=1;award(kind==='build'?20:kind==='make'?limits[k]?15:10:5,names[k.replace('+','')]||'Descubrimiento')}
@@ -830,7 +916,7 @@ function goalsTick(){
  const g=goals[z.goal];ui('task').textContent=g?g[0]+' · '+(z.stats[g[1]]||0)+' / '+(g[2]||1):'Diario completo';
  ui('points').textContent='T · '+z.pc+' PC';
 }
-function init3(){
+function init3(){bag={...defaults,...bag};
  z=run.v3??={slots:emptySlots(),floor:[],sites:[],tech:[],pc:0,stats:{},seen:{},goal:0,queue:[],hot:['axe','pickaxe','hammer','shovel','knife','sickle','torch','berries'],vol:45,days:0};
  if(!z.initialized){
   z.initialized=true;
@@ -852,7 +938,7 @@ function draw3(){
  ui('belt').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>selectHot(i));
  goalsTick();paint()
 }
-function selectHot(i){
+function selectHot(i){if(cast)return;
  if(placing)cancelPlace();if(i===selected&&z.lit){z.lit=false;ui('torch').textContent='';save(true);return}
  if(inMenu()||!hp)return;
  z.sel=selected=i;
@@ -877,7 +963,7 @@ function page(title,body,style='leather'){
  callbacks=[]
 }
 function openInventory(i=0){
- if(!hp)return;
+ if(!hp||cast)return;
  if(typeof i!=='number')i=0;
  const a=z.slots,o=a[i];
  let side='<h3>Casilla vacía</h3>Arrastra un objeto hasta aquí.';
@@ -920,7 +1006,7 @@ function chest(s){
  B('Renombrar',()=>{let n=prompt('Nombre del cofre',s.name);if(n?.trim())s.name=n.replace(/[^\p{L}\d _-]/gu,'').slice(0,20)||'Cofre';view()})+B('Recoger',()=>take(s),'',s.slots.some(Boolean)));
  bindGrid('left',z.slots,i=>{move(z.slots,i,s.slots);view()},view);bindGrid('right',s.slots,i=>{move(s.slots,i,z.slots);view()},view)
 }
-function usage(k){return ({stick:'Mangos y estructuras',board:'Carpintería y cofres',rope:'Uniones para herramientas',wax:'Resina de árbol para antorchas',seed:'Reserva para agricultura futura',blade:'Componente de piedra tallada',coal:'Combustible para antorchas',shovel:'Excava semillas en suelo libre con E',sickle:'Cuatro fibras y dos bayas por arbusto',knife:'Dos fibras por arbusto',hammer:'Úsalo para reparar desde cualquier lugar',torch:'Ilumina durante diez minutos',bench:'Construye cofres',fire:'Cocina y produce carbón',chest:'Guarda hasta 15 pilas',saxe:'Cinco maderas en dos golpes',spick:'Cinco piedras en dos golpes'})[k]||names[k]}
+function usage(k){if(descriptions[k]&&(tackle[k]||k.startsWith("grill")||k.startsWith("fish")))return descriptions[k];return ({stick:'Mangos y estructuras',board:'Carpintería y cofres',rope:'Uniones para herramientas',wax:'Resina de árbol para antorchas',seed:'Reserva para agricultura futura',blade:'Componente de piedra tallada',coal:'Combustible para antorchas',shovel:'Excava semillas en suelo libre con E',sickle:'Cuatro fibras y dos bayas por arbusto',knife:'Dos fibras por arbusto',hammer:'Úsalo para reparar desde cualquier lugar',torch:'Ilumina durante diez minutos',bench:'Construye cofres',fire:'Cocina y produce carbón',chest:'Guarda hasta 15 pilas',saxe:'Cinco maderas en dos golpes',spick:'Cinco piedras en dos golpes'})[k]||names[k]}
 const near=k=>z.sites.find(s=>s.k===k&&distanceTo(s)<=82);
 const canUse=k=>!k||(k==='fire'?fireDistance()<=70&&!burning():!!near(k));
 const known=n=>n<0||z.tech.includes(n);
@@ -930,14 +1016,14 @@ function grant(items){
  for(const [k,n] of Object.entries(items))bag[k]+=n;
  sync();draw3();save(true)
 }
-function category(k){return k==='roast'?'Comida':k==='torch'?'Luz':stations.includes(k)?'Obras':limits[k]?'Útiles':'Piezas'}
+function category(k){return tackle[k]?'Pesca':k.startsWith('grill')||k==='roast'?'Comida':k==='torch'?'Luz':stations.includes(k)?'Obras':limits[k]?'Útiles':'Piezas'}
 function openCraft(k='stick',cat='Todo',n=1){
- if(!hp||run.cook)return;
+ if(!hp||run.cook||cast)return;
  if(!product[k])k='stick';
  const list=Object.keys(product).filter(a=>cat==='Todo'||category(a)===cat);
  const [amount,cost,tech,station]=product[k];
  let reason=!known(tech)?'Investiga '+research[tech][0]:!canUse(station)?'Acércate a '+names[station]:!Object.entries(cost).every(([a,b])=>bag[a]>=b*n)?'Faltan materiales':z.queue.length>=5?'Bandeja llena':'';
- const tabs=['Todo','Piezas','Útiles','Obras','Comida','Luz'].map(a=>B(a,()=>openCraft(Object.keys(product).find(b=>category(b)===a)||'stick',a),a===cat?'green':'')).join('');
+ const tabs=['Todo','Piezas','Útiles','Obras','Comida','Pesca','Luz'].map(a=>B(a,()=>openCraft(Object.keys(product).find(b=>category(b)===a)||'stick',a),a===cat?'green':'')).join('');
  const items=list.map(a=>B(icon(a)+' '+names[a]+(known(product[a][2])?'':icon('lock')),()=>openCraft(a,cat),a===k?'recipeChoice current':'recipeChoice')).join('');
  const side='<div class="heroArt"><span class="sample">'+icon(k)+'</span><div><h3>'+names[k]+' × '+n*amount+'</h3><small>'+usage(k)+'</small></div></div><b class="stationTitle">'+icon(station||'craft')+(names[station]||'Fabricación manual')+'</b>'+needs(cost,n)+
  '<p>'+B('−',()=>openCraft(k,cat,n-1),'',n===1)+' '+n+' '+B('+',()=>openCraft(k,cat,n+1),'',n>=32)+' '+B('Fabricar',()=>{
@@ -953,7 +1039,7 @@ function repair(i){
  if(!hp)return;
  const o=z.slots[i];if(!tool(o)||o.k==='torch'){i=z.slots.findIndex(a=>tool(a)&&a.k!=='torch'&&a.life<tool(a));if(i<0)i=z.slots.findIndex(a=>tool(a)&&a.k!=='torch')}
  if(i<0){page('TALLER','<p>No hay herramientas para reparar.</p>','book');return}
- const a=z.slots[i],k=a.k,max=limits[k],cost=({axe:{wood:2,fiber:1},pickaxe:{wood:2,fiber:1},hammer:{stone:2,wood:1},shovel:{wood:2,stone:1},knife:{blade:1}})[k]||{stone:2,stick:1};
+ const a=z.slots[i],k=a.k,max=limits[k],cost=({rod:{wood:2,fiber:1},rod2:{board:1,wax:1},net:{fiber:3},axe:{wood:2,fiber:1},pickaxe:{wood:2,fiber:1},hammer:{stone:2,wood:1},shovel:{wood:2,stone:1},knife:{blade:1}})[k]||{stone:2,stick:1};
  const possible=canUse('workbench')||z.slots.some(b=>b?.k==='hammer'&&b.life>0&&b!==a);
  const [mat,n]=Object.entries(product[k][1]).sort((a,b)=>b[1]-a[1])[0],num=Math.max(1,Math.round(n/4));
  page('FICHA DE TALLER · '+names[k],z.slots.map((b,j)=>tool(b)&&b.k!=='torch'?B(icon(b.k),()=>repair(j),j===i?'green':''):'').join('')+
@@ -974,17 +1060,18 @@ function investigate(i){
  page('CUADERNO · '+name,'<div class="split"><section><h3>Requisitos</h3>'+pre.map(a=>'<p>'+(known(a)?'✓ ':'Falta · ')+research[a][0]+'</p>').join('')+'<p>Coste · '+cost+' PC</p> Disponibles · '+z.pc+' PC</section><section><h3>Desbloquea</h3>'+out.map(k=>'<div>'+icon(k)+' '+names[k]+'</div>').join('')+'</section></div>'+B('Volver',techMap)+B(known(i)?'Investigada':z.study?'Investigación en curso':'Investigar',()=>{z.pc-=cost;z.study={i,left:2};save();closeModal()},'green',known(i)||z.study||pre.some(a=>!known(a))||cost>z.pc),'book')
 }
 function eras(){page('GALERÍA DE ERAS','<div class="eras">'+['Primitiva','Piedra','Metalurgia','Mecánica','Industrialización','Tecnología avanzada'].map((s,i)=>'<section>'+icon(i>1?'lock':i?'saxe':'wood')+'<h3>'+s+'</h3>'+(i>1?'Bloqueada':i&&!known(4)?'Investiga Mesa':'Disponible')+'</section>').join('')+'</div>'+B('Mapa',techMap),'tech')}
-function journal(){page('DIARIO · '+z.goal+' / 11','<div class="split">'+[0,6].map(start=>'<section>'+goals.slice(start,start+6).map(([s],i)=>'<p>'+icon(i+start<z.goal?'star':i+start===z.goal?'craft':'lock')+' '+s+'</p>').join('')+'</section>').join('')+'</div>+25 PC por objetivo · '+B('Investigar',techMap),'book')}
+function journal(){page('DIARIO · '+z.goal+' / '+goals.length,'<div class="split">'+[0,6,12].map(start=>'<section>'+goals.slice(start,start+6).map(([s],i)=>'<p>'+icon(i+start<z.goal?'star':i+start===z.goal?'craft':'lock')+' '+s+'</p>').join('')+'</section>').join('')+'</div>+25 PC por objetivo · '+B('Investigar',techMap),'book')}
 function guide(k='wood'){
  if(!names[k])k='wood';
  const materials=['wood','stone','fiber','stick','board','rope','wax','coal','blade','seed','mushroom'];
  const sources=['Tala árboles.','Extrae piedra de las rocas.','Recoge arbustos.','Procesa madera.','Procesa madera.','Trenza tres fibras.','Puede aparecer al talar árboles.','Procesa madera en una fogata.','Afila dos piedras.','Recoge arbustos o usa la pala.','Busca hongos en el bosque.'];
+ for(const id of ['berries','worm',...species.map((_,i)=>'fish'+i).filter(id=>z.stats[id])]){materials.push(id);sources.push(descriptions[id])}
  const results=Object.keys(product).filter(id=>product[id][1][k]);
  const tabs=materials.map(id=>B(icon(id)+'<span>'+names[id]+'</span>',()=>guide(id),'matTab '+(k===id?'current':''))).join('');
  const details=results.map(id=>B('<span class="sample">'+icon(id)+'</span><span>'+names[id]+'<small>'+product[id][1][k]+' × '+names[k]+'</small></span>',()=>openCraft(id),'useCard')).join('');
  page(icon('board')+' GUÍA DE CAMPO','<div class="folio"><section class="matList">'+tabs+'</section><section><div class="heroArt"><div class="sample">'+icon(k)+'</div><div><h3>'+names[k]+'</h3>'+sources[materials.indexOf(k)]+'</div></div><h4>'+(results.length?'Qué puedes fabricar':'Uso futuro')+'</h4><div class="uses">'+details+'</div>'+(results.length?'<small>Selecciona un objeto para abrir su receta.</small>':'<p>Guarda las semillas para la agricultura. Todavía no hay recetas que las utilicen.</p>')+'</section></div>','book')
 }
-function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??85)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??35)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:45;tone();save();controls()})+'<p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>Esc · Cancelar o pausar<p>El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
+function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??85)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??35)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:45;tone();save();controls()})+'<p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>P · Pesca en la orilla / Espacio · Parar el carrete<p>Esc · Cancelar o pausar</p><p>El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
 function worldObjects(){
  if(!scene)return;
  sprites.forEach(s=>s.destroy());sprites=[];
@@ -1020,7 +1107,7 @@ function interact(s){
  if(s.k==='chest')return chest(s);
  if(s.k==='fire'&&burning())return say('Sal de las llamas.');
  page(icon(s.k)+' '+names[s.k],'<p>Estación de trabajo</p>'+B('Fabricar',()=>openCraft(s.k==='fire'?'coal':s.k==='bench'?'chest':'saxe'),'green')+
- (s.k==='fire'?B('Cocinar',cookMenu):s.k==='workbench'?B('Reparar',()=>repair(-1)):'')+
+ (s.k==='fire'?B('Cocinar hongos',cookMenu)+B('Cocinar pescado',()=>openCraft('grill'+Math.max(0,species.findIndex((_,i)=>bag['fish'+i])),'Comida'),'green'):s.k==='workbench'?B('Reparar',()=>repair(-1)):'')+
  B('Recoger estación',()=>take(s),'',s.fixed||z.queue.some(q=>product[q.k][3]===s.k)||s.k==='fire'&&run.cook))
 }
 function wear(o){
@@ -1054,6 +1141,9 @@ function start3(s){
  worldObjects();
  s.input.mouse.disableContextMenu();
  s.input.on('pointerdown',p=>{
+ if(!placing&&!inMenu()&&hp&&p.leftButtonDown()){
+ const x=p.x+s.cameras.main.scrollX,y=p.y+s.cameras.main.scrollY;if(onWater(x,y))beginCast({x,y})
+ }
  if(!placing||inMenu()||!hp)return;
  if(p.rightButtonDown())return cancelPlace();
  const {i,k}=placing,{x,y,ok}=locationAt(p);
@@ -1064,7 +1154,7 @@ function start3(s){
  });
  s.input.on('wheel',(_,o,dx,dy)=>{if(!placing)selectHot((selected+(dy>0?1:7))%8)});
  window.addEventListener('keydown',e=>{
- if(!hp||inMenu()||e.repeat||placing)return;
+ if(cast||!hp||inMenu()||e.repeat||placing)return;
  if(/^[1-8]$/.test(e.key))selectHot(+e.key-1);
  if(e.code==='KeyT')techMap();
  if(e.code==='KeyR')repair(z.slots.indexOf(hotItem()));
@@ -1120,12 +1210,148 @@ function openPause(){if(!hp)return;modal('<i aria-hidden="true" class="px px-pau
 document.getElementById('close').onclick=closeModal;document.getElementById('craft-btn').onclick=openCraft;document.getElementById('save-btn').onclick=save;document.getElementById('pause-btn').onclick=openPause;
 ui('reset-btn').onclick=()=>{if(confirm('¿Borrar el progreso y reiniciar la partida?')){ready=false;localStorage.removeItem(SAVE_KEY);location.reload()}};
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-function drawer(show){
+function drawer(show){if(cast&&show)return;
  ui('side').hidden=!show;
  ui('togglePack').setAttribute('aria-expanded',String(show));
  if(show){ui('radar').classList.remove('large');ui('side').scrollTop=0;ui('shut').focus({preventScroll:true})}
 }
+const angling=()=>z.fishing??={log:{},xp:0,attempts:0,bait:'auto'};
+let cast=null,waterFX,reelStop=null,waterTime=0;
+const riverNear=()=>player.x<=227&&player.y>380+.5*player.x&&player.y<602;
+const onWater=(x,y)=>x>=0&&x<202&&y>459+.5*x&&y<559;
+function gearForFishing(){
+ const ok=o=>o?.life>0&&['rod','rod2','net'].includes(o.k);
+ return ok(hotItem())?hotItem():z.slots.find(o=>ok(o)&&o.k==='rod2')||z.slots.find(o=>ok(o)&&o.k==='rod')||z.slots.find(ok)
+}
+function fishingPage(){
+ if(!hp||cast||inMenu()&&overlay.classList.contains('angling'))return;
+ const f=angling(),n=Object.keys(f.log).length,gear=gearForFishing(),near=riverNear();
+ const list=species.map(([name,,,value],i)=>{
+ const a=f.log[i];
+ return '<div class="catchRow">'+icon(a?'fish'+i:'lock')+'<span>'+(a?name+' × '+a.count+'<br><small>'+a.cm+' cm · '+a.kg+' kg · +'+value+' al cocinar</small>':'Especie por descubrir')+'</span></div>'
+ }).join('');
+ const trap=f.trapAt!=null;
+ page(icon('rod')+' PESCA · '+n+' / 8','<div class="split"><section><h3>Orilla del bosque</h3><p>Ve al río al suroeste del campamento. Pulsa P en la orilla o haz clic en el agua. Espera la picada y para la aguja en verde.</p>'+
+ (gear?'<p>'+icon(gear.k)+label(gear)+'</p>':'<p>Fabrica una caña para empezar.</p>')+
+ B('Lanzar',()=>{closeModal();setTimeout(()=>beginCast(),180)},'green',!near||!gear)+B('Fabricar',()=>openCraft('rod','Pesca'))+
+ '<p>Carnada · '+(f.bait==='auto'?'La mejor disponible':'Sin carnada')+'</p>'+B(icon('bait')+bag.bait+' '+icon('lure')+bag.lure+' · Cambiar',()=>{f.bait=f.bait==='auto'?'off':'auto';save(true);fishingPage()})+
+ '<p>'+icon('trap')+' '+(trap?clock>=f.trapAt?'Captura lista':'Faltan '+Math.ceil(f.trapAt-clock)+' s':'Una trampa por río')+'</p>'+
+ B(trap?'Revisar trampa':'Instalar trampa',()=>{if(trap){if(clock<f.trapAt)return;f.trapAt=clock+120;landFish(Math.floor(Math.random()*3),1)}else{if(!pay({trap:1}))return;f.trapAt=clock+120}persist();fishingPage()},'',!near||(trap?clock<f.trapAt:!bag.trap))+
+ (trap?B('Retirar',()=>{delete f.trapAt;grant({trap:1});fishingPage()},'',!near):'')+
+ '<p>La carpa lunar aparece de noche. Lanza al cardumen o usa carnada para atraer peces raros.</p></section><section><h3>Álbum · '+f.xp+' XP</h3><small>Récords de tamaño y peso</small>'+list+'</section></div>','book')
+}
+function landFish(i,n){
+ const f=angling(),k='fish'+i,[name,,,,,size,mass]=species[i];
+ const a=f.log[i]??={count:0,cm:0,kg:0};
+ const factor=.55+Math.random()*.65,cm=Math.round(size*factor),kg=+(mass*factor).toFixed(2);
+ a.count+=n;a.cm=Math.max(a.cm,cm);a.kg=Math.max(a.kg,kg);f.xp+=5*(i+1)*n;
+ const prev=z.floor.length;track(k,n);z.stats.fishing=(z.stats.fishing||0)+n;z.stats.species=Object.keys(f.log).length;
+ grant({[k]:n});tone(860,.3);
+ return name+' × '+n+' · '+cm+' cm · '+kg+' kg'+(prev<z.floor.length?' · Recógelo con E al liberar espacio':'')
+}
+function beginCast(target){
+ if(!hp||cast||inMenu()||placing||meal||action||run.cook||!ui('side').hidden)return;
+ const gear=gearForFishing();
+ if(!riverNear()||!gear)return fishingPage();
+ const f=angling(),bait=f.bait==='auto'?(bag.lure?'lure':bag.bait?'bait':null):null;
+ const x=target?.x??Math.max(15,Math.min(139,player.x-33)),y=target?.y??Math.min(550,495+x*.42);
+ const school=Math.hypot(x-(72+22*Math.sin(waterTime*.86)),y-535)<41;
+ const bonus=(school?.4:0)+(bait==='lure'?1:bait?.5:0)+(gear.k==='rod2'?.3:0)+(/Lluvia|Tormenta/.test(ui('biome').textContent)?.4:0);
+ const weights=[27,24,17,13,9,6,3,night>.45?1:0].map((w,i)=>w*(1+bonus*i*i/9));
+ let roll=Math.random()*weights.reduce((a,b)=>a+b),id=weights.findIndex(w=>(roll-=w)<0);
+ if(bait)pay({[bait]:1});
+ cast={x,y,id:Math.max(0,id),t:0,delay:1.6+Math.random()*1.6-Math.min(.65,f.xp/1000),net:gear.k==='net'};
+ f.attempts++;wear(gear);persist();tone(480,.18);player.body.setVelocity(0,0);player.getAt(0).setFrame(0);
+ say(school?'Cardumen · Más posibilidades de peces raros':'Espera la picada · Esc para retirar')
+}
+function tickFishing(dt){
+ waterTime+=dt;const g=waterFX.clear(),t=waterTime;
+ if(scene.cameras.main.scrollX<210&&scene.cameras.main.scrollY<560){
+ for(let j=0;j<5;j++){
+ const x=48+22*Math.sin(t*.86)+7*Math.sin(t+j)+j*12,y=527+8*Math.cos(t+j*2)+j*4;
+ g.fillStyle(0x0f5682,.64).fillEllipse(x,y,16,6).fillTriangle(x-6,y,x-12,y-4,x-12,y+4)
+ }
+ if(angling().trapAt!=null)g.lineStyle(3,0xc78746).strokeRect(41,478,24,16).lineBetween(41,478,65,494).lineBetween(65,478,41,494)
+ }
+ if(!cast)return;
+ const a=cast;a.t+=dt;
+ const u=Math.min(1,a.t/.52),px=player.x,py=player.y-27,handX=px+(a.x>px?1:-1)*25,handY=py-23+u*15;
+ const x=px+(a.x-px)*u,y=py+(a.y-py)*u-64*Math.sin(Math.PI*u)+Math.sin(t*5)*2+Math.max(0,a.t-a.delay+.22)*40;
+ g.lineStyle(5,0x281523).lineBetween(px,py,handX,handY).lineStyle(2,0xe9a349).lineBetween(px,py,handX,handY).lineStyle(1,0xfff1cc).lineBetween(handX,handY,x,y);
+ if(u===1)g.lineStyle(2,0xbdeaff,.8).strokeEllipse(x,y,12+30*(a.t%1),6+12*(a.t%1));
+ g.fillStyle(0xfff4de).fillRect(x-4,y-8,8,12).fillStyle(0xe53f33).fillRect(x-4,y-8,8,6);
+ if(a.t>a.delay-.26){
+ for(let j=0;j<7;j++){const v=(a.t-a.delay+.26)*4;
+ g.fillStyle(0xc1ffff,.88).fillRect(x+(j-3)*v*8,y-14-22*Math.sin(Math.PI*v)*(j%2?.6:1),3,3)}
+ }
+ if(a.t>=a.delay){cast=null;tone(670,.16);startReel(a)}
+}
+function startReel(a){
+ modal(icon('rod')+' CARRETE DE PESCA','<div id="reelPanel"><canvas id="reel" width="220" height="185"></canvas><p id="reelMsg" aria-live="polite">Detén la aguja en la zona verde.</p><button class="green" id="stopReel">PARAR</button><p>Botón o barra espaciadora</p></div>');
+ overlay.classList.add('angling');
+ const c=ui('reel').getContext('2d'),tau=Math.PI*2,cx=109,cy=93,black='#170f21',gold='#ffcf75',btn=ui('stopReel');
+ const start=Math.random()*tau,width=tau*species[a.id][1]/100,period=species[a.id][2],dir=Math.random()<.5?1:-1;
+ let angle=(start+width+1)%tau,last=performance.now();
+ function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
+function disk(x,y,r,color){for(let j=-r;j<=r;j++){const d=Math.round(Math.sqrt(r*r-j*j));rect(x-d,y+j,d*2+1,1,color)}}
+function ring(x,y,r,colors){for(const color of colors)disk(x,y,r--,color)}
+function line(x,y,a,r,d,w,color){for(let i=r;i<=d;i++)rect(x+i*Math.cos(a)-w/2,y+i*Math.sin(a)-w/2,w,w,color)}
+function gear(x,y,r,a){
+ for(let j=0;j<12;j++){line(x,y,a+j*tau/12,r-4,r+2,7,black);line(x,y,a+j*tau/12,r-3,r+1,5,'#b8773f')}
+ ring(x,y,r,[black,'#ffcf75','#b4723b','#724032','#31263a'])
+ for(let j=0;j<6;j++)line(x,y,a+j*tau/6,3,r-3,3,'#ca8042')
+ ring(x,y,6,[black,gold,'#94542c',black])
+}
+function inside(a){return ((a-start)%tau+tau)%tau<width}
+function draw(){
+ c.clearRect(0,0,220,185)
+ for(let i=0;i<3;i++)line(107,97,-.78,-117,118,[19,15,9][i],[black,'#985032','#df914b'][i])
+ for(let i=0;i<7;i++)line(107,97,-.78,-114+i*4,-112+i*4,12,'#4f2d2b')
+ gear(49,48,17,-angle*1.7);gear(174,125,23,-angle);gear(184,89,12,angle*2)
+ for(let i=0;i<79;i++)rect(10+i,77+Math.sin(i*.09+angle)*2,1,2,'#ffe7ac')
+ ring(cx,cy+4,81,[black,black,'#482434','#6e382a'])
+ ring(cx,cy,81,[black,black,gold,'#d07b39','#ac592c','#83402b','#4a2430','#ffb450','#65302a',black,black,'#63283a'])
+ for(let y=-70;y<=70;y++)for(let x=-70;x<=70;x++){
+ let d=x*x+y*y;if(d>4900||d<2500)continue;
+ let a=Math.atan2(y,x),green=inside(a),edge=d>4356||d<2809;
+ rect(cx+x,cy+y,1,1,green?(edge?'#bfff63':'#5bc133'):(edge?'#9c3741':'#d34b3e'))
+ }
+ for(let j=0;j<60;j++)line(cx,cy,j*tau/60,j%5?67:64,69,j%5?1:2,'#fff1b3')
+ for(let a of [start,start+width])line(cx,cy,a,50,70,2,'#fff7cc')
+ for(let j=0;j<8;j++){let a=j*tau/8;ring(cx+76*Math.cos(a),cy+76*Math.sin(a),3,[black,gold,'#82513f'])}
+ ring(cx,cy,50,[black,black,'#f3ac55','#884427','#472531','#d6883a',black,'#193143'])
+ for(let j=0;j<7;j++){let r=41-j*2;disk(cx,cy,r,j%2?'#35485a':'#76928e')}
+ ring(cx,cy,29,[black,'#e49a49','#663631','#312539'])
+ gear(cx,cy,19,angle)
+ line(cx,cy,angle,-15,61,7,black);line(cx,cy,angle,-14,60,4,'#fff4c2')
+ for(let i=0;i<14;i++)line(cx,cy,angle,51+i,51+i,Math.max(1,14-i),black)
+ for(let i=0;i<10;i++)line(cx,cy,angle,52+i,52+i,10-i,'#fff9d6')
+ ring(cx,cy,10,[black,black,gold,'#ed9e44','#bd692d','#8a4024']);rect(cx-4,cy-3,6,2,gold)
+}
+
+ function frame(now){if(reelStop!==stop)return;
+ if(!document.hidden)angle=(angle+dir*Math.min(100,now-last)*tau/period+tau)%tau;
+ last=now;draw();requestAnimationFrame(frame)}
+ function stop(){
+ if(reelStop!==stop)return;
+ reelStop=null;
+ const win=inside(angle),text=win?landFish(a.id,a.net&&a.id<3?2:1):'El pez ha escapado, suerte para la próxima.';
+ if(!win)tone(130,.35);
+ ui('reelMsg').innerHTML=win?icon('fish'+a.id)+' ¡Captura! '+text:text;
+ btn.replaceWith(Object.assign(document.createElement('button'),{textContent:'Volver al río',className:'green',onclick:closeModal}));
+ ui('reelPanel').lastChild.textContent='Consulta tus récords en Pesca'
+ }
+ btn.onpointerdown=e=>{if(e.button===0&&e.isPrimary)stop()};btn.onclick=e=>{if(!e.detail)stop()};
+ reelStop=stop;draw();requestAnimationFrame(frame)
+}
+
 function setupInterface(){
+ ui('fishBook').onclick=fishingPage;
+ window.addEventListener('keydown',e=>{
+ if(reelStop&&e.code==='Space'){e.preventDefault();if(!e.repeat)reelStop()}
+ if(e.code==='KeyP'&&ready&&!inMenu()&&!e.repeat)beginCast()
+ },true);
+
  const side=ui('side'),wrap=ui('game-wrap');
  wrap.append(side);
  side.prepend(ui('survival-bar'));
@@ -1608,12 +1834,12 @@ function create(){
  s.physics.world.setBounds(16,68,9000000,5600000);
  followWorld=streamWorld(s,plants,place);skyTick=climate(s);
  keys=s.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,C,ESC,SHIFT');
- s.input.keyboard.on('keydown-E',()=>gather());s.input.keyboard.on('keydown-I',openInventory);s.input.keyboard.on('keydown-C',openCraft);s.input.keyboard.on('keydown-ESC',()=>!ui('side').hidden?drawer(false):ui('radar').classList.contains('large')?ui('radar').classList.remove('large'):placing?cancelPlace():document.getElementById('modal').style.display==='flex'?closeModal():openPause());
- start3(s);setupSurvival();followWorld();skyTick(true);lastHUD="";paint();updateMap(0);if(hp)titleScreen();say('E · Interactuar   I · Mochila   F · Comer');
+ s.input.keyboard.on('keydown-E',()=>gather());s.input.keyboard.on('keydown-I',openInventory);s.input.keyboard.on('keydown-C',openCraft);s.input.keyboard.on('keydown-ESC',()=>cast?(cast=null,say('Lance retirado')):!ui('side').hidden?drawer(false):ui('radar').classList.contains('large')?ui('radar').classList.remove('large'):placing?cancelPlace():document.getElementById('modal').style.display==='flex'?closeModal():openPause());
+ waterFX=s.add.graphics().setDepth(570);start3(s);setupSurvival();followWorld();skyTick(true);lastHUD="";paint();updateMap(0);if(hp)titleScreen();say('E · Interactuar   I · Mochila   F · Comer');
 }
 function inMenu(){return document.getElementById('modal').style.display==='flex'}
 function gather(){
- if(action||meal||placing||inMenu()||!hp)return;
+ if(cast||action||meal||placing||inMenu()||!hp)return;
  const idx=nearestPack();if(idx>=0){recover(idx);return}
  const floor=z.floor.findIndex(a=>distanceTo(a)<52);
  if(floor>=0){let o=z.floor[floor].o;if(!insert(z.slots,o))z.floor.splice(floor,1);else say('Mochila llena');worldObjects();persist();return}
@@ -1636,7 +1862,8 @@ function collect(target,k){
  spend(mode===4?1:mode===5?1.5:target.type==='tree'?2:target.type==='rock'?3:.5);
  const {type,x,y,container}=target, scene=container.scene;
  const items=type==='tree'?{wood:k==="saxe"?5:k==="axe"?3:1,...(Math.random()<.5?{wax:1}:{})}:type==='rock'?{stone:k==="spick"?5:k==="pickaxe"?3:1}:type==='fruit'?{apple:1}:type==='mushroom'?{mushroom:1}:{berries:k==="sickle"?2:1,fiber:k==="sickle"?4:k==="knife"?2:1,...(Math.random()<.3?{seed:1}:{})};
- for(const [key,n] of Object.entries(items))track(key,n);tone(610);run.total+=Object.values(items).reduce((sum,n)=>sum+n,0);
+ if(type==='bush'&&Math.random()<.35)items.worm=1;for(const [key,n] of Object.entries(items))track(key,n);tone(610);run.total+=Object.values(items).reduce((sum,n)=>sum+n,0);
+ 
  const colors=type==='tree'?[0x854525,0xe39137,0xffcd76,0x8bc72c]:type==='rock'?[0x444057,0x817d94,0xe2dfce]:[0x226340,0x86d431,0xf62f43];
  const dust=scene.add.graphics().setDepth(602);
  const bits=Array.from({length:18},(_,i)=>{
@@ -1725,6 +1952,7 @@ function update(time,delta){
  if(!ui('side').hidden||inMenu()||document.hidden||!hp){player.body.setVelocity(0,0);if(windMix&&!windMix.paused){windMix(null);windMix.paused=true}return}
  skyTick();delta=Math.min(delta,100);tick3(delta/1000);
  natureTick(delta);animateHarvest(delta);seasons(delta/1000);surroundings(delta/1000);if(!hp)return;
+ tickFishing(delta/1000);if(cast||inMenu()){player.body.setVelocity(0,0);step(delta/1000,false,false);return}
  if(meal){chew(delta);step(delta/1000,false,false);return}
  elapsed+=delta;
  let vx=0,vy=0;
