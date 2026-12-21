@@ -6,6 +6,7 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
 
+
 :root{--ink:#f7e7bd;--wood:#75401f;--wood2:#a65d2c;--gold:#e4a64b;--dark:#29202b;--dark2:#403044;--green:#4a9e2b;--line:#281b20}
 *{box-sizing:border-box}body{margin:0;background:#17251b;color:var(--ink);font-family:'VT323',monospace;font-size:22px;background-image:radial-gradient(#314b2c 1px,transparent 1px);background-size:8px 8px}
 header{height:54px;padding:8px 18px;background:#211b27;border-bottom:4px solid #a65d2c;display:flex;align-items:center;justify-content:space-between}
@@ -127,22 +128,31 @@ button:active:not(:disabled){transform:translateY(2px)}
 #inventory .item{font-size:16px}
 #modal-content p{line-height:1.4}
 @media(max-width:900px){#game-wrap{position:relative;top:0}#hud .unit,#hud .unit .px{width:15px;height:15px}#hud .hud-box{font-size:13px;padding:3px}#message{font-size:13px;bottom:3px}#hud{top:3px;left:3px}}
-.px-apple{background-image:var(--px-apple)}.px-mushroom{background-image:var(--px-mushroom)}.px-roast{background-image:var(--px-roast)}</style>
+.px-apple{background-image:var(--px-apple)}.px-mushroom{background-image:var(--px-mushroom)}.px-roast{background-image:var(--px-roast)}#alerts{position:absolute;left:50%;bottom:68px;transform:translateX(-50%);pointer-events:none}
+#danger:not(:empty),#lost:not(:empty){display:block;padding:6px 12px;background:#39212b;color:#ffcf73;border:2px solid #e68e44;font:bold 16px monospace;text-align:center}
+#lost:empty{display:none}#pan{width:180px;height:20px;accent-color:#f3b332}
+#game-wrap.fading:after{content:'';position:absolute;inset:0;background:#190c1dc9;animation:darken 1.2s}
+@keyframes darken{from{opacity:0}to{opacity:1}}
+.dish,.report{background:#1e1825;border:2px solid #855233;padding:12px;color:#ffda92;margin:12px 0}
+.dish .px{width:36px;height:36px}.report{display:grid;grid-template-columns:1fr auto;gap:8px;font:16px monospace}
+.cause{color:#ff9267;font:bold 22px monospace}.modal-inner button{font-size:18px}
+#near{color:#ffda8d}#modal-content p{font-size:18px}
+</style>
 </head>
 <body>
 <header><h1>◆ ZI · SUPERVIVENCIA ◆</h1><small>Explora · Recolecta · Fabrica</small></header>
 <div id="survival-bar"><span id="condition"></span><button id="quick"></button></div><main>
 <section id="game-wrap"><div id="game"></div><div id="injury" style="position:absolute;inset:0;pointer-events:none"></div>
 <div id="hud"><div class="hud-box" aria-label="Vida 4 de 5"><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-empty"></i></div><div class="hud-box" aria-label="Hambre 5 de 5"><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i></div><div class="hud-box"><i aria-hidden="true" class="px px-sun"></i> Día 1 · 08:20</div></div>
-<div id="message">Explora el bosque y acércate a los recursos.</div></section>
+<div id="alerts"><strong id="danger"></strong><progress id="pan" hidden max="3"></progress></div><div id="message">Explora el bosque y acércate a los recursos.</div></section>
 <aside id="side">
 <section class="frame"><div class="panel-title" id="bag-heading"><i aria-hidden="true" class="px px-bag"></i> INVENTARIO</div><div id="inventory"></div></section>
-<section class="frame actions"><button id="craft-btn"><i aria-hidden="true" class="px px-craft"></i> Fabricación (C)</button><button id="save-btn"><i aria-hidden="true" class="px px-save"></i> Guardar partida</button><button id="pause-btn"><i aria-hidden="true" class="px px-pause"></i> Menú de pausa (Esc)</button><button id="reset-btn"><i aria-hidden="true" class="px px-reset"></i> Reiniciar partida</button><span id="near"></span><span id="tool"></span><p class="status" id="status">Acércate a un recurso y pulsa E.</p></section>
+<section class="frame actions"><button id="craft-btn"><i aria-hidden="true" class="px px-craft"></i> Fabricación (C)</button><button id="save-btn"><i aria-hidden="true" class="px px-save"></i> Guardar partida</button><button id="pause-btn"><i aria-hidden="true" class="px px-pause"></i> Menú de pausa (Esc)</button><button id="reset-btn"><i aria-hidden="true" class="px px-reset"></i> Reiniciar partida</button><span id="lost"></span><span id="near"></span><span id="tool"></span><p class="status" id="status">Acércate a un recurso y pulsa E.</p></section>
 </aside>
 <section id="bottom">
 <div class="frame bottom-panel"><div class="panel-title"><i aria-hidden="true" class="px px-star"></i> OBJETIVO</div><div class="objective">Recolecta recursos y construye una mesa de trabajo.<br><br><b style="color:#ffd34f">Progreso: <span id="goal">0 / 1</span></b></div></div>
 <div class="frame bottom-panel"><div class="panel-title"><i aria-hidden="true" class="px px-craft"></i> RECETA DESTACADA</div><div class="objective"><i aria-hidden="true" class="px px-wood"></i> 5 + <i aria-hidden="true" class="px px-stone"></i> 2　➜　<i aria-hidden="true" class="px px-axe"></i> Hacha<br><small>Fabricación básica · mejora la recolección</small></div></div>
-<div class="frame bottom-panel"><div class="panel-title"><i aria-hidden="true" class="px px-keys"></i> CONTROLES</div><div class="objective">WASD / flechas: mover<br>Shift: correr · F: comer<br>E: recolectar · I: inventario<br>C: fabricar · Esc: menú</div></div>
+<div class="frame bottom-panel"><div class="panel-title"><i aria-hidden="true" class="px px-keys"></i> CONTROLES</div><div class="objective">WASD / flechas: mover<br>Shift: correr · F: comer<br>E: interactuar · I: inventario<br>C: fabricar · Esc: menú</div></div>
 <div class="frame bottom-panel"><div class="panel-title">MAPA</div><div class="objective map-icons" aria-label="Mapa del bosque"><i aria-hidden="true" class="px px-tree"></i><i aria-hidden="true" class="px px-oak"></i><i aria-hidden="true" class="px px-fiber"></i><i aria-hidden="true" class="px px-oak"></i><i aria-hidden="true" class="px px-hero"></i><i aria-hidden="true" class="px px-tree"></i><i aria-hidden="true" class="px px-fiber"></i><i aria-hidden="true" class="px px-stone"></i><i aria-hidden="true" class="px px-oak"></i></div></div>
 <div class="help">Mundo 16 bits · Tu aventura comienza aquí</div>
 </section>
@@ -206,7 +216,7 @@ sheet.onload=()=>{
    }
    ctx.putImageData(img,0,0);
   }
-  if(["wood","stone","berries","fiber","apple","mushroom","roast"].includes(k))itemArt[k]=c;
+  if(["wood","stone","berries","fiber","apple","mushroom","roast","bag"].includes(k))itemArt[k]=c;
   document.documentElement.style.setProperty('--px-'+k,'url('+c.toDataURL()+')')
  }
 };
@@ -229,14 +239,14 @@ function load(){
    return
   }
   bag={...defaults,...v.bag};hp=v.hp;food=v.food;preferred=v.preferred;equipped=v.equipped;restored=v;
-  timer=v.timer;hurt=v.hurt;starve=v.starve;clock=v.clock
+  timer=v.timer;hurt=v.hurt;starve=v.starve;clock=v.clock;Object.assign(run,v.run||{})
  }catch{}
 }
 function save(quiet=false){
  if(!ready)return;
  const stored={...bag};
  for(const e of impacts)for(const [k,n] of Object.entries(e.items))stored[k]+=n;
- try{localStorage.setItem(SAVE_KEY,JSON.stringify({bag:stored,hp,food,preferred,equipped,timer,hurt,starve,clock,x:player.x,y:player.y,remaining:resources.map(r=>r.left)}));
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({run,bag:stored,hp,food,preferred,equipped,timer,hurt,starve,clock,x:player.x,y:player.y,remaining:resources.map(r=>r.left)}));
  if(quiet!==true)ui('status').textContent='Partida guardada en este navegador.'}catch{ui('status').textContent='No se pudo guardar localmente.'}
 }
 function meter(key,value,label){
@@ -244,10 +254,10 @@ function meter(key,value,label){
  return '<div class="hud-box" title="'+label+' '+total+' / 100">'+Array.from({length:5},(_,i)=>'<span class="unit">'+icon(key==='heart'?'empty':'food')+'<span style="width:'+Math.min(100,Math.max(0,50*(n-i*2)))+'%">'+icon(key)+'</span></span>').join('')+'<b>'+total+'</b></div>'
 }
 function paint(){
- const key=[Math.ceil(hp),Math.ceil(food),preferred,bag[preferred],equipped,Math.floor(clock/60)].join('/');
+ const key=[Math.ceil(hp),Math.ceil(food),preferred,bag[preferred],equipped,Math.floor(clock)].join('/');
  if(key===lastHUD)return;lastHUD=key;
  const h=ui('hud');
- h.innerHTML=meter('heart',hp,'Vida')+meter('food',food,'Alimentación')+'<div class="hud-box">'+icon('sun')+' Día 1 · 08:20</div>';
+ h.innerHTML=meter('heart',hp,'Vida')+meter('food',food,'Alimentación')+'<div class="hud-box">'+icon('sun')+' '+worldTime()+'</div>';
  h.classList.toggle('critical',hp<=20);
  const state=hp<=0?'Sin vida':hp<=20?'Crítico':hp<=40?'Grave':hp<=60?'Herido':hp<=80?'Herido leve':'Saludable';
  const fed=food===0?'Inanición':food<=20?'Sin carrera':food<=40?'Hambriento':food<=60?'Hambre leve':food<=80?'Alimentado':'Saciado';
@@ -255,14 +265,16 @@ function paint(){
  ui('quick').innerHTML=icon(preferred)+' F · '+names[preferred]+' × '+bag[preferred];
  ui('tool').textContent='Herramientas · '+(equipped==='auto'?'Automáticas':names[equipped]);
 }
-function changeHP(n){
+function changeHP(n,cause='Inanición'){
+ if(n<0&&run.shield)return;
  const prev=hp;hp=Math.max(0,Math.min(100,hp+n));paint();
  if(hp<prev){
   hurt=10;timer=0;
   ui('hud').firstChild.classList.add('damage');
   ui('injury').animate([{boxShadow:'inset 0 0 65px #fa2626'},{boxShadow:'none'}],450)
  }else if(hp>prev)ui('hud').firstChild.classList.add('restored');
- if(!hp&&prev)outOfHealth()
+ if(prev!==hp)spark(hp<prev?0xff7467:0x84ffa6,(hp>prev?'+':'')+(hp-prev));
+ if(!hp&&prev)outOfHealth(cause)
 }
 function spend(n){food=Math.max(0,food-n);paint()}
 function step(dt,moving,running){
@@ -279,13 +291,110 @@ function step(dt,moving,running){
  }else timer=0;
  if(auto>=3){auto=0;save(true)}
 }
-function outOfHealth(){
+const run={deaths:0,life:0,total:0,shield:0,fire:0,cause:'',lost:[],cook:0};
+let dying=0,markers=[],effects=[],warning='';
+const fireDistance=()=>Math.hypot(player.x-653,player.y-128);
+const burning=()=>Math.hypot((player.x-653)/23,(player.y-128)/17)<1;
+const distanceTo=p=>Math.hypot(player.x-p.x,player.y-p.y);
+const nearestPack=()=>run.lost.findIndex(p=>distanceTo(p)<=52);
+const timeLabel=t=>Math.floor(t/60)+' min '+Math.floor(t%60)+' s';
+function worldTime(){
+ const minutes=500+Math.floor(clock);
+ return 'Día '+(1+Math.floor(minutes/1440))+' · '+[Math.floor(minutes/60)%24,minutes%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function dropMarkers(){
+ markers.forEach(o=>o.destroy());markers=[];
+ for(const p of run.lost){
+  const sc=player.scene;
+  const obj=sc.add.container(p.x,p.y).setDepth(690);
+  obj.add([sc.add.ellipse(0,0,38,10,0x24112a,.55),sc.add.image(0,-22,'lostBag').setDisplaySize(40,34),
+   sc.add.triangle(0,-50,0,0,14,0,7,8,0xffdd64).setStrokeStyle(2,0x552622)]);
+  markers.push(obj)
+ }
+ ui('lost').textContent=markers.length?'Mochilas por recuperar · '+markers.length:'';
+}
+function recover(i){
+ const [p]=run.lost.splice(i,1);
+ for(const [k,v] of Object.entries(p.items))bag[k]+=v;
+ dropMarkers();renderBag();receive(p.items);save();say('Recuperaste tu mochila.');spark(0xffd454,'Recuperado')
+}
+function spark(color,text){
+ const sc=player.scene,obj=sc.add.container(player.x,player.y-57).setDepth(710);
+ obj.add(sc.add.text(0,0,text,{fontFamily:'monospace',fontSize:'16px',fontStyle:'bold',color:'#'+color.toString(16).padStart(6,'0'),stroke:'#211626',strokeThickness:4}).setOrigin(.5));
+ for(let j=0;j<8;j++)obj.add(sc.add.rectangle(0,0,4,4,color));
+ effects.push({obj,t:0})
+}
+function cookMenu(){
+ if(burning()){say('Sal de las llamas para cocinar.');return}
+ if(run.cook){say('Ya estás cocinando.');return}
+ modal(icon('roast')+' FOGATA','<div class="dish">'+icon('mushroom')+' × 1  +  '+icon('wood')+' × 1  →  '+icon('roast')+'</div><p>Hongo cocinado · +18 de alimento y +3 de vida.</p><p>Tienes '+bag.mushroom+' hongos y '+bag.wood+' de madera.</p><p>Quédate junto al fuego durante 3 segundos. Si te alejas, conservas los ingredientes.</p><button id="cook" class="green" '+(!bag.wood||!bag.mushroom?'disabled':'')+'>Cocinar</button>')
+ ui('cook').onclick=()=>{if(!bag.mushroom||!bag.wood||run.cook)return;run.cook=3;closeModal();save(true)}
+}
+function surroundings(dt){
+ run.life+=dt;
+ run.shield=Math.max(0,run.shield-dt);
+ markers.forEach((m,i)=>m.getAt(1).y=-22+2*Math.sin(clock*4+i));
+ for(let i=effects.length-1;i>=0;i--){
+  const e=effects[i],o=e.obj;e.t+=dt;const a=e.t;
+  if(a>=.85){o.destroy();effects.splice(i,1);continue}
+  o.getAt(0).y=-a*38;o.alpha=Math.min(1,3-3*a);
+  for(let j=1;j<=8;j++)o.getAt(j).setPosition(Math.sin(j*2.4)*(15+32*a),22-55*a+45*a*a+Math.cos(j*2.4)*12)
+ }
+ if(run.cook){
+  if(fireDistance()>74||burning()||!bag.wood||!bag.mushroom){run.cook=0;say('Cocina cancelada. Conservas los ingredientes.');save(true)}
+  else{
+   run.cook=Math.max(0,run.cook-dt);
+   if(!run.cook){bag.wood--;bag.mushroom--;bag.roast++;preferred='roast';spend(.5);renderBag();receive({roast:1});save();say('Hongo listo · F para comer');spark(0xffda60,'+1')}
+  }
+ }
+ ui('pan').hidden=!run.cook;ui('pan').value=3-run.cook;
+ if(burning()&&!run.shield){
+  run.fire+=dt;
+  if(run.fire>=1){run.fire-=1;changeHP(-5,'Fuego');if(!hp)return}
+ }else run.fire=0;
+ const hint=run.shield?'Protección · '+Math.ceil(run.shield)+' s':burning()?'¡Fuego! Sal de las llamas':run.cook?'Cocinando…':food===0?'Inanición · Come ahora':food<=20?'Hambre crítica · F para comer':hp<=20?'Vida crítica':'';
+ if(hint!==warning){ui('danger').textContent=warning=hint}
+ player.getAt(0).setAlpha(run.shield>0?.65+.35*Math.cos(16*run.shield):1);
+}
+function outOfHealth(cause='Inanición'){
  player.body.setVelocity(0,0);
- modal('SIN VIDA','<p>Tu vida llegó a cero. Al continuar recuperarás toda la vida y 60 puntos de alimento. Conservarás tu mochila.</p><button id="again">Continuar</button>');
- ui('again').onclick=()=>{hp=100;food=60;starve=hurt=timer=0;paint();save();closeModal()}
+ run.cause=cause;run.deaths++;run.cook=0;
+ if(meal){meal.obj.destroy();meal=null}
+ action=null;mode=0;elapsed=0;
+ for(const e of impacts.splice(0)){
+  for(const [k,n] of Object.entries(e.items))bag[k]+=n;
+  releaseEffect(e)
+ }
+ const items={};
+ for(const k of ['wood','stone','fiber',...Object.keys(foods)]){
+  const n=Math.floor(bag[k]/2);
+  if(n){bag[k]-=n;items[k]=n}
+ }
+ run.last=items;
+ if(Object.keys(items).length)run.lost.push({x:player.x,y:player.y,items});
+ renderBag();save(true);
+ dying=1;player.setDepth(720);player.getAt(0).setAlpha(1);
+ ui('game-wrap').classList.add('fading')
+}
+function deathMenu(){
+ const items=Object.entries(run.last||{}).map(([k,n])=>icon(k)+' × '+n).join('  ');
+ modal('HAS MUERTO','<p class="cause">'+run.cause+'</p><div class="report"><span>Tiempo con vida</span><b>'+timeLabel(run.life)+'</b><span>Días completos</span><b>'+Math.floor(run.life/1440)+'</b><span>Recursos obtenidos</span><b>'+run.total+'</b><span>Muertes</span><b>'+run.deaths+'</b></div><p>'+(items?'Vuelve a la mochila y pulsa E para recuperar':'Conservaste todos tus objetos.')+'</p><div class="dish">'+items+'</div><button class="green" id="again">Reaparecer</button> <button id="return">Menú</button>');
+ ui('again').onclick=respawn;
+ ui('return').onclick=()=>{modal('ZI · SUPERVIVENCIA','<p>Partida guardada · '+worldTime()+'</p><button id="again">Reaparecer</button> <button id="newGame">Nueva partida</button>');ui('again').onclick=respawn;ui('newGame').onclick=ui('reset-btn').onclick}
+}
+function respawn(){
+ hp=100;food=60;starve=hurt=timer=run.fire=run.life=run.total=0;run.shield=5;run.cause='';
+ player.body.reset(450,280);player.setDepth(281);player.getAt(0).setFrame(0).setAngle(0).setPosition(0,0);facing=0;
+ ui('close').hidden=false;ui('game-wrap').classList.remove('fading');dropMarkers();paint();save();closeModal();
+ spark(0x94ffbd,'+100');say(run.lost.length?'Busca la mochila dorada y pulsa E.':'Has reaparecido.')
+}
+function startAdvanced(){
+ player.scene.textures.addCanvas('lostBag',itemArt.bag);dropMarkers();
+ if(!hp){if(run.cause){player.getAt(0).setFrame(201);deathMenu()}else outOfHealth()}
+
 }
 function eat(k){
- if(!hp||meal||action||!foods[k]||!bag[k]||food>99){
+ if(run.cook){say('Espera a que termine la cocción.');return}if(!hp||meal||action||!foods[k]||!bag[k]||food>99){
   say(food>99?'Ya estás completamente alimentado.':action?'Termina de recolectar primero.':'Elige un alimento disponible en la mochila.');return
  }
  preferred=k;if(inMenu())closeModal();
@@ -316,7 +425,7 @@ function setupSurvival(){
  ready=true;
  if(restored.x!=null)player.body.reset(restored.x,restored.y);
  resources.forEach((r,i)=>{r.left=restored.remaining?.[i]||0;r.active=!r.left;grow(r)});
- paint();if(!hp)outOfHealth();
+ paint();startAdvanced();
  ui('quick').onclick=()=>eat(preferred);
  window.addEventListener('pagehide',()=>save(true));
  document.addEventListener('visibilitychange',()=>{if(document.hidden){save(true);player.body.setVelocity(0,0);player.scene.input.keyboard.resetKeys()}});
@@ -354,6 +463,8 @@ function seasons(dt){
    txt=name+(r.active?' · E para recolectar':' · Vuelve en '+Math.ceil(r.left)+' s')
   }
  }
+ if(fireDistance()<=66)txt=burning()?'Fuego · −5 de vida/s':'Fogata · E para cocinar';
+ if(nearestPack()>=0)txt='Mochila · E para recuperar';
  if(ui('near').textContent!==txt)ui('near').textContent=txt
 }
 function renderBag(){const el=document.getElementById('inventory');el.innerHTML='';Object.keys(names).forEach(k=>{if(bag[k]>0||['wood','stone','fiber','berries'].includes(k)){const d=document.createElement('div');d.className='item';d.dataset.slot=k;d.innerHTML='<span><span class="icon">'+icons[k]+'</span><br>'+names[k]+'</span><strong>'+bag[k]+'</strong>';el.appendChild(d)}});document.getElementById('goal').textContent=(bag.workbench?1:0)+' / 1'}
@@ -364,6 +475,7 @@ function stopJob(){
  clearTimeout(job);job=null
 }
 function modal(title,html){
+ ui('close').hidden=!hp;
  stopJob();clearTimeout(closing);overlay.classList.remove('pack');
  overlay.classList.remove('leaving');
  document.getElementById('modal-title').innerHTML=title;
@@ -388,7 +500,7 @@ function receive(items){
 }
 function can(cost){return Object.entries(cost).every(([k,v])=>bag[k]>=v)}
 function costText(cost){return Object.entries(cost).map(([k,v])=>icons[k]+' '+v).join('　')}
-function openCraft(){if(!hp)return;
+function openCraft(){if(!hp||run.cook)return;
  modal(icon('craft')+' FABRICACIÓN',recipes.map(r=>
   '<div class="recipe"><div><b>'+icons[r.id]+' '+r.label+'</b><small>'+r.desc+'<br>Materiales: '+costText(r.cost)+'</small></div><button data-craft="'+r.id+'" '+(bag[r.id]?'disabled':'')+'>'+(bag[r.id]?'Creado':'Fabricar')+'</button></div>'
  ).join('')+'<div id="process" role="status">Elige una receta.</div>');
@@ -512,11 +624,11 @@ if(!window.Phaser){say('No se pudo cargar Phaser. Revisa tu conexión a internet
 const counts=[4,6,8,6,8,8], duration=[360,120,69,130,105,100];
 let facing=0, mode=0, elapsed=0, action=null;
 function bakeHero(scene){
- const tex=scene.textures.createCanvas('motion',32*48,6*48);
+ const tex=scene.textures.createCanvas('motion',32*48,7*48);
  let m,d,f;
 const ink='#211322',skin='#ffbd80',shade='#bc633d',blue='#1884ed',navy='#193f85',hair='#68311e';
 function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
-function figure(c,x,y){
+function figure(c,x,y,fall=0){
 c.save();c.translate(x,y);if(d===3)c.scale(-1,1);
 const side=d%2,back=d===2,run=m===2,move=m===1||run,a=2*Math.PI*f/counts[m],stride=move?Math.sin(a):0,hit=m>=3?([0,-1,-2,1,3,3,2,1][f]):0,bob=move?-Math.round(Math.abs(stride)*(run?2:1)):m===0?[0,-1,-1,0][f]:hit;
 const r=(...args)=>rect(c,...args),box=(x,y,w,h,color)=>{r(x,y,w,h,ink);r(x+1,y+1,w-2,h-2,color)};
@@ -526,11 +638,14 @@ function limb(x,y,X,Y,w,color){
 }
 for(let i of [-1,1]){
  let z=i*stride,lift=move?Math.max(0,Math.cos(a)*i)*(run?4:2):0,X=side?z*(run?6:4):i*3,Y=-2-lift+(side?0:z*1.6);
- limb(side?0:i*2,-8+bob,X,Y-1,5,i===-1?navy:'#2763b4');box(X-2,Y-1,5,4,hair);r(X-1,Y,3,1,'#df8a38')
+ if(fall){X-=Math.round(11*fall);Y-=Math.round(fall*2)}
+ limb(side?0:i*2,-8+bob+5*fall,X,Y-1,5,i===-1?navy:'#2763b4');box(X-2,Y-1,5,4,hair);r(X-1,Y,3,1,'#df8a38')
 }
 c.translate(side?(run?1:0)+Math.max(hit,0):0,-8+bob);
+if(fall){c.translate(-5*fall,4*fall);c.rotate(1.57*fall)}
 const arm=i=>{
  let X=side?-stride*i*(run?6:4):i*6,Y=-2+(side?-Math.abs(stride)*2:stride*i*2);
+ if(fall){X=i*10;Y=-6*fall}
  if(m>=3){X=side?5+hit*.5:i*(m===3?2:4);Y=-5+hit*1.5}
  limb(side?0:i*5,-7,X,Y,4,skin);box((side?0:i*5)-2,-9,5,5,blue);box(X-2,Y-1,4,4,skin)
 };
@@ -547,6 +662,7 @@ rows.forEach((row,j)=>[...row.replace(' ','')].forEach((v,k)=>{
  if(side&&j>=7&&k<9&&v!=='.')v=k<3?'d':j<11?'h':k<6?'d':'p';
  if(side&&j>=8&&k===10)v='s';
  if(side&&k===12&&(j===9||j===10))v='#';
+ if(fall>.25&&j===9&&(k===4||k===10))v="s";
  r(k-8,j-24,1,1,palette[v])
 }));
 if(side){r(-5,-15,3,3,skin);r(6,-14,2,2,skin)}
@@ -566,6 +682,12 @@ c.restore()
   const x=(8*d+f)*48,y=m*48;
   figure(tex.context,x+24,y+40);
   tex.add(m*32+d*8+f,0,x,y,48,48)
+ }
+ m=0;d=0;f=0;
+ for(let n=0;n<10;n++){
+  const x=n*48,y=6*48;
+  figure(tex.context,x+24,y+40,[0,.03,.08,.16,.28,.45,.67,.86,1,.98][n]);
+  tex.add(192+n,0,x,y,48,48)
  }
  tex.refresh()
 }
@@ -737,11 +859,13 @@ function create(){
  s.physics.world.setBounds(16,68,868,488);
  keys=s.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,C,ESC,SHIFT');
  s.input.keyboard.on('keydown-E',()=>gather());s.input.keyboard.on('keydown-I',openInventory);s.input.keyboard.on('keydown-C',openCraft);s.input.keyboard.on('keydown-ESC',()=>document.getElementById('modal').style.display==='flex'?closeModal():openPause());
- setupSurvival();say('E · Recolectar   I · Mochila   F · Comer');
+ setupSurvival();say('E · Interactuar   I · Mochila   F · Comer');
 }
 function inMenu(){return document.getElementById('modal').style.display==='flex'}
 function gather(){
  if(action||meal||inMenu()||!hp)return;
+ const idx=nearestPack();if(idx>=0){recover(idx);return}
+ if(fireDistance()<=66){cookMenu();return}
  let target=null,dist=60;resources.forEach(r=>{if(!r.active)return;const d=Phaser.Math.Distance.Between(player.x,player.y,r.x,r.y);if(d<dist){dist=d;target=r}});if(!target){say('No hay recursos cerca. Acércate a un árbol, roca o arbusto.');return}
  facing=direction(target.x-player.x,target.y-player.y);
  mode=target.type==='tree'&&bag.axe&&equipped!=='pickaxe'?4:target.type==='rock'&&bag.pickaxe&&equipped!=='axe'?5:3;
@@ -756,6 +880,7 @@ function collect(target){
  spend(mode===4?1:mode===5?1.5:target.type==='tree'?2:target.type==='rock'?3:.5);
  const {type,x,y,container}=target, scene=container.scene;
  const items=type==='tree'?{wood:mode===4?3:1}:type==='rock'?{stone:mode===5?3:1}:type==='fruit'?{apple:1}:type==='mushroom'?{mushroom:1}:{berries:1,fiber:1};
+ run.total+=Object.values(items).reduce((sum,n)=>sum+n,0);
  const colors=type==='tree'?[0x854525,0xe39137,0xffcd76,0x8bc72c]:type==='rock'?[0x444057,0x817d94,0xe2dfce]:[0x226340,0x86d431,0xf62f43];
  const dust=scene.add.graphics().setDepth(602);
  const bits=Array.from({length:18},(_,i)=>{
@@ -824,9 +949,16 @@ function animateHarvest(delta){
 }
 function update(time,delta){
  if(!player)return;
+ if(dying){
+  if(document.hidden)return;
+  dying+=Math.min(delta,100);
+  player.getAt(0).setFrame(192+Math.min(9,Math.floor(dying/95)));
+  if(dying>1200){dying=0;dropMarkers();deathMenu()}
+  return
+ }
  if(inMenu()||document.hidden||!hp){player.body.setVelocity(0,0);return}
  delta=Math.min(delta,100);
- natureTick(delta);animateHarvest(delta);seasons(delta/1000);
+ natureTick(delta);animateHarvest(delta);seasons(delta/1000);surroundings(delta/1000);if(!hp)return;
  if(meal){chew(delta);step(delta/1000,false,false);return}
  elapsed+=delta;
  let vx=0,vy=0;
