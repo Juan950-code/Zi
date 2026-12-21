@@ -93,6 +93,22 @@ button:hover{filter:brightness(1.2)}button:disabled{opacity:.45;cursor:not-allow
 button:active:not(:disabled){transform:translateY(2px)}
 #message{white-space:normal;width:max-content;max-width:94%;text-align:center}
 @media(prefers-reduced-motion:reduce){.modal-card,#modal.leaving .modal-card,.reward,.reward .px,.damage,.restored,.bonus,#process .px-craft{animation:none}}
+#modal.pack{background:#0a1016b8;backdrop-filter:blur(3px);padding:4px}
+.pack .modal-card{width:min(900px,98vw,115vh);aspect-ratio:225/185;max-height:none;overflow:visible;position:relative;container-type:inline-size}
+.pack .modal-card,.pack .modal-inner,.pack .modal-head{padding:0;border:none;background:none;box-shadow:none;margin:0}
+.pack canvas{width:100%;height:auto;pointer-events:none}
+.pack #modal-title{position:absolute;left:27.55%;top:15.13%;width:44.9%;height:9.2%;display:grid;place-items:center;font:bold 4.22cqw monospace;letter-spacing:.2cqw;color:#ffe4a1;text-shadow:0 .45cqw #1c1020}
+.pack #close,.pack .pocket{position:absolute;background:none;box-shadow:none;padding:0;border:0}
+.pack #close{left:84%;top:6%;width:10%;height:12%;min-width:32px;min-height:32px}
+.pack #close .px{display:none}
+.pack #close:hover,.pack #close:focus-visible{outline:2px solid #ffd581}
+.pack .pocket{width:14.6667%;aspect-ratio:1;display:block}
+.pack button.pocket.selected{box-shadow:inset 0 0 0 .42cqw #ffcc69;background:#ffd56117;outline:none}
+.pocket .px{position:absolute;left:12%;top:9%;width:67%;height:67%;filter:drop-shadow(0 .4cqw #16101a)}
+.pocket b{position:absolute;bottom:6%;right:10%;font:bold 3.55cqw monospace;color:#fff3ce;text-shadow:0 .4cqw #1c1020}
+#pack-tip{position:absolute;z-index:3;width:min(310px,74%);padding:10px 14px;pointer-events:none;background:#241c2c;border:3px solid #e3a657;box-shadow:0 4px #180f1d;font:clamp(13px,2.2cqw,18px)/1.3 monospace;color:#fff1d1}
+#pack-tip strong{display:block;color:#ffd070;margin-bottom:4px}
+#inventory,#bag-heading{cursor:pointer}
 </style>
 </head>
 <body>
@@ -102,7 +118,7 @@ button:active:not(:disabled){transform:translateY(2px)}
 <div id="hud"><div class="hud-box" aria-label="Vida 4 de 5"><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-heart"></i><i aria-hidden="true" class="px px-empty"></i></div><div class="hud-box" aria-label="Hambre 5 de 5"><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i><i aria-hidden="true" class="px px-food"></i></div><div class="hud-box"><i aria-hidden="true" class="px px-sun"></i> Día 1 · 08:20</div></div>
 <div id="message">Explora el bosque y acércate a los recursos.</div></section>
 <aside id="side">
-<section class="frame"><div class="panel-title"><i aria-hidden="true" class="px px-bag"></i> INVENTARIO</div><div id="inventory"></div></section>
+<section class="frame"><div class="panel-title" id="bag-heading"><i aria-hidden="true" class="px px-bag"></i> INVENTARIO</div><div id="inventory"></div></section>
 <section class="frame actions"><button id="craft-btn"><i aria-hidden="true" class="px px-craft"></i> Fabricación (C)</button><button id="save-btn"><i aria-hidden="true" class="px px-save"></i> Guardar partida</button><button id="pause-btn"><i aria-hidden="true" class="px px-pause"></i> Menú de pausa (Esc)</button><button id="reset-btn"><i aria-hidden="true" class="px px-reset"></i> Reiniciar partida</button><p class="status" id="status">Acércate a un recurso y pulsa E.</p></section>
 </aside>
 <section id="bottom">
@@ -193,7 +209,7 @@ function stopJob(){
  clearTimeout(job);job=null
 }
 function modal(title,html){
- stopJob();clearTimeout(closing);
+ stopJob();clearTimeout(closing);overlay.classList.remove('pack');
  overlay.classList.remove('leaving');
  document.getElementById('modal-title').innerHTML=title;
  document.getElementById('modal-content').innerHTML=html;
@@ -254,7 +270,90 @@ function openCraft(){
   },1500)
  })
 }
-function openInventory(){modal('<i aria-hidden="true" class="px px-bag"></i> INVENTARIO',Object.keys(names).map(k=>'<div class="recipe"><b>'+icons[k]+' '+names[k]+'</b><strong>'+bag[k]+'</strong></div>').join(''))}
+function drawPack(c){
+const ink='#1b101a',gold='#ffc265',tan='#b9622e',hi='#e68c42',lo='#70331e';
+function r(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function box(x,y,w,h,col,b=2){
+ r(x+b,y,w-2*b,h,col);r(x,y+b,w,h-2*b,col);
+ if(b>2)r(x+2,y+2,w-4,h-4,col)
+}
+function leather(x,y,w,h){
+ box(x,y,w,h,ink,6);box(x+2,y+2,w-4,h-5,lo,5);box(x+3,y+3,w-6,h-9,hi,4);box(x+5,y+5,w-10,h-12,tan,3);
+ for(let i=x+8;i<x+w-8;i+=5)r(i,y+5,3,1,'#ffb962')
+}
+leather(79,3,67,40);box(87,11,51,31,ink,4);box(89,13,47,30,'#192622',3);
+for(let x of [3,187]){
+ leather(x,77,35,79);leather(x,79,35,23);r(x+5,102,22,2,lo);r(x+6,111,23,1,hi)
+}
+leather(15,21,195,160);leather(18,17,189,42);
+for(let x of [35,176]){
+ box(x,17,15,44,ink);r(x+2,18,11,40,'#713420');r(x+3,18,2,38,'#ab5229');r(x+10,18,1,38,'#552219');
+ for(let y of [22,28,34,53])r(x+6,y,3,2,ink);
+ box(x-2,37,19,14,ink);box(x,39,15,10,gold,1);r(x+2,41,11,6,lo);r(x+6,41,3,7,'#ffe69a')
+}
+box(55,27,115,21,lo);box(56,28,113,18,ink);box(57,29,111,16,'#412129');
+for(let x of [60,162]){r(x,36,3,3,lo);r(x,35,2,2,gold)}
+box(20,61,185,113,'#4e2421',4);box(21,62,183,110,'#db8040',3);box(22,63,181,108,'#804022');
+for(let i=27;i<197;i+=5)r(i,174,3,1,hi)
+box(191,13,19,19,ink);box(193,15,15,15,'#9f1f23');box(193,15,15,12,'#db3930');r(195,15,11,1,'#ff9670');
+for(let k=0;k<8;k++){r(196+k,18+k,2,2,'#fff2ce');r(203-k,18+k,2,2,'#fff2ce')}
+for(let i=0;i<15;i++){
+ let x=24+i%5*36,y=65+Math.floor(i/5)*35;
+ box(x,y,33,33,'#e18b43');box(x,y,33,32,ink);box(x+1,y+1,31,30,'#211b29');box(x+2,y+3,29,28,'#332c39');
+}
+}
+const descriptions={
+ wood:'Se obtiene de los árboles. Sirve para fabricar herramientas y la mesa de trabajo.',
+ stone:'Se extrae de las rocas. Sirve para fabricar el hacha, el pico y la mesa.',
+ fiber:'Se recoge de los arbustos. Necesitas 3 unidades para fabricar la mesa.',
+ berries:'Fruto que recoges de los arbustos junto con la fibra.',
+ axe:'Al talar un árbol obtienes 3 unidades de madera en lugar de 1.',
+ pickaxe:'Al picar una roca obtienes 3 unidades de piedra en lugar de 1.',
+ workbench:'Mesa de trabajo. Fabricarla completa el objetivo inicial del bosque.'
+};
+function openInventory(){
+ const keys=Object.keys(names).filter(k=>bag[k]>0);
+ modal('INVENTARIO','<canvas aria-hidden="true" width="225" height="185"></canvas><div id="pack-tip" role="tooltip" hidden></div>');
+ overlay.classList.add('pack');
+ drawPack(card.querySelector('canvas').getContext('2d'));
+ const tip=document.getElementById('pack-tip');
+ let selected;
+ function hide(){
+  selected?.classList.remove('selected');selected=null;tip.hidden=true
+ }
+ function show(btn,k){
+  hide();selected=btn;btn.classList.add('selected');
+  tip.innerHTML='<strong>'+names[k]+'</strong>'+descriptions[k];
+  tip.hidden=false;
+  const x=btn.offsetLeft+(btn.offsetWidth-tip.offsetWidth)/2;
+  tip.style.left=Math.max(0,Math.min(card.clientWidth-tip.offsetWidth,x))+'px';
+  const y=btn.offsetTop+btn.offsetHeight+6;
+  tip.style.top=(y+tip.offsetHeight<card.clientHeight?y:btn.offsetTop-tip.offsetHeight-6)+'px'
+ }
+ for(let i=0;i<15;i++){
+  const k=keys[i],btn=document.createElement(k?'button':'span');
+  btn.className='pocket';
+  btn.style.left=(24+i%5*36)*100/225+'%';
+  btn.style.top=(65+Math.floor(i/5)*35)*100/185+'%';
+  if(k){
+   btn.innerHTML=icons[k]+'<b></b>';
+   const amount=btn.querySelector('b');
+   amount.textContent=bag[k];
+   if(amount.textContent.length>5)amount.style.fontSize=19/amount.textContent.length+'cqw';
+   btn.setAttribute('aria-label',names[k]+', '+bag[k]+'. '+descriptions[k]);
+   btn.onpointerenter=e=>{if(e.pointerType==='mouse')show(btn,k)};
+   btn.onpointerleave=e=>{if(e.pointerType==='mouse'&&selected===btn)hide()};
+   btn.onfocus=btn.onclick=()=>show(btn,k);
+   btn.onblur=()=>{if(selected===btn)hide()}
+  }else btn.onpointerdown=hide;
+  tip.before(btn)
+ }
+ document.getElementById('close').focus({preventScroll:true})
+}
+const heading=document.getElementById('bag-heading');
+heading.setAttribute('role','button');heading.tabIndex=0;
+heading.onclick=document.getElementById('inventory').onclick=openInventory;
+heading.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openInventory()}};
 function openPause(){modal('<i aria-hidden="true" class="px px-pause"></i> MENÚ DE PAUSA','<div class="actions"><button class="green" id="resume"><i aria-hidden="true" class="px px-play"></i> Continuar</button><button id="pause-save"><i aria-hidden="true" class="px px-save"></i> Guardar partida</button><button id="pause-close"><i aria-hidden="true" class="px px-back"></i> Volver al juego</button></div>');document.getElementById('resume').onclick=closeModal;document.getElementById('pause-close').onclick=closeModal;document.getElementById('pause-save').onclick=()=>{save();closeModal()}}
 document.getElementById('close').onclick=closeModal;document.getElementById('craft-btn').onclick=openCraft;document.getElementById('save-btn').onclick=save;document.getElementById('pause-btn').onclick=openPause;
 document.getElementById('reset-btn').onclick=()=>{if(confirm('¿Borrar toda la partida guardada y empezar de nuevo?')){impacts.splice(0).forEach(releaseEffect);action=null;mode=0;elapsed=0;bag={...defaults};save();renderBag();say('Partida reiniciada.')}};
