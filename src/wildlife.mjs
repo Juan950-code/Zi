@@ -1,3 +1,4 @@
+import { decide,updateEnergy } from './behavior.mjs';
 import { paintAnimal } from './faunaArt.mjs';
 
 const habitats=[[],['cow','rabbit','sheep','chicken','butterfly'],['deer','squirrel','wolf','boar'],['sheep','wolf','rabbit']];
@@ -19,17 +20,34 @@ export function population(a,b,kind){
 
 export function createFauna(scene,entities,faunaState,depthFor,blocked=()=>false){
  const saved=new Map(faunaState.filter(v=>v?.uid).map(v=>[v.uid,v]));
- const sectors=new Map();
- const serialize=({id,x,y,dir,energy,wait,phase})=>({id,x,y,dir,energy,wait,phase});
+ const sectors=new Map(),animals=new Set(),prints=[];
+ const tracks=scene.add.graphics().setDepth(1);
+ let world={hour:8,resources:[]};
+ function environment(context,dt){
+  world=context;
+  tracks.clear();
+  for(let i=prints.length-1;i>=0;i--){
+   const p=prints[i];p.life-=dt*(world.storm?3:1);
+   if(p.life<=0){prints.splice(i,1);continue}
+   tracks.fillStyle(0x412530,p.life*.085);
+   for(const side of [-1,1]){
+    const x=Math.round(p.x+side*3*Math.sin(p.dir)),y=Math.round(p.y-side*3*Math.cos(p.dir));
+    tracks.fillRect(x,y,3,3);
+    tracks.fillRect(x+Math.round(4*Math.cos(p.dir)),y+Math.round(4*Math.sin(p.dir)),2,2);
+   }
+  }
+ }
+ const serialize=({id,x,y,dir,energy,wait,phase,state,origin})=>({id,x,y,dir,energy,wait,phase,state,origin});
  const group=entities.register('wildlife',moveAnimal,serialize);
  function draw(a,mode){
   const frame=Math.floor(a.phase*4/Math.PI)%8;
-  if(a.frame!==frame||a.mode!==mode){
-   paintAnimal(a.graphic,a.id,mode,frame);
+  if(a.frame!==frame||a.mode!==mode||a.pose!==a.state){
+   paintAnimal(a.graphic,a.id,mode,frame,a.state);a.pose=a.state;
    a.mode=mode;a.frame=frame;
   }
   const size=scales[a.id];
-  a.graphic.setPosition(Math.round(a.x),Math.round(a.y)).setDepth(depthFor(a.y+(a.id==='butterfly'?25:0))).setScale(Math.cos(a.dir)<0?-size:size,size);
+  const pose=a.state==='sleep'?.64:a.state==='eat'?.84+Math.sin(a.phase)*.09:1;
+  a.graphic.setPosition(Math.round(a.x),Math.round(a.y)).setDepth(depthFor(a.y+(a.id==='butterfly'?25:0))).setScale(Math.cos(a.dir)<0?-size:size,size*pose);
  }
  function spawn(uid,id,x,y,box,legacy){
   const old=saved.get(uid)??legacy;
@@ -40,7 +58,8 @@ export function createFauna(scene,entities,faunaState,depthFor,blocked=()=>false
     a.x=box.l+((x+i*73)%(box.r-box.l));a.y=box.t+((y+i*43)%(box.b-box.t));
    }
   }
-  group.add(uid,a);draw(a,0);return a;
+  a.origin=v?.origin??{x,y};a.state=v?.state??'idle';a.travel=0;a.think=0;
+  animals.add(a);group.add(uid,a);draw(a,0);return a;
  }
  home.forEach(([id,x,y],i)=>{
   const legacy=faunaState[i];
@@ -54,19 +73,21 @@ export function createFauna(scene,entities,faunaState,depthFor,blocked=()=>false
  }
  function leave(key){
   for(const a of sectors.get(key)||[]){
-   saved.delete(a.uid);saved.set(a.uid,serialize(a));group.remove(a.uid);
+   saved.delete(a.uid);saved.set(a.uid,serialize(a));animals.delete(a);group.remove(a.uid);
   }
   sectors.delete(key);
   while(saved.size>96)saved.delete(saved.keys().next().value);
  }
  function moveAnimal(a,dt,player){
-  const {id,box}=a,dx=a.x-player.x,dy=a.y-player.y,d=Math.hypot(dx,dy);
-  const shy=['deer','ember','rabbit','squirrel','frog','chicken'].includes(id);
-  const flee=shy&&d<88,alert=!flee&&d<128&&id!=='butterfly';
-  a.wait-=dt;
-  if(flee){a.dir=Math.atan2(dy,dx);a.wait=0}
-  if(alert)a.dir=Math.atan2(-dy,-dx);
-  let mode=flee?3:alert?2:a.wait>0?0:1;
+  const {id,box}=a;
+  a.wait-=dt;a.think-=dt;
+  if(a.think<=0||world.noise&&a.heard!==world.noise){
+   const plan=decide(a,player,world,animals);
+   a.heard=world.noise;a.state=plan.state;a.intent=plan.mode;a.dir=plan.dir;a.think=.16;
+  }
+  updateEnergy(a,dt);
+  let mode=a.intent;
+  const flee=mode===3;
   if(mode===1||flee){
    const step=speeds[id]*dt*(flee?2.3:1);
    let moved=false;
@@ -77,10 +98,15 @@ export function createFauna(scene,entities,faunaState,depthFor,blocked=()=>false
     a.x=x;a.y=y;a.dir+=turn;moved=true;break;
    }
    if(!moved)mode=0;
-   if(!flee&&Math.random()<dt*.8){a.dir+=(Math.random()-.5)*1.8;a.wait=.8+Math.random()*2.5}
+   if(moved&&id!=='butterfly'&&id!=='frog'&&(a.travel+=step)>19){
+    a.travel=0;
+    prints.push({x:a.x,y:a.y,dir:a.dir,life:5});
+    if(prints.length>96)prints.shift();
+   }
+   if(a.state==='walk'&&Math.random()<dt*.8){a.dir+=(Math.random()-.5)*1.8;a.wait=.8+Math.random()*2.5}
   }
   a.phase=(a.phase+dt*(id==='butterfly'?13:[2.6,8,4,14][mode]))%(Math.PI*2);
   draw(a,mode);
  }
- return {enter,leave};
+ return {enter,leave,environment};
 }

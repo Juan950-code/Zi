@@ -7,7 +7,7 @@ const coats={
  chicken:[0xad202c,0xdfb181,0xfff3dd],boar:[0x422032,0x784336,0xaf7042],
  wolf:[0x342b45,0x656183,0xa6adca]
 };
-export function paintAnimal(g,id,mode,frame){
+export function paintAnimal(g,id,mode,frame,state){
  const t=frame*Math.PI/4,step=Math.sin(t),move=mode===1||mode===3,alert=mode===2,magic=id==='ember';
  const pal=[0x21152a,...coats[id],0xfff1c7,0xffab25,0xfff686,0xf39389];
  let dy=0;
@@ -23,6 +23,15 @@ export function paintAnimal(g,id,mode,frame){
  g.clear();
  const small=['frog','rabbit','squirrel','chicken','butterfly'].includes(id);
  g.fillStyle(0x102934,.36).fillEllipse(0,0,small?12:21,3);
+ const top=small?-19:magic||id==='deer'?-27:-21;
+ if(state==='guard'){
+  stamp(1,top-3,'000','050','050','050','000','050','000');
+ }else if(state==='sleep'){
+  stamp(1,top-4-Math.round(step),'00000','04440','00400','04000','04440','00000');
+ }else if(state==='eat'){
+  g.fillStyle(0x234224,1).fillRect(7,-3,5,3);
+  g.fillStyle(0xc0eb50,1).fillRect(8,-4,2,3).fillRect(11,-4-Math.round(step),2,2);
+ }
  const hop=move?Math.max(0,step):0;
  dy=-Math.round(hop*(id==='rabbit'||id==='frog'?5:mode===3?2:1));
  if(magic)for(let n=0;n<6;n++){
@@ -31,7 +40,7 @@ export function paintAnimal(g,id,mode,frame){
  }
  const breathe=mode===0&&step>.6?1:0;
  if(id==='butterfly'){
-  dy=-14-Math.round(3*step);
+  dy=state==='sleep'||state==='sheltered'||state==='eat'?-3:-14-Math.round(3*step);
   for(const side of [-1,1]){
    const w=3+Math.round(step*2),x=side<0?-w-1:1;
    r(0,x,-6,w,5);r(0,x,-1,w-1,3);
@@ -66,7 +75,7 @@ export function paintAnimal(g,id,mode,frame){
   dy-=breathe;
   if(id==='deer'||magic){
  stamp(-11,-15,'00.............0000','0440..........02330','0444000000000023330','.013333333333233320','..02322222222233220','..03242242242232210','..0222242222222210','..012222222222110','...0111444411110','....00000000000')
- dy+=(alert?-2:mode===0&&step<-.6?1:0)
+ dy+=(state==='eat'?4:alert?-2:mode===0&&step<-.6?1:0)
  stamp(3,-23,'0..0....0','02.0..0.0','.000..000','...0..0..','00.0..0.00','0300000030','.02333320','..0322220','..0224020','..012002000','...01444400','...0244440','...020000')
  r(4,9,-15);if(magic){stamp(3,-23,'5..6....6','65.5..5.5','.555..555','...5..5');r(6,9,-14)}
   }else{

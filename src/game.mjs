@@ -710,6 +710,7 @@ function chooseTool(r){
  return allowed.map(k=>z.slots.find(o=>o?.k===k&&o.life)).find(Boolean)
 }
 function strike(r){
+ if(['tree','rock'].includes(r.type))impactNoise={x:r.x,y:r.y,until:clock+.8};
  const o=chooseTool(r),k=o?.k;
  const blows=({axe:3,pickaxe:4,saxe:2,spick:2})[k]||(r.type==='tree'?5:r.type==='rock'?6:1);
  r.progress=(r.progress||0)+1/blows;
@@ -1064,6 +1065,8 @@ function dressCamp(s,g){
  }}
 }
 const zones=new Map(),climates=['Despejado','Niebla','Lluvia','Tormenta'],regions=['Bosque','Pradera','Pinar','Sierra'];
+let wildlife,impactNoise;
+const weatherAt=t=>[0,1,0,2,3,2,0,1,2,0,3][Math.floor(t/125)%11];
 let followWorld,baseCount=0,skyTick,windMix;
 
 function biome(x,y){
@@ -1145,7 +1148,7 @@ function climate(s){
  const hour=(clock+settings.startMinute)%1440/60,phase=(hour-6)*Math.PI/12;
  const day=Math.sin(phase),dusk=Math.max(0,1-Math.abs(day)*3);
  night=Phaser.Math.Clamp(.5-day*2.8,0,1);
- const segment=Math.floor(clock/125),weather=[0,1,0,2,3,2,0,1,2,0,3][segment%11];
+ const weather=weatherAt(clock);
  const fade=Math.min(1,clock%125/10,(125-clock%125)/10);
  const wet=weather>=2?fade*(weather===3?1:.57):0;
  const thunder=weather===3?Math.max(0,1-(clock%18)/3)*fade:0;
@@ -1352,7 +1355,7 @@ function create(){
  player=s.add.container(settings.spawn.x,settings.spawn.y).setDepth(281);
  player.add(s.add.image(0,0,'motion',0).setOrigin(.5,40/48).setScale(2));
  s.physics.add.existing(player);player.body.setSize(18,10,false).setOffset(-9,-10);player.body.setCollideWorldBounds(true);
- const wildlife=createFauna(s,entities,faunaState,depthFor,(x,y)=>{
+ wildlife=createFauna(s,entities,faunaState,depthFor,(x,y)=>{
   if(x<210&&y>450+x*.51&&y<565)return true;
   if(resources.some(r=>r.active&&Math.abs(r.x-x)<(r.type==="tree"?31:18)&&y>r.y-(r.type==="tree"?64:12)&&y<r.y+12))return true;
   return z.sites.some(site=>{
@@ -1482,6 +1485,8 @@ function update(time,delta){
   return
  }
  if(!ui('side').hidden||inMenu()||document.hidden||!hp){player.body.setVelocity(0,0);if(windMix&&!windMix.paused){windMix(null);windMix.paused=true}return}
+ wildlife.environment({resources,hour:(clock+settings.startMinute)%1440/60,
+  storm:weatherAt(clock)===3,running:mode===2,noise:impactNoise?.until>clock?impactNoise:null},Math.min(delta,80)/1000);
  entities.tick(delta,player.scene.cameras.main,player);skyTick();delta=Math.min(delta,100);tick3(delta/1000);
  natureTick(delta);animateHarvest(delta);seasons(delta/1000);surroundings(delta/1000);if(!hp)return;
  tickFishing(delta/1000);if(cast||inMenu()){player.body.setVelocity(0,0);step(delta/1000,false,false);return}
