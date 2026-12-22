@@ -1,0 +1,1504 @@
+import { settings,siteSize,species,tackle,foods,cycles } from './config.mjs';
+import { initArt } from './art.mjs';
+import { counts,duration,bakeHero } from './animations.mjs';
+import { createAudio } from './audio.mjs';
+import { createFauna } from './wildlife.mjs';
+import { createEntities } from './entities.mjs';
+import { createSaves } from './saves.mjs';
+import { setupDebug } from './debug.mjs';
+(()=>{
+const impacts=[],itemArt={};
+document.querySelector('link[rel=apple-touch-icon]').href=document.querySelector('link[rel=icon]').href;
+const defaults={wood:0,stone:0,fiber:0,berries:0,axe:0,pickaxe:0,workbench:0,apple:0,mushroom:0,roast:0};
+let bag={...defaults},player,resources=[],keys={};
+const names={wood:'Madera',stone:'Piedra',fiber:'Fibra',berries:'Bayas',axe:'Hacha',pickaxe:'Pico',workbench:'Mesa de trabajo',apple:'Manzana',mushroom:'Hongo',roast:'Cocinado'};
+// Render UI sprites from the same pixel-art sheet as the forest.
+const sheet=new Image();
+const atlasSrc='assets/atlas.webp';
+function icon(k){return '<i aria-hidden="true" class="px px-'+k+'"></i>'}
+Object.assign(names,{axe:'Hacha de madera',pickaxe:'Pico de madera',saxe:'Hacha de piedra',spick:'Pico de piedra',bench:'Carpintería',fire:'Fogata',chest:'Cofre',stick:'Palo',board:'Tabla',rope:'Cuerda',blade:'Piedra afilada',wax:'Resina',seed:'Semilla',coal:'Carbón',torch:'Antorcha',sickle:'Hoz',hammer:'Martillo',knife:'Cuchillo',shovel:'Pala'});
+Object.assign(names,tackle);
+species.forEach(([name],i)=>{names['fish'+i]=name;names['grill'+i]=name+' a la brasa'});
+for(const k in names)defaults[k]??=0;
+bag={...defaults};
+const icons=Object.fromEntries(Object.keys(names).map(k=>[k,icon(k)]));
+sheet.onload=()=>{initArt(sheet,itemArt,names);new Phaser.Game(config)};
+const ui=id=>document.getElementById(id);
+let night=0,hp=100,food=100,preferred='berries',equipped='auto',timer=0,hurt=0,starve=0,clock=0,auto=0,restored={},meal=null,ready=false,lastHUD='',faunaState=[];
+
+const entities=createEntities();
+let saves,storageError,started=false;
+try{saves=createSaves(localStorage)}catch{storageError='Almacenamiento deshabilitado'}
+function load(){
+ try{
+  const v=saves?.read()?.data;if(!v)return;
+  // MVP 1 stored the inventory directly. Keep its contents and initialize survival at 100.
+  if(!v.bag){
+   for(const k of Object.keys(defaults))if(Number.isSafeInteger(v[k])&&v[k]>=0)bag[k]=v[k];
+   return
+  }
+  bag={...defaults,...v.bag};hp=v.hp;food=v.food;preferred=v.preferred;equipped=v.equipped;restored=v;
+  timer=v.timer;hurt=v.hurt;starve=v.starve;clock=v.clock;faunaState=Array.isArray(v.fauna)?v.fauna:[];Object.assign(run,v.run||{})
+ }catch(e){storageError=e.message}
+}
+function save(quiet=false){
+ if(!ready||(!started&&!ui('volume')))return true;
+ const stored={...bag};
+ for(const e of impacts)for(const [k,n] of Object.entries(e.items))stored[k]+=n;
+ try{
+ if(storageError)throw Error(storageError);
+ saves.save({run,bag:stored,hp,food,preferred,equipped,timer,hurt,starve,clock,x:player.x,y:player.y,remaining:resources.slice(0,baseCount).map(r=>r.left),fauna:entities.snapshot('wildlife')});
+ if(quiet!==true)ui('status').textContent='Partida guardada en este navegador.';
+ return true;
+ }catch(e){ui('status').textContent='Error al guardar · '+e.message;notify('No se pudo guardar');return false}
+}
+function slotButton(){
+ const button=document.createElement('button');
+ button.id='slotManager';
+ button.textContent=saves?'Partidas · '+saves.id:'Sin guardado local';
+ button.onclick=showSlots;
+ ui('modal-content').append(button);
+}
+function switchSlot(n,action){
+ if(!saves)return alert(storageError);
+ try{
+  const old=saves.read(n);
+  if(action==='reset'&&old&&!confirm('¿Reiniciar la partida '+n+'? El progreso actual reemplazará su copia anterior.'))return;
+  if(action==='restore'&&!confirm('¿Recuperar la copia de la partida '+n+'? El progreso actual quedará como copia.'))return;
+  if(!(action==='restore'&&n===saves.id)&&!save(true))throw Error(ui('status').textContent);
+  sessionStorage.setItem('zirionNew','1');
+  if(action==='reset')saves.reset(n);
+  if(action==='restore')saves.restore(n);
+  saves.select(n);
+  ready=false;location.reload();
+ }catch(e){try{sessionStorage.removeItem('zirionNew')}catch{}alert('No se pudo cambiar de partida. '+e.message)}
+}
+function showSlots(){
+ if(!saves)return alert(storageError);
+ let html='<div class="save-list">';
+ for(let n=1;n<=settings.slots;n++){
+  html+='<section><b>Partida '+n+(n===saves.id?' · Actual':'')+'</b>';
+  try{
+   const entry=saves.read(n),live=n===saves.id&&started;
+   const occupied=entry||live;
+   const date=entry?.at?new Date(entry.at).toLocaleString('es-CR'):entry?'Guardado anterior':live?'En curso':'Vacía';
+   html+='<small>'+date+'</small>';
+   html+=B(occupied?'Continuar':'Crear',()=>live?(frontMenu?(titleScreen(),ui('enterForest').click()):hp?closeModal():deathMenu()):switchSlot(n,'open'),'green');
+   if(occupied)html+=B('Reiniciar',()=>switchSlot(n,'reset'));
+   if(entry?.backup)html+=B('Recuperar copia',()=>switchSlot(n,'restore'));
+  }catch{html+='<small>Guardado incompatible o dañado. Se conserva intacto.</small>'}
+  html+='</section>';
+ }
+ page('PARTIDAS',html+'</div>'+B('Volver',()=>hp?(frontMenu?titleScreen():openPause()):deathMenu()));
+}
+function meter(key,value,label){
+ const n=Math.ceil(value/10),total=Math.ceil(value);
+ return '<div class="hud-box" title="'+label+' '+total+' / 100">'+Array.from({length:5},(_,i)=>'<span class="unit">'+icon(key==='heart'?'empty':'food')+'<span style="width:'+Math.min(100,Math.max(0,50*(n-i*2)))+'%">'+icon(key)+'</span></span>').join('')+'<b>'+total+'</b></div>'
+}
+function paint(){
+ const key=[Math.ceil(hp),Math.ceil(food),preferred,bag[preferred],equipped,Math.floor(clock)].join('/');
+ if(key===lastHUD)return;lastHUD=key;
+ const h=ui('hud');
+ h.innerHTML=meter('heart',hp,'Vida')+meter('food',food,'Alimentación')+'<div class="hud-box">'+icon(night>.5?'moon':'sun')+' '+worldTime()+'</div>';
+ h.classList.toggle('critical',hp<=20);
+ const state=hp<=0?'Sin vida':hp<=20?'Crítico':hp<=40?'Grave':hp<=60?'Herido':hp<=80?'Herido leve':'Saludable';
+ const fed=food===0?'Inanición':food<=20?'Sin carrera':food<=40?'Hambriento':food<=60?'Hambre leve':food<=80?'Alimentado':'Saciado';
+ ui('condition').textContent=state+' · '+fed;
+ ui('quick').innerHTML=icon(preferred)+' F · '+names[preferred]+' × '+bag[preferred];
+ ui('tool').textContent='Herramientas · '+(equipped==='auto'?'Automáticas':names[equipped]);
+}
+function changeHP(n,cause='Inanición'){
+ if(n<0&&run.shield)return;
+ const prev=hp;hp=Math.max(0,Math.min(100,hp+n));paint();
+ if(hp<prev){
+  hurt=10;timer=0;
+  ui('hud').firstChild.classList.add('damage');
+  ui('injury').animate([{boxShadow:'inset 0 0 65px #fa2626'},{boxShadow:'none'}],450)
+ }else if(hp>prev)ui('hud').firstChild.classList.add('restored');
+ if(prev!==hp)spark(hp<prev?0xff7467:0x84ffa6,(hp>prev?'+':'')+(hp-prev));
+ if(!hp&&prev)outOfHealth(cause)
+}
+function spend(n){food=Math.max(0,food-n);paint()}
+function step(dt,moving,running){
+ clock+=dt;auto+=dt;
+ spend(dt/(running?(food<=40?6:8):moving?20:60));
+ hurt=Math.max(0,hurt-dt);
+ if(food===0){
+  starve+=dt;
+  if(starve>=5){starve-=5;changeHP(-5)}
+ }else starve=0;
+ if(hp>0&&hp<100&&food>80&&!running&&!hurt){
+  timer+=dt;
+  if(timer>=5){timer-=5;const amount=Math.min(100-hp,food>99?5:2);spend(amount/5);changeHP(amount)}
+ }else timer=0;
+ if(auto>=settings.autosaveSeconds){auto=0;save(true)}
+}
+const run={deaths:0,life:0,total:0,shield:0,fire:0,cause:'',lost:[],cook:0};
+let dying=0,markers=[],effects=[],warning='';
+const fireDistance=()=>Math.min(Math.hypot(player.x-653,player.y-128),...z.sites.filter(s=>s.k==='fire').map(distanceTo));
+const burning=()=>z.sites.some(s=>s.k==="fire"&&distanceTo(s)<19)||Math.hypot((player.x-653)/23,(player.y-128)/17)<1;
+const distanceTo=p=>Math.hypot(player.x-p.x,player.y-p.y);
+const nearestPack=()=>run.lost.findIndex(p=>distanceTo(p)<=52);
+const timeLabel=t=>Math.floor(t/60)+' min '+Math.floor(t%60)+' s';
+function worldTime(){
+ const minutes=settings.startMinute+Math.floor(clock);
+ return 'Día '+(1+Math.floor(minutes/1440))+' · '+[Math.floor(minutes/60)%24,minutes%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function dropMarkers(){
+ markers.forEach(o=>o.destroy());markers=[];
+ for(const p of run.lost){
+  const sc=player.scene;
+  const obj=sc.add.container(p.x,p.y).setDepth(690);
+  obj.add([sc.add.ellipse(0,0,38,10,0x24112a,.55),sc.add.image(0,-22,'lostBag').setDisplaySize(40,34),
+   sc.add.triangle(0,-50,0,0,14,0,7,8,0xffdd64).setStrokeStyle(2,0x552622)]);
+  markers.push(obj)
+ }
+ ui('lost').textContent=markers.length?'Mochilas por recuperar · '+markers.length:'';
+}
+function recover(i){
+ const [p]=run.lost.splice(i,1);
+ for(const [k,v] of Object.entries(p.items))bag[k]+=v;
+ dropMarkers();renderBag();receive(p.items);save();say('Recuperaste tu mochila.');spark(0xffd454,'Recuperado')
+}
+function spark(color,text){
+ const sc=player.scene,obj=sc.add.container(player.x,player.y-57).setDepth(710);
+ obj.add(sc.add.text(0,0,text,{fontFamily:'monospace',fontSize:'16px',fontStyle:'bold',color:'#'+color.toString(16).padStart(6,'0'),stroke:'#211626',strokeThickness:4}).setOrigin(.5));
+ for(let j=0;j<8;j++)obj.add(sc.add.rectangle(0,0,4,4,color));
+ effects.push({obj,t:0})
+}
+function cookMenu(){
+ if(burning()){say('Sal de las llamas para cocinar.');return}
+ if(run.cook){say('Ya estás cocinando.');return}
+ modal(icon('roast')+' FOGATA','<div class="dish">'+icon('mushroom')+' × 1  +  '+icon('wood')+' × 1  →  '+icon('roast')+'</div><p>Hongo cocinado · +18 de alimento y +3 de vida.</p><p>Tienes '+bag.mushroom+' hongos y '+bag.wood+' de madera.</p><p>Quédate junto al fuego durante 3 segundos. Si te alejas, conservas los ingredientes.</p><button id="cook" class="green" '+(!bag.wood||!bag.mushroom?'disabled':'')+'>Cocinar</button>')
+ ui('cook').onclick=()=>{if(!bag.mushroom||!bag.wood||run.cook)return;run.cook=3;closeModal();save(true)}
+}
+function surroundings(dt){
+ run.life+=dt;
+ run.shield=Math.max(0,run.shield-dt);
+ markers.forEach((m,i)=>m.getAt(1).y=-22+2*Math.sin(clock*4+i));
+ for(let i=effects.length-1;i>=0;i--){
+  const e=effects[i],o=e.obj;e.t+=dt;const a=e.t;
+  if(a>=.85){o.destroy();effects.splice(i,1);continue}
+  o.getAt(0).y=-a*38;o.alpha=Math.min(1,3-3*a);
+  for(let j=1;j<=8;j++)o.getAt(j).setPosition(Math.sin(j*2.4)*(15+32*a),22-55*a+45*a*a+Math.cos(j*2.4)*12)
+ }
+ if(run.cook){
+  if(fireDistance()>74||burning()||!bag.wood||!bag.mushroom){run.cook=0;say('Cocina cancelada. Conservas los ingredientes.');save(true)}
+  else{
+   run.cook=Math.max(0,run.cook-dt);
+   if(!run.cook){bag.wood--;bag.mushroom--;bag.roast++;preferred='roast';spend(.5);renderBag();receive({roast:1});save();say('Hongo listo · F para comer');spark(0xffda60,'+1')}
+  }
+ }
+ ui('pan').hidden=!run.cook;ui('pan').value=3-run.cook;
+ if(burning()&&!run.shield){
+  run.fire+=dt;
+  if(run.fire>=1){run.fire-=1;changeHP(-5,'Fuego');if(!hp)return}
+ }else run.fire=0;
+ const hint=run.shield?'Protección · '+Math.ceil(run.shield)+' s':burning()?'¡Fuego! Sal de las llamas':run.cook?'Cocinando…':food===0?'Inanición · Come ahora':food<=20?'Hambre crítica · F para comer':hp<=20?'Vida crítica':'';
+ if(hint!==warning){ui('danger').textContent=warning=hint}
+ player.getAt(0).setAlpha(run.shield>0?.65+.35*Math.cos(16*run.shield):1);
+}
+function outOfHealth(cause='Inanición'){
+ player.body.setVelocity(0,0);
+ cast=null;run.cause=cause;run.deaths++;run.cook=0;
+ if(meal){meal.obj.destroy();meal=null}
+ cancelPlace();hold=null;z.lit=false;action=null;mode=0;elapsed=0;
+ for(const e of impacts.splice(0)){
+  for(const [k,n] of Object.entries(e.items))bag[k]+=n;
+  releaseEffect(e)
+ }
+ const items={};
+ for(const k of ['wood','stone','fiber','stick','board','blade','seed','wax','coal','rope',...Object.keys(foods)]){
+  const n=Math.floor(bag[k]/2);
+  if(n){bag[k]-=n;items[k]=n}
+ }
+ run.last=items;
+ if(Object.keys(items).length)run.lost.push({x:player.x,y:player.y,items});
+ renderBag();save(true);
+ dying=1;player.setDepth(720);player.getAt(0).setAlpha(1);
+ ui('game-wrap').classList.add('fading')
+}
+function deathMenu(){
+ const items=Object.entries(run.last||{}).map(([k,n])=>icon(k)+' × '+n).join('  ');
+ modal('HAS MUERTO','<p class="cause">'+run.cause+'</p><div class="report"><span>Tiempo con vida</span><b>'+timeLabel(run.life)+'</b><span>Días completos</span><b>'+Math.floor(run.life/1440)+'</b><span>Recursos obtenidos</span><b>'+run.total+'</b><span>Muertes</span><b>'+run.deaths+'</b></div><p>'+(items?'Vuelve a la mochila y pulsa E para recuperar':'Conservaste todos tus objetos.')+'</p><div class="dish">'+items+'</div><button class="green" id="again">Reaparecer</button> <button id="return">Menú</button>');
+ ui('again').onclick=respawn;slotButton();
+ ui('return').onclick=()=>{modal('Zirion: The First Flame','<p>Partida guardada · '+worldTime()+'</p><button id="again">Reaparecer</button> <button id="newGame">Nueva partida</button>');ui('again').onclick=respawn;ui('newGame').onclick=ui('reset-btn').onclick}
+}
+function respawn(){
+ hp=100;food=60;starve=hurt=timer=run.fire=run.life=run.total=0;run.shield=5;run.cause='';
+ player.body.reset(settings.spawn.x,settings.spawn.y);player.setDepth(281);player.getAt(0).setFrame(0).setAngle(0).setPosition(0,0);facing=0;
+ ui('close').hidden=false;ui('game-wrap').classList.remove('fading');dropMarkers();paint();save();closeModal();
+ spark(0x94ffbd,'+100');say(run.lost.length?'Busca la mochila dorada y pulsa E.':'Has reaparecido.')
+}
+function startAdvanced(){
+ player.scene.textures.addCanvas('lostBag',itemArt.bag);dropMarkers();
+ if(!hp){if(run.cause){player.getAt(0).setFrame(201);deathMenu()}else outOfHealth()}
+
+}
+function eat(k){
+ if(cast)return;if(run.cook){say('Espera a que termine la cocción.');return}if(!hp||meal||action||!foods[k]||!bag[k]||food>99){
+  say(food>99?'Ya estás completamente alimentado.':action?'Termina de recolectar primero.':'Elige un alimento disponible en la mochila.');return
+ }
+ preferred=k;if(inMenu())closeModal();
+ meal={k,ms:0,obj:player.scene.add.image(player.x,player.y-20,'loot-'+k).setDepth(610).setDisplaySize(17,17)};
+ player.body.setVelocity(0,0);facing=0;paint()
+}
+function chew(delta){
+ const a=meal;a.ms+=delta;
+ const p=a.ms/850;
+ a.obj.setPosition(player.x+9,player.y-30-10*Math.sin(p*Math.PI)-3*Math.sin(p*18));
+ player.getAt(0).setFrame(96+Math.floor(p*12)%6);
+ if(p<1)return;
+ a.obj.destroy();meal=null;bag[a.k]--;
+ const [f,h]=foods[a.k];food=Math.min(100,food+f);starve=0;changeHP(h);
+ renderBag();save();say('Consumiste '+names[a.k]+'.')
+}
+function chooseItem(k){
+ const edible=foods[k],tool=['axe','pickaxe'].includes(k);
+ modal(icon(k)+' '+names[k].toUpperCase(),'<p>'+descriptions[k]+'</p><p>En la mochila · '+bag[k]+'</p>'+
+ (edible?'<p>Alimento +'+edible[0]+' · Vida +'+edible[1]+'</p><button id="use" class="green" '+(food>99||action||meal?'disabled':'')+'>'+(food>99?'Estás saciado':'Comer')+'</button> <button id="select">Asignar a F</button>':
+ tool?'<button id="use">'+(equipped===k?'Volver a automático':'Equipar')+'</button>':'')+' <button id="backpack">Volver</button>');
+ ui('backpack').onclick=openInventory;
+ if(edible){
+  ui('use').onclick=()=>eat(k);ui('select').onclick=()=>{preferred=k;paint();save();closeModal()}
+ }else if(tool)ui('use').onclick=()=>{equipped=equipped===k?'auto':k;paint();save();closeModal()}
+}
+function setupSurvival(){
+ ready=true;
+ if(restored.x!=null)player.body.reset(restored.x,restored.y);
+ resources.forEach((r,i)=>{r.left=restored.remaining?.[i]||0;r.active=!r.left;grow(r)});
+ paint();startAdvanced();
+ ui('quick').onclick=()=>eat(preferred);
+ window.addEventListener('pagehide',()=>save(true));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){save(true);player.body.setVelocity(0,0);player.scene.input.keyboard.resetKeys()}});
+ window.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!inMenu())eat(preferred)})
+}
+function grow(r){
+ const {type,container:c,left}=r;
+ const progress=1-left/cycles[type],stage=r.active?5:Math.min(4,Math.floor(progress*5));
+ if(stage===r.stage)return;r.stage=stage;
+ c.setPosition(r.x,r.y).setRotation(0).setAlpha(1).setVisible(true);
+ const img=c.getAt(1),tree=type==='tree',fruit=type==='fruit';
+ c.setScale(1);
+ if(tree||type==='rock'){
+  const stump=tree&&stage<2;
+  img.setVisible(!stump);if(tree)r.remains.setVisible(stump);
+  if(tree)c.getAt(2).setVisible(!stump);
+  if(!r.active&&!stump)c.setScale(tree?.15+stage*.15:.23+stage*.12)
+ }else if(type==='bush'){
+  img.setTexture(r.active?'bush':'bare');c.setScale(.78+.044*stage)
+ }else if(fruit){
+  r.fruits.forEach((a,i)=>a.setVisible(stage>i).setDisplaySize(6+stage*2,6+stage*2))
+ }else c.setScale(r.active?1:.1+stage*.15)
+}
+function seasons(dt){
+ let closest=65,txt='Acércate a un recurso y pulsa E.';
+ for(const r of resources){
+  if(!r.active){
+   r.left=Math.max(0,r.left-dt);r.active=r.left===0;
+   if(!r.shaking)grow(r)
+  }
+  const dist=Math.hypot(player.x-r.x,player.y-r.y);
+  if(dist<closest){
+   closest=dist;
+   const name={tree:'Árbol',rock:'Roca',bush:'Arbusto',fruit:'Manzano',mushroom:'Hongo'}[r.type];
+   txt=name+(r.active?' · E para recolectar':' · Vuelve en '+Math.ceil(r.left)+' s')
+  }
+ }
+ if(fireDistance()<=66)txt=burning()?'Fuego · −5 de vida/s':'Fogata · E para cocinar';
+ if(nearestPack()>=0)txt='Mochila · E para recuperar';
+ if(riverNear()&&!cast)txt='P · Pescar o abrir el álbum';const station=nearestSite(),pickup=z.floor.find(a=>distanceTo(a)<52);
+ if(station)txt='E · '+names[station.k];
+ if(pickup)txt='E · Recoger '+names[pickup.o.k];
+ if(nearestPack()>=0)txt='Mochila · E para recuperar';
+ if(ui('near').textContent!==txt)ui('near').textContent=txt
+}
+function renderBag(){sync();draw3()}
+let messageUntil=0;
+function say(t){messageUntil=performance.now()+2400;ui('message').textContent=t}
+const overlay=document.getElementById('modal'),card=overlay.querySelector('.modal-card');
+let closing,job;
+function stopJob(){
+ clearTimeout(job);job=null
+}
+function modal(title,html){if(placing)cancelPlace();reelStop=null;overlay.classList.remove("angling");drawer(false);ui('radar').classList.remove('large');overlay.classList.remove('welcome','brandDialog');
+ ui('close').hidden=!hp;
+ stopJob();clearTimeout(closing);overlay.classList.remove('pack','newpage','book','tech','leather');
+ overlay.classList.remove('leaving');
+ document.getElementById('modal-title').innerHTML=title;
+ document.getElementById('modal-content').innerHTML=html;
+ overlay.style.display='flex';
+}
+function closeModal(){if(!hp)return;
+ if(frontMenu){if(!overlay.classList.contains('welcome'))titleScreen();return}reelStop=null;
+ if(overlay.classList.contains('leaving'))return;
+ stopJob();overlay.classList.add('leaving');
+ closing=setTimeout(()=>{overlay.style.display='none';overlay.classList.remove('leaving')},145)
+}
+function receive(items){
+ for(const [key,n] of Object.entries(items)){
+  const slot=document.querySelector('[data-slot="'+key+'"]');
+  if(!slot)continue;
+  slot.classList.add('reward');
+  const label=document.createElement('span');
+  label.className='bonus';label.textContent='+'+n;
+  slot.append(label);
+  setTimeout(()=>{label.remove();slot.classList.remove('reward')},1050)
+ }
+}
+function can(cost){return Object.entries(cost).every(([k,v])=>bag[k]>=v)}
+function costText(cost){return Object.entries(cost).map(([k,v])=>icons[k]+' '+v).join('　')}
+function drawPack(c){
+const ink='#1b101a',gold='#ffc265',tan='#b9622e',hi='#e68c42',lo='#70331e';
+function r(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function box(x,y,w,h,col,b=2){
+ r(x+b,y,w-2*b,h,col);r(x,y+b,w,h-2*b,col);
+ if(b>2)r(x+2,y+2,w-4,h-4,col)
+}
+function leather(x,y,w,h){
+ box(x,y,w,h,ink,6);box(x+2,y+2,w-4,h-5,lo,5);box(x+3,y+3,w-6,h-9,hi,4);box(x+5,y+5,w-10,h-12,tan,3);
+ for(let i=x+8;i<x+w-8;i+=5)r(i,y+5,3,1,'#ffb962')
+}
+leather(79,3,67,40);box(87,11,51,31,ink,4);box(89,13,47,30,'#192622',3);
+for(let x of [3,187]){
+ leather(x,77,35,79);leather(x,79,35,23);r(x+5,102,22,2,lo);r(x+6,111,23,1,hi)
+}
+leather(15,21,195,160);leather(18,17,189,42);
+for(let x of [35,176]){
+ box(x,17,15,44,ink);r(x+2,18,11,40,'#713420');r(x+3,18,2,38,'#ab5229');r(x+10,18,1,38,'#552219');
+ for(let y of [22,28,34,53])r(x+6,y,3,2,ink);
+ box(x-2,37,19,14,ink);box(x,39,15,10,gold,1);r(x+2,41,11,6,lo);r(x+6,41,3,7,'#ffe69a')
+}
+box(55,27,115,21,lo);box(56,28,113,18,ink);box(57,29,111,16,'#412129');
+for(let x of [60,162]){r(x,36,3,3,lo);r(x,35,2,2,gold)}
+box(20,61,185,113,'#4e2421',4);box(21,62,183,110,'#db8040',3);box(22,63,181,108,'#804022');
+for(let i=27;i<197;i+=5)r(i,174,3,1,hi)
+for(let i=0;i<15;i++){
+ let x=24+i%5*36,y=65+Math.floor(i/5)*35;
+ box(x,y,33,33,'#e18b43');box(x,y,33,32,ink);box(x+1,y+1,31,30,'#211b29');box(x+2,y+3,29,28,'#332c39');
+}
+}
+const descriptions={
+ apple:'Manzana del bosque. Recupera 15 de alimento y 2 de vida.',
+ mushroom:'Hongo comestible. Recupera 8 de alimento.',
+ roast:'Hongo cocinado. Recupera 18 de alimento y 3 de vida.',
+ wood:'Se obtiene de los árboles. Sirve para fabricar herramientas y la mesa de trabajo.',
+ stone:'Se extrae de las rocas. Convierte dos piedras en un filo.',
+ fiber:'Tres fibras permiten fabricar una cuerda.',
+ berries:'Fruto de arbusto. Recupera 10 de alimento.',
+ axe:'Al talar un árbol obtienes 3 unidades de madera en lugar de 1.',
+ pickaxe:'Al picar una roca obtienes 3 unidades de piedra en lugar de 1.',
+ workbench:'Colócala en una casilla libre. Acércate para fabricar herramientas.'
+};
+const limits={rod:35,rod2:85,net:30,axe:40,pickaxe:40,saxe:100,spick:100,hammer:100,shovel:80,knife:60,sickle:80,torch:600};
+const stations=['workbench','fire','bench','chest'];
+const product={
+ stick:[4,{wood:1},0],board:[2,{wood:1},0],rope:[1,{fiber:3},1],blade:[1,{stone:2},2],
+ axe:[1,{stick:2,wood:3,rope:1},3],pickaxe:[1,{stick:2,wood:3,rope:1},3],
+ workbench:[1,{board:6,stick:4,rope:2},4],fire:[1,{stone:5,wood:3,stick:2},-1],
+ saxe:[1,{blade:2,stick:2,rope:1},6,'workbench'],spick:[1,{blade:3,stick:2,rope:1},6,'workbench'],
+ hammer:[1,{stone:3,stick:2,rope:1},4,'workbench'],shovel:[1,{board:2,stick:2,stone:1},7,'workbench'],
+ knife:[1,{blade:1,stick:1,rope:1},6,'workbench'],sickle:[1,{blade:2,stick:1,rope:1},7,'workbench'],
+ bench:[1,{board:10,stick:4,rope:3},5,'workbench'],chest:[1,{board:8,rope:2},8,'bench'],
+ coal:[1,{wood:2},-1,'fire'],torch:[1,{stick:1,wax:1,coal:1},9,'workbench'],roast:[1,{wood:1,mushroom:1},-1,'fire']
+};
+Object.assign(product,{rod:[1,{wood:5,fiber:3},-1],rod2:[1,{board:3,rope:2,wax:2},4,'workbench'],bait:[1,{berries:2},-1],lure:[1,{worm:1,berries:1},-1],net:[1,{fiber:8,rope:3},1],trap:[1,{stick:5,fiber:4},0]});
+Object.assign(descriptions,{rod:'35 lances. Pulsa P en la orilla del río.',rod2:'85 lances. Atrae peces raros.',net:'Duplica las tres capturas más comunes.',bait:'Atrae especies menos frecuentes.',worm:'Aparece al recoger arbustos.',lure:'Aumenta la probabilidad de peces raros.',trap:'Instálala con P en la orilla. Revisa cada dos minutos de juego.'});
+species.forEach(([name,,,points],i)=>{
+ const k='fish'+i,out='grill'+i;
+ foods[out]=[points,0];product[out]=[1,{[k]:1,wood:1},-1,'fire'];
+ descriptions[k]='Cocina en la fogata con una madera.';descriptions[out]='Recupera '+points+' de alimento.'
+});
+const research=[['Madera',5],['Fibras',5],['Piedra',10],['Herramientas básicas',15,0,1],['Mesa de trabajo',20,3],['Carpintería',30,4],['Herramientas de piedra',35,4,2],['Técnicas agrícolas',25,6],['Almacenamiento',20,5],['Iluminación',15,4]];
+const goals=[['Recolecta 5 maderas','wood',5],['Recolecta 5 piedras','stone',5],['Fabrica 4 palos','stick',4],['Fabrica una cuerda','rope'],['Fabrica un hacha','axe'],['Fabrica un pico','pickaxe'],['Coloca una mesa','+workbench'],['Fabrica una herramienta de piedra','stoneTool'],['Coloca un banco de carpintería','+bench'],['Coloca un cofre','+chest'],['Sobrevive tres días','days',3]];
+goals.push(['Fabrica una caña','rod'],['Captura cinco peces','fishing',5],['Cocina pescado','fishMeal'],['Descubre tres especies','species',3]);
+const emptySlots=()=>Array(15).fill(null);
+let z,scene,selected=0,hand,placing,ghost,hitBar,halo,sprites=[],artMap={},audioCtx,callbacks=[],ticks=0,hold=null;
+const {tone,soundscape}=createAudio(()=>audioCtx,()=>z,()=>clock,()=>player);
+const sum=(a,k)=>a.reduce((n,o)=>n+(o?.k===k?o.n:0),0);
+const cap=k=>k==='torch'?16:limits[k]?1:stations.includes(k)?5:foods[k]||k==='rope'?32:64;
+const tool=o=>o&&limits[o.k];
+const pieces=(o)=>o.k==='torch'&&o.life<600?1:cap(o.k);
+function insert(a,o){
+ for(let b of a)if(b?.k===o.k&&b.life===o.life&&o.n){let n=Math.min(o.n,pieces(b)-b.n);o.n-=n;b.n+=n}
+ while(o.n&&a.includes(null)){let n=Math.min(o.n,pieces(o));a[a.indexOf(null)]={...o,n};o.n-=n}
+ return o.n
+}
+function drop(o,x=player?.x||restored.x||450,y=player?.y||restored.y||280){if(o.n){z.floor.push({x,y,o:{...o}});if(scene)worldObjects()}}
+function sync(){
+ for(let k in names){
+ let n=(bag[k]||0)-sum(z.slots,k);
+ if(n>0){const o={k,n,life:limits[k]||0};if(insert(z.slots,o)){drop(o);bag[k]-=o.n;say('Mochila llena · Libera espacio y pulsa E')}}
+ if(n<0)for(let i=14;i>=0&&n<0;i--){let o=z.slots[i];if(o?.k===k){const v=Math.min(o.n,-n);o.n-=v;n+=v;if(!o.n)z.slots[i]=null}}
+ }
+}
+function recount(){for(let k in names)bag[k]=sum(z.slots,k)}
+function notify(msg){ui('notice').textContent=msg;ui('notice').animate([{opacity:1},{opacity:1,offset:.72},{opacity:0}],2300)}
+function award(n,label){z.pc+=n;notify(label+' · +'+n+' PC');tone(870,.22)}
+function track(k,n=1,kind='find'){
+ z.stats[k]=(z.stats[k]||0)+n;
+ if(k.startsWith('grill')&&kind==='make')z.stats.fishMeal=1;
+ if(['saxe','spick','knife','sickle'].includes(k))z.stats.stoneTool=1;
+ const id=kind+k;
+ if(!z.seen[id]){z.seen[id]=1;award(kind==='build'?20:kind==='make'?limits[k]?15:10:5,names[k.replace('+','')]||'Descubrimiento')}
+}
+function goalsTick(){
+ while(z.goal<goals.length){const [label,k,n=1]=goals[z.goal];if((z.stats[k]||0)<n)break;z.goal++;award(25,'Objetivo '+z.goal+' completado')}
+ const g=goals[z.goal];ui('task').textContent=g?g[0]+' · '+(z.stats[g[1]]||0)+' / '+(g[2]||1):'Diario completo';
+ ui('points').textContent='T · '+z.pc+' PC';
+}
+function init3(){bag={...defaults,...bag};
+ z=run.v3??={slots:emptySlots(),floor:[],sites:[],tech:[],pc:0,stats:{},seen:{},goal:0,queue:[],hot:['axe','pickaxe','hammer','shovel','knife','sickle','torch','berries'],vol:settings.hearing.volume,days:0};
+ if(!z.initialized){
+  z.initialized=true;
+  for(const k of Object.keys(bag))if(bag[k]){track(k,bag[k],product[k]?'make':'find');if(k==='axe'||k==='pickaxe'||k==='workbench')z.tech=[0,1,3,4]}
+ }
+ selected=z.sel||0;sync();goalsTick();
+}
+const label=o=>names[o.k]+' × '+o.n+(tool(o)?' · '+Math.ceil(o.life)+' / '+tool(o):'');
+function tile(o,i,selected=false){
+ let p=tool(o)?o.life/tool(o):0;
+ return '<button class="cell '+(selected?'active':'')+'" data-idx="'+i+'" draggable="'+!!o+'" title="'+(o?label(o):'Vacío')+'">'+(o?icon(o.k)+(o.n>1||!tool(o)?'<b>'+o.n+'</b>':'')+(tool(o)?'<em><u style="width:'+100*p+'%;background:'+(p>.6?'#86d247':p>.3?'#f8ce45':p>.1?'#f38c34':'#fa4847')+'"></u></em>':''):'')+'</button>'
+}
+function grid(a,id,sel){return '<div class="slots" id="'+id+'">'+a.map((o,i)=>tile(o,i,i===sel)).join('')+'</div>'}
+function hotItem(i=selected){const k=z.hot[i];return z.slots.find(o=>o?.k===k&&(!tool(o)||o.life>0))||z.slots.find(o=>o?.k===k)}
+function draw3(){
+ if(!z)return;
+ ui('inventory').innerHTML=grid(z.slots,'mini');
+ ui('belt').innerHTML=z.hot.map((k,i)=>tile(hotItem(i),i,selected===i).replace('title=', 'data-number="'+(i+1)+'" title=')).join('');
+ ui('belt').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>selectHot(i));
+ goalsTick();paint()
+}
+function selectHot(i){if(cast)return;
+ if(placing)cancelPlace();if(i===selected&&z.lit){z.lit=false;ui('torch').textContent='';save(true);return}
+ if(inMenu()||!hp)return;
+ z.sel=selected=i;
+ const o=hotItem();equipped=tool(o)?o.k:'auto';
+ z.lit=false;
+ if(o){
+ if(foods[o.k])preferred=o.k;
+ if(stations.includes(o.k)){beginPlace(z.slots.indexOf(o));draw3();return}
+ else if(o.k==='torch'&&o.life>0){
+ if(o.n>1){if(!z.slots.includes(null)){say('Libera una casilla para encender la antorcha');draw3();return};o.n--;z.slots[z.slots.indexOf(null)]={k:'torch',life:600,n:1}}
+ z.lit=true
+ }
+ say(label(o))
+ }else say('Casilla vacía · Asigna un objeto desde la mochila')
+ draw3();save(true)
+}
+function persist(){recount();draw3();save(true)}
+function B(txt,fn,style='',disabled=false){return '<button class="'+style+'" data-do="'+(callbacks.push(fn)-1)+'" '+(disabled?'disabled':'')+'>'+txt+'</button>'}
+function page(title,body,style='leather'){
+ modal(title,body);overlay.classList.add('newpage',style);
+ for(const b of card.querySelectorAll('[data-do]'))b.onclick=callbacks[b.dataset.do];
+ callbacks=[]
+}
+function openInventory(i=0){if(frontMenu)return;
+ if(!hp||cast)return;
+ if(typeof i!=='number')i=0;
+ const a=z.slots,o=a[i];
+ let side='<h3>Casilla vacía</h3>Arrastra un objeto hasta aquí.';
+ if(o){
+ const k=o.k;
+ side='<h3>'+icon(k)+' '+names[k]+'</h3><p>'+o.n+' / '+pieces(o)+' · '+(descriptions[k]||usage(k))+'</p>';
+ if(tool(o))side+='<p>'+Math.ceil(o.life)+' / '+tool(o)+(k==='torch'?' s':' usos')+'</p>';
+ if(foods[k])side+=B('Comer',()=>eat(k),'green',food>99)+B('Asignar a F',()=>{preferred=k;persist();closeModal()});
+ if(tool(o))side+=B('Equipar',()=>{z.hot[selected]=k;equipped=k;z.lit=false;if(k==='torch'){closeModal();setTimeout(()=>selectHot(selected),180)}else{persist();closeModal()}},'green',!o.life)+B('Taller',()=>repair(i));
+ if(stations.includes(k))side+=B('Colocar',()=>beginPlace(i),'green');
+ if(o.n>1)side+='<div>Dividir · <input type="number" id="part" min="1" max="'+(o.n-1)+'" value="'+Math.floor(o.n/2)+'">'+B('Dividir',()=>{let n=Math.floor(+ui('part').value);if(n>0&&n<o.n){o.n-=n;a[a.indexOf(null)]={...o,n};persist();openInventory(i)}},'',!a.includes(null))+'</div>';
+ side+=B('Soltar',()=>{discard(i);openInventory(i)})+'<h4>Asignar al cinturón</h4>'+z.hot.map((_,j)=>B(j+1,()=>{z.hot[j]=k;persist();openInventory(i)},z.hot[j]===k?'green':'')).join('')
+ }
+ page(icon('bag')+' MOCHILA · '+a.filter(Boolean).length+'/15','<div class="split"><div><div class="leatherPack"><canvas width="225" height="185"></canvas><strong>INVENTARIO</strong>'+grid(a,'personal',i)+'</div>'+B('Ordenar',()=>{sortBag(a);persist();openInventory(0)})+'<small> Arrastra para mover.</small></div><section>'+side+'</section></div>');
+ drawPack(card.querySelector('.leatherPack canvas').getContext('2d'));
+ bindGrid('personal',a,i=>openInventory(i),()=>openInventory(i))
+}
+function discard(i){const o=z.slots[i];if(!o)return;drop(o);z.slots[i]=null;persist()}
+function sortBag(a){const all=a.filter(Boolean).sort((a,b)=>names[a.k].localeCompare(names[b.k]));a.fill(null);all.forEach(o=>insert(a,o))}
+let dragging;
+function bindGrid(id,a,click,redraw){
+ ui(id).querySelectorAll('button').forEach((b,i)=>{
+ b.onclick=e=>click(i,e);b.oncontextmenu=e=>{e.preventDefault();click(i,e)};
+ b.ondragstart=e=>{dragging={a,i};e.dataTransfer.setData('text/plain',i)};
+ b.ondragover=e=>e.preventDefault();b.ondragend=()=>dragging=null;
+ b.ondrop=e=>{e.preventDefault();if(!dragging)return;
+ const {a:from,i:j}=dragging;dragging=null;
+ if(a===from&&i===j)return;
+ const o=from[j],p=a[i];if(!o)return;
+ if(p&&p.k===o.k&&o.life===p.life&&p.n<pieces(p)){const n=Math.min(o.n,pieces(p)-p.n);p.n+=n;o.n-=n;if(!o.n)from[j]=null}
+ else [from[j],a[i]]=[p,o];
+ persist();redraw()}
+ })
+}
+function chest(s){
+ function move(a,i,b){const o=a[i];if(o&&!insert(b,o))a[i]=null}
+ const view=()=>{persist();chest(s)};
+ page(icon('chest')+' '+s.name,'<div class="split"><section><h3>Mochila</h3>'+grid(z.slots,'left')+'</section><section><h3>Cofre</h3>'+grid(s.slots,'right')+'</section></div><p>Clic o Mayús + clic para transferir. Arrastra para intercambiar.</p>'+
+ B('Ordenar',()=>{sortBag(s.slots);view()})+B('Transferir materiales',()=>{z.slots.forEach((o,i)=>{if(o&&!tool(o)&&!foods[o.k]&&!stations.includes(o.k))move(z.slots,i,s.slots)});view()},'green')+
+ B('Renombrar',()=>{let n=prompt('Nombre del cofre',s.name);if(n?.trim())s.name=n.replace(/[^\p{L}\d _-]/gu,'').slice(0,20)||'Cofre';view()})+B('Recoger',()=>take(s),'',s.slots.some(Boolean)));
+ bindGrid('left',z.slots,i=>{move(z.slots,i,s.slots);view()},view);bindGrid('right',s.slots,i=>{move(s.slots,i,z.slots);view()},view)
+}
+function usage(k){if(descriptions[k]&&(tackle[k]||k.startsWith("grill")||k.startsWith("fish")))return descriptions[k];return ({stick:'Mangos y estructuras',board:'Carpintería y cofres',rope:'Uniones para herramientas',wax:'Resina de árbol para antorchas',seed:'Reserva para agricultura futura',blade:'Componente de piedra tallada',coal:'Combustible para antorchas',shovel:'Excava semillas en suelo libre con E',sickle:'Cuatro fibras y dos bayas por arbusto',knife:'Dos fibras por arbusto',hammer:'Úsalo para reparar desde cualquier lugar',torch:'Ilumina durante diez minutos',bench:'Construye cofres',fire:'Cocina y produce carbón',chest:'Guarda hasta 15 pilas',saxe:'Cinco maderas en dos golpes',spick:'Cinco piedras en dos golpes'})[k]||names[k]}
+const near=k=>z.sites.find(s=>s.k===k&&reach(s)<=54);
+const canUse=k=>!k||(k==='fire'?fireDistance()<=70&&!burning():!!near(k));
+const known=n=>n<0||z.tech.includes(n);
+const needs=(cost,m=1)=>Object.entries(cost).map(([k,n])=>'<div class="ingredient '+(bag[k]<n*m?'lack':'')+'">'+icon(k)+names[k]+'<b>'+bag[k]+' / '+n*m+'</b></div>').join('');
+function pay(cost,n=1){if(Object.entries(cost).some(([k,v])=>bag[k]<v*n))return false;for(const [k,v] of Object.entries(cost))bag[k]-=v*n;sync();return true}
+function grant(items){
+ for(const [k,n] of Object.entries(items))bag[k]+=n;
+ sync();draw3();save(true)
+}
+function category(k){return tackle[k]?'Pesca':k.startsWith('grill')||k==='roast'?'Comida':k==='torch'?'Luz':stations.includes(k)?'Obras':limits[k]?'Útiles':'Piezas'}
+function openCraft(k='stick',cat='Todo',n=1){if(frontMenu)return;
+ if(!hp||run.cook||cast)return;
+ if(!product[k])k='stick';
+ const list=Object.keys(product).filter(a=>cat==='Todo'||category(a)===cat);
+ const [amount,cost,tech,station]=product[k];
+ let reason=!known(tech)?'Investiga '+research[tech][0]:!canUse(station)?'Acércate a '+names[station]:!Object.entries(cost).every(([a,b])=>bag[a]>=b*n)?'Faltan materiales':z.queue.length>=5?'Bandeja llena':'';
+ const tabs=['Todo','Piezas','Útiles','Obras','Comida','Pesca','Luz'].map(a=>B(a,()=>openCraft(Object.keys(product).find(b=>category(b)===a)||'stick',a),a===cat?'green':'')).join('');
+ const items=list.map(a=>B(icon(a)+' '+names[a]+(known(product[a][2])?'':icon('lock')),()=>openCraft(a,cat),a===k?'recipeChoice current':'recipeChoice')).join('');
+ const side='<div class="heroArt"><span class="sample">'+icon(k)+'</span><div><h3>'+names[k]+' × '+n*amount+'</h3><small>'+usage(k)+'</small></div></div><b class="stationTitle">'+icon(station||'craft')+(names[station]||'Fabricación manual')+'</b>'+needs(cost,n)+
+ '<p>'+B('−',()=>openCraft(k,cat,n-1),'',n===1)+' '+n+' '+B('+',()=>openCraft(k,cat,n+1),'',n>=32)+' '+B('Fabricar',()=>{
+ if(!pay(cost,n))return;
+ z.queue.push({k,n,left:2.5});draw3();save();openCraft(k,cat)
+ },'green',!!reason)+'</p><b class="lack">'+reason+'</b>';
+ const queue=Array.from({length:5},(_,i)=>{let a=z.queue[i];return a?B(icon(a.k)+' ×'+a.n+' ×',()=>{z.queue.splice(i,1);grant(Object.fromEntries(Object.entries(product[a.k][1]).map(([u,b])=>[u,b*a.n])));openCraft(k,cat)},'ticket'): '<span class="ticket">—</span>'}).join('');
+ page(icon('craft')+' LIBRO DE RECETAS',tabs+'<div class="split"><section class="catalog">'+items+'</section><section>'+side+'</section></div><div class="tray">Bandeja · '+z.queue.length+'/5 · Pulsa un pedido para cancelar<br>'+queue+'<br><small>Esc para continuar. Los encargos avanzan al jugar cerca de la estación.</small></div>','book')
+ const selectedRow=card.querySelector('.recipeChoice.current');
+ if(selectedRow){const box=selectedRow.parentElement;box.scrollTop=selectedRow.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight/2+22}
+}
+function repair(i){
+ if(!hp)return;
+ const o=z.slots[i];if(!tool(o)||o.k==='torch'){i=z.slots.findIndex(a=>tool(a)&&a.k!=='torch'&&a.life<tool(a));if(i<0)i=z.slots.findIndex(a=>tool(a)&&a.k!=='torch')}
+ if(i<0){page('TALLER','<p>No hay herramientas para reparar.</p>','book');return}
+ const a=z.slots[i],k=a.k,max=limits[k],cost=({rod:{wood:2,fiber:1},rod2:{board:1,wax:1},net:{fiber:3},axe:{wood:2,fiber:1},pickaxe:{wood:2,fiber:1},hammer:{stone:2,wood:1},shovel:{wood:2,stone:1},knife:{blade:1}})[k]||{stone:2,stick:1};
+ const possible=canUse('workbench')||z.slots.some(b=>b?.k==='hammer'&&b.life>0&&b!==a);
+ const [mat,n]=Object.entries(product[k][1]).sort((a,b)=>b[1]-a[1])[0],num=Math.max(1,Math.round(n/4));
+ page('FICHA DE TALLER · '+names[k],z.slots.map((b,j)=>tool(b)&&b.k!=='torch'?B(icon(b.k),()=>repair(j),j===i?'green':''):'').join('')+
+ '<div class="split"><section><h3>Reparar</h3>'+a.life+' → '+Math.min(max,a.life+max/2)+' / '+max+needs(cost)+B('Reparar +50 %',()=>{
+ if(!pay(cost))return;a.life=Math.min(max,a.life+max/2);
+ if(!canUse('workbench'))wear(z.slots.find(b=>b?.k==='hammer'&&b!==a&&b.life>0));
+ persist();tone();repair(i)},'green',!possible||a.life===max||!can(cost))+'</section><section><h3>Desmantelar</h3><p>Recupera '+num+' '+names[mat]+'</p>'+B('Desmantelar',()=>{z.slots[i]=null;recount();grant({[mat]:num});openInventory()},'',!possible)+'</section></div>'+(possible?'':'Necesitas una mesa cercana o un martillo funcional.'),'book')
+}
+function techMap(){
+ if(!hp)return;
+ const node=i=>{let [name,cost,...pre]=research[i],state=known(i)?'done':z.study?.i===i?'study':pre.some(n=>!known(n))?'locked':cost>z.pc?'short':'able';
+ return B(name+'<br>'+(known(i)?'Lista':cost+' PC')+(pre.length?'<small style="display:block;font-size:11px">↳ '+pre.map(n=>research[n][0]).join(' + ')+'</small>':''),()=>investigate(i),state)};
+ page('TECNOLOGÍAS · '+z.pc+' PC','<div class="eras"><section><h3>I · Primitiva</h3>'+[0,1,2,3,4].map(node).join('')+'</section><section><h3>II · Piedra</h3>'+[5,6,7,8,9].map(node).join('')+'</section><section><h3>III – VI</h3>'+icon('lock')+' Metalurgia y eras posteriores<p>'+B('Galería de eras',eras)+'</p>'+B('Ver objetivos',journal)+'</section></div><small>Verde · aprendida / Dorado · disponible / Azul · en curso / Gris · bloqueada / Rojo · faltan PC</small>','tech')
+}
+function investigate(i){
+ let [name,cost,...pre]=research[i];
+ const out=Object.keys(product).filter(k=>product[k][2]===i);
+ page('CUADERNO · '+name,'<div class="split"><section><h3>Requisitos</h3>'+pre.map(a=>'<p>'+(known(a)?'✓ ':'Falta · ')+research[a][0]+'</p>').join('')+'<p>Coste · '+cost+' PC</p> Disponibles · '+z.pc+' PC</section><section><h3>Desbloquea</h3>'+out.map(k=>'<div>'+icon(k)+' '+names[k]+'</div>').join('')+'</section></div>'+B('Volver',techMap)+B(known(i)?'Investigada':z.study?'Investigación en curso':'Investigar',()=>{z.pc-=cost;z.study={i,left:2};save();closeModal()},'green',known(i)||z.study||pre.some(a=>!known(a))||cost>z.pc),'book')
+}
+function eras(){page('GALERÍA DE ERAS','<div class="eras">'+['Primitiva','Piedra','Metalurgia','Mecánica','Industrialización','Tecnología avanzada'].map((s,i)=>'<section>'+icon(i>1?'lock':i?'saxe':'wood')+'<h3>'+s+'</h3>'+(i>1?'Bloqueada':i&&!known(4)?'Investiga Mesa':'Disponible')+'</section>').join('')+'</div>'+B('Mapa',techMap),'tech')}
+function journal(){page('DIARIO · '+z.goal+' / '+goals.length,'<div class="split">'+[0,6,12].map(start=>'<section>'+goals.slice(start,start+6).map(([s],i)=>'<p>'+icon(i+start<z.goal?'star':i+start===z.goal?'craft':'lock')+' '+s+'</p>').join('')+'</section>').join('')+'</div>+25 PC por objetivo · '+B('Investigar',techMap),'book')}
+function guide(k='wood'){
+ if(!names[k])k='wood';
+ const materials=['wood','stone','fiber','stick','board','rope','wax','coal','blade','seed','mushroom'];
+ const sources=['Tala árboles.','Extrae piedra de las rocas.','Recoge arbustos.','Procesa madera.','Procesa madera.','Trenza tres fibras.','Puede aparecer al talar árboles.','Procesa madera en una fogata.','Afila dos piedras.','Recoge arbustos o usa la pala.','Busca hongos en el bosque.'];
+ for(const id of ['berries','worm',...species.map((_,i)=>'fish'+i).filter(id=>z.stats[id])]){materials.push(id);sources.push(descriptions[id])}
+ const results=Object.keys(product).filter(id=>product[id][1][k]);
+ const tabs=materials.map(id=>B(icon(id)+'<span>'+names[id]+'</span>',()=>guide(id),'matTab '+(k===id?'current':''))).join('');
+ const details=results.map(id=>B('<span class="sample">'+icon(id)+'</span><span>'+names[id]+'<small>'+product[id][1][k]+' × '+names[k]+'</small></span>',()=>openCraft(id),'useCard')).join('');
+ page(icon('board')+' GUÍA DE CAMPO','<div class="folio"><section class="matList">'+tabs+'</section><section><div class="heroArt"><div class="sample">'+icon(k)+'</div><div><h3>'+names[k]+'</h3>'+sources[materials.indexOf(k)]+'</div></div><h4>'+(results.length?'Qué puedes fabricar':'Uso futuro')+'</h4><div class="uses">'+details+'</div>'+(results.length?'<small>Selecciona un objeto para abrir su receta.</small>':'<p>Guarda las semillas para la agricultura. Todavía no hay recetas que las utilicen.</p>')+'</section></div>','book')
+}
+function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??settings.hearing.effects)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??settings.hearing.ambient)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:settings.hearing.volume;tone();save();controls()})+'<p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>P · Pesca en la orilla / Espacio · Parar el carrete<p>Esc · Cancelar o pausar</p><p>El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
+let barriers,preview;
+function footprint(o){
+ const d=siteSize[o.k];
+ return {x:o.x-d.width/2,y:o.y-d.depth,w:d.width,h:d.depth}
+}
+function intersects(a,b,gap=0){
+ return a.x<b.x+b.w+gap&&b.x<a.x+a.w+gap&&a.y<b.y+b.h+gap&&b.y<a.y+a.h+gap
+}
+function reach(s){
+ const b=footprint(s);
+ return Math.hypot(Math.max(b.x-player.x,0,player.x-b.x-b.w),Math.max(b.y-player.y,0,player.y-b.y-b.h))
+}
+function nearestSite(){
+ return z.sites.filter(o=>reach(o)<=54).sort((a,b)=>reach(a)-reach(b)||distanceTo(a)-distanceTo(b))[0]
+}
+function worldObjects(){
+ if(!scene)return;
+ sprites.forEach(s=>s.destroy());sprites=[];
+ barriers.clear(true,true);
+ for(const o of [...z.sites,...z.floor]){
+ const k=o.k||o.o.k,d=o.k?siteSize[k]:{width:26,height:26};
+ if(o.k&&o.k!=='fire'){
+  const b=footprint(o);
+  const wall=scene.add.zone(b.x+b.w/2,b.y+b.h/2,b.w,b.h);
+  barriers.add(wall);
+  sprites.push(scene.add.ellipse(o.x,o.y-b.h/2+2,b.w+6,b.h+4,0x132318,.33).setDepth(1))
+ }
+ sprites.push(scene.add.image(o.x,o.y,'v3'+k).setOrigin(.5,1).setDisplaySize(d.width,d.height).setDepth(depthFor(o.y)))
+ }
+}
+function locationAt(p){
+ const cam=scene.cameras.main,k=placing.k,d=siteSize[k];
+ const x=Math.round((p.x+cam.scrollX)/8)*8,y=Math.round((p.y+cam.scrollY+d.depth/2)/8)*8;
+ const b=footprint({k,x,y});
+ let reason='';
+ if(b.x<16||b.y<68||x+d.width/2>scene.physics.world.bounds.right||y>scene.physics.world.bounds.bottom)reason='Fuera del terreno';
+ else if(b.x<211&&y>=449+b.x*.48&&b.y<562)reason='Orilla del río';
+ else if(intersects(b,{x:519,y:66,w:218,h:26},3)||intersects(b,{x:626,y:115,w:54,h:28},4))reason='Campamento';
+ else if(intersects(b,{x:432,y:263,w:36,h:28}))reason='Punto de reaparición';
+ else if(intersects(b,{x:player.x-9,y:player.y-10,w:18,h:10},3))reason='Estás en medio';
+ else if(z.sites.some(o=>intersects(b,footprint(o),3)))reason='Otra estructura';
+ else if(resources.some(o=>{
+  const radius={tree:18,fruit:18,mushroom:8,bush:17,rock:20}[o.type]||12;
+  return intersects(b,{x:o.x-radius,y:o.y-radius*1.3,w:2*radius,h:radius*1.3},3)
+ }))reason='Hay un recurso';
+ else if(z.floor.concat(run.lost).some(o=>intersects(b,{x:o.x-12,y:o.y-16,w:24,h:16})))reason='Hay objetos en el suelo';
+ else if(b.x<cam.scrollX||b.x+b.w>cam.scrollX+900||y-d.height<cam.scrollY||y>cam.scrollY+560)reason='Acerca la cámara';
+ return {x,y,b,reason,ok:!reason}
+}
+function beginPlace(i){
+ if(!hp||!stations.includes(z.slots[i]?.k))return;
+ if(inMenu())closeModal();
+ drawer(false);placing={i,k:z.slots[i].k};
+ const d=siteSize[placing.k];
+ preview.setTexture('v3'+placing.k).setDisplaySize(d.width,d.height);
+ placeTime()
+}
+function cancelPlace(){placing=null;ghost.clear();preview.setVisible(false);ui('buildHint').hidden=true}
+function placeTime(){
+ ghost.clear();if(!placing)return;
+ const {x,y,b,ok,reason}=locationAt(scene.input.activePointer),color=ok?0x86ff79:0xff5745;
+ const {scrollX:X,scrollY:Y}=scene.cameras.main;
+ ghost.lineStyle(1,0xf9eecc,.16);
+ for(let a=X-X%32;a<X+900;a+=32)ghost.lineBetween(a,Y,a,Y+560);
+ for(let a=Y-Y%32;a<Y+560;a+=32)ghost.lineBetween(X,a,X+900,a);
+ for(const o of z.sites){const r=footprint(o);ghost.lineStyle(1,0xffcb69,.75).strokeRect(r.x,r.y,r.w,r.h)}
+ preview.setVisible(true).setPosition(x,y).setTint(ok?0xffffff:0xff8b85);
+ ghost.fillStyle(color,.23).fillRect(b.x,b.y,b.w,b.h).lineStyle(2,color,1).strokeRect(b.x,b.y,b.w,b.h);
+ const hint=ui('buildHint');hint.hidden=false;hint.classList.toggle('invalid',!ok);
+ const label=names[placing.k]+' · '+(reason||'Clic para colocar')+' · Esc para cancelar';
+ if(hint.textContent!==label)hint.textContent=label
+}
+// Older saves may have the player standing inside the new, wider bench.
+function clearSavedPosition(){
+ const solids=z.sites.filter(o=>o.k!=='fire').map(footprint);
+ const free=(x,y)=>x>=25&&y>=78&&!(x<210&&y>450+x*.51&&y<565)&&!solids.some(b=>intersects({x:x-9,y:y-10,w:18,h:10},b));
+ if(free(player.x,player.y))return;
+ for(let r=4;r<=160;r+=4)for(let a=0;a<16;a++){
+  const x=player.x+Math.round(Math.cos(a*Math.PI/8)*r),y=player.y+Math.round(Math.sin(a*Math.PI/8)*r);
+  if(free(x,y)){player.body.reset(x,y);return}
+ }
+ player.body.reset(settings.spawn.x,settings.spawn.y)
+}
+function take(s){
+ if(s.slots?.some(Boolean)||z.queue.some(q=>product[q.k][3]===s.k)||s.k==='fire'&&run.cook)return;
+ z.sites.splice(z.sites.indexOf(s),1);grant({[s.k]:1});worldObjects();closeModal()
+}
+function interact(s){
+ tone(370);
+ if(s.k==='chest')return chest(s);
+ if(s.k==='fire'&&burning())return say('Sal de las llamas.');
+ page(icon(s.k)+' '+names[s.k],'<p>Estación de trabajo</p>'+B('Fabricar',()=>openCraft(s.k==='fire'?'coal':s.k==='bench'?'chest':'saxe'),'green')+
+ (s.k==='fire'?B('Cocinar hongos',cookMenu)+B('Cocinar pescado',()=>openCraft('grill'+Math.max(0,species.findIndex((_,i)=>bag['fish'+i])),'Comida'),'green'):s.k==='workbench'?B('Reparar',()=>repair(-1)):'')+
+ B('Recoger estación',()=>take(s),'',s.fixed||z.queue.some(q=>product[q.k][3]===s.k)||s.k==='fire'&&run.cook))
+}
+function wear(o){
+ if(!o)return;
+ o.life=Math.max(0,o.life-1);
+ if(!o.life){notify(names[o.k]+' · Se rompió');tone(78,.5,'square');spark(0xff7955,'Rota')}
+}
+function chooseTool(r){
+ const allowed={tree:['saxe','axe'],rock:['spick','pickaxe'],bush:['sickle','knife']}[r.type]||[];
+ let current=hotItem();
+ if(current?.life&&allowed.includes(current.k))return current;
+ return allowed.map(k=>z.slots.find(o=>o?.k===k&&o.life)).find(Boolean)
+}
+function strike(r){
+ const o=chooseTool(r),k=o?.k;
+ const blows=({axe:3,pickaxe:4,saxe:2,spick:2})[k]||(r.type==='tree'?5:r.type==='rock'?6:1);
+ r.progress=(r.progress||0)+1/blows;
+ wear(o);tone(r.type==='rock'?226:128,.12,'square');
+ if(r.progress<.999){
+  r.container.setAngle(3);scene.time.delayedCall(95,()=>r.container.setAngle(0));
+  hitBar.clear().fillStyle(0x20171c).fillRect(r.x-31,r.y-78,62,10).fillStyle(0xffcf53).fillRect(r.x-29,r.y-76,58*(1-r.progress),6);
+  ticks=1.5;draw3();save(true);return
+ }
+ r.progress=0;hitBar.clear();hold=null;collect(r,k);draw3()
+}
+function start3(s){
+ scene=s;
+ for(const k of Object.keys(names))if(itemArt[k])s.textures.addCanvas('v3'+k,itemArt[k]);
+ barriers=s.physics.add.staticGroup();
+ s.physics.add.collider(player,barriers);
+ preview=s.add.image(0,0,'v3workbench').setOrigin(.5,1).setDepth(799).setAlpha(.83).setVisible(false);
+ ghost=s.add.graphics().setDepth(800);hitBar=s.add.graphics().setDepth(701);
+ halo=s.add.graphics().setDepth(590).setBlendMode(Phaser.BlendModes.ADD);
+ worldObjects();
+ s.input.mouse.disableContextMenu();
+ s.input.on('pointerdown',p=>{
+ if(!placing&&!inMenu()&&hp&&p.leftButtonDown()){
+ const x=p.x+s.cameras.main.scrollX,y=p.y+s.cameras.main.scrollY;if(onWater(x,y))beginCast({x,y})
+ }
+ if(!placing||inMenu()||!hp)return;
+ if(p.rightButtonDown())return cancelPlace();if(!p.leftButtonDown())return;
+ const {i,k}=placing,{x,y,ok}=locationAt(p);
+ if(!ok){placeTime();return}if(z.slots[i]?.k!==k)return cancelPlace();
+ z.sites.push({k,x,y,...(k==='chest'?{slots:emptySlots(),name:'Cofre '+(z.sites.length+1)}:{})});
+ if(!--z.slots[i].n)z.slots[i]=null;
+ track('+'+k,1,'build');persist();worldObjects();tone();cancelPlace();say('E · Interactuar con '+names[k])
+ });
+ s.input.on('wheel',(_,o,dx,dy)=>{if(!placing)selectHot((selected+(dy>0?1:7))%8)});
+ window.addEventListener('keydown',e=>{
+ if(cast||!hp||inMenu()||e.repeat||placing)return;
+ if(/^[1-8]$/.test(e.key))selectHot(+e.key-1);
+ if(e.code==='KeyT')techMap();
+ if(e.code==='KeyR')repair(z.slots.indexOf(hotItem()));
+ if(e.code==='KeyQ'){const i=z.slots.indexOf(hotItem());if(i>=0)discard(i)}
+ });
+ function enable(){if(!audioCtx&&window.AudioContext)audioCtx=new AudioContext();audioCtx?.resume()}
+ window.addEventListener('pointerdown',enable,{once:true});window.addEventListener('keydown',enable,{once:true});
+ for(const [k,f] of Object.entries({points:techMap,guide:()=>guide(),journal,controls}))ui(k).onclick=f;
+ draw3()
+}
+let lastTick=-1;
+function tick3(dt){
+ if(ticks>0&&(ticks-=dt)<=0)hitBar.clear();
+ placeTime();
+ const q=z.queue[0],st=z.study;
+ let msg='';
+ if(q){
+ const [n,c,t,station]=product[q.k];
+ if(canUse(station)){
+ q.left-=dt;msg=names[q.k]+' × '+q.n+' · '+Math.round(100-40*q.left)+'%';
+ if(q.left<=0){if(--q.n)q.left=2.5;else z.queue.shift();track(q.k,n,'make');spend(.5);grant({[q.k]:n});tone(650);receive({[q.k]:n})}
+ }else msg='Pedido pendiente · Acércate a '+names[station]
+ }
+ if(st){st.left-=dt;msg='Investigando · '+research[st.i][0];if(st.left<=0){z.tech.push(st.i);z.study=null;notify('Investigación lista · '+research[st.i][0]);tone(990);save(true)}}
+ if(ui('pending').textContent!==msg)ui('pending').textContent=msg;
+ const torch=z.slots.find(a=>a?.k==='torch'&&a.life>0&&a.life<600)||z.slots.find(a=>a?.k==='torch'&&a.n===1&&a.life>0);
+ halo.clear();
+ if(z.lit&&torch){
+ torch.life=Math.max(0,torch.life-dt);
+ for(let i=1;i<=6;i++)halo.fillStyle(0xff9a30,.065).fillCircle(player.x,player.y-29,i*18);
+ if(!torch.life){z.lit=false;z.slots[z.slots.indexOf(torch)]=null;persist()}
+ }else z.lit=false;
+ if(lastTick!==Math.floor(clock)){
+ lastTick=Math.floor(clock);
+ ui('torch').textContent=z.lit?'Luz · '+Math.floor(torch.life/60)+':'+String(Math.floor(torch.life%60)).padStart(2,'0'):'';
+ 
+ if(Math.floor(clock/1440)>z.days){z.days++;award(10,'Día completo')}
+ z.stats.days=Math.max(z.stats.days||0,Math.floor(run.life/1440));goalsTick()
+ }
+}
+
+const heading=document.getElementById('bag-heading');
+heading.setAttribute('role','button');heading.tabIndex=0;
+heading.onclick=document.getElementById('inventory').onclick=openInventory;
+heading.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openInventory()}};
+function openPause(){if(!hp)return;modal('<i aria-hidden="true" class="px px-pause"></i> MENÚ DE PAUSA','<div class="actions"><button class="green" id="resume"><i aria-hidden="true" class="px px-play"></i> Continuar</button><button id="pause-save"><i aria-hidden="true" class="px px-save"></i> Guardar partida</button><button id="pause-close"><i aria-hidden="true" class="px px-back"></i> Menú principal</button></div>');slotButton();document.getElementById('resume').onclick=closeModal;document.getElementById('pause-close').onclick=()=>{save(true);titleScreen()};document.getElementById('pause-save').onclick=()=>{save();closeModal()}}
+document.getElementById('close').onclick=closeModal;document.getElementById('craft-btn').onclick=openCraft;document.getElementById('save-btn').onclick=save;document.getElementById('pause-btn').onclick=openPause;
+ui('reset-btn').onclick=()=>switchSlot(saves?.id,'reset');
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+function drawer(show){if(cast&&show)return;if(placing&&show)cancelPlace();
+ ui('side').hidden=!show;
+ ui('togglePack').setAttribute('aria-expanded',String(show));
+ if(show){ui('radar').classList.remove('large');ui('side').scrollTop=0;ui('shut').focus({preventScroll:true})}
+}
+const angling=()=>z.fishing??={log:{},xp:0,attempts:0,bait:'auto'};
+let cast=null,waterFX,reelStop=null,waterTime=0;
+const riverNear=()=>player.x<=227&&player.y>380+.5*player.x&&player.y<602;
+const onWater=(x,y)=>x>=0&&x<202&&y>459+.5*x&&y<559;
+function gearForFishing(){
+ const ok=o=>o?.life>0&&['rod','rod2','net'].includes(o.k);
+ return ok(hotItem())?hotItem():z.slots.find(o=>ok(o)&&o.k==='rod2')||z.slots.find(o=>ok(o)&&o.k==='rod')||z.slots.find(ok)
+}
+function fishingPage(){
+ if(!hp||cast||inMenu()&&overlay.classList.contains('angling'))return;
+ const f=angling(),n=Object.keys(f.log).length,gear=gearForFishing(),near=riverNear();
+ const list=species.map(([name,,,value],i)=>{
+ const a=f.log[i];
+ return '<div class="catchRow">'+icon(a?'fish'+i:'lock')+'<span>'+(a?name+' × '+a.count+'<br><small>'+a.cm+' cm · '+a.kg+' kg · +'+value+' al cocinar</small>':'Especie por descubrir')+'</span></div>'
+ }).join('');
+ const trap=f.trapAt!=null;
+ page(icon('rod')+' PESCA · '+n+' / 8','<div class="split"><section><h3>Orilla del bosque</h3><p>Ve al río al suroeste del campamento. Pulsa P en la orilla o haz clic en el agua. Espera la picada y para la aguja en verde.</p>'+
+ (gear?'<p>'+icon(gear.k)+label(gear)+'</p>':'<p>Fabrica una caña para empezar.</p>')+
+ B('Lanzar',()=>{closeModal();setTimeout(()=>beginCast(),180)},'green',!near||!gear)+B('Fabricar',()=>openCraft('rod','Pesca'))+
+ '<p>Carnada · '+(f.bait==='auto'?'La mejor disponible':'Sin carnada')+'</p>'+B(icon('bait')+bag.bait+' '+icon('lure')+bag.lure+' · Cambiar',()=>{f.bait=f.bait==='auto'?'off':'auto';save(true);fishingPage()})+
+ '<p>'+icon('trap')+' '+(trap?clock>=f.trapAt?'Captura lista':'Faltan '+Math.ceil(f.trapAt-clock)+' s':'Una trampa por río')+'</p>'+
+ B(trap?'Revisar trampa':'Instalar trampa',()=>{if(trap){if(clock<f.trapAt)return;f.trapAt=clock+120;landFish(Math.floor(Math.random()*3),1)}else{if(!pay({trap:1}))return;f.trapAt=clock+120}persist();fishingPage()},'',!near||(trap?clock<f.trapAt:!bag.trap))+
+ (trap?B('Retirar',()=>{delete f.trapAt;grant({trap:1});fishingPage()},'',!near):'')+
+ '<p>La carpa lunar aparece de noche. Lanza al cardumen o usa carnada para atraer peces raros.</p></section><section><h3>Álbum · '+f.xp+' XP</h3><small>Récords de tamaño y peso</small>'+list+'</section></div>','book')
+}
+function landFish(i,n){
+ const f=angling(),k='fish'+i,[name,,,,,size,mass]=species[i];
+ const a=f.log[i]??={count:0,cm:0,kg:0};
+ const factor=.55+Math.random()*.65,cm=Math.round(size*factor),kg=+(mass*factor).toFixed(2);
+ a.count+=n;a.cm=Math.max(a.cm,cm);a.kg=Math.max(a.kg,kg);f.xp+=5*(i+1)*n;
+ const prev=z.floor.length;track(k,n);z.stats.fishing=(z.stats.fishing||0)+n;z.stats.species=Object.keys(f.log).length;
+ grant({[k]:n});tone(860,.3);
+ return name+' × '+n+' · '+cm+' cm · '+kg+' kg'+(prev<z.floor.length?' · Recógelo con E al liberar espacio':'')
+}
+function beginCast(target){
+ if(!hp||cast||inMenu()||placing||meal||action||run.cook||!ui('side').hidden)return;
+ const gear=gearForFishing();
+ if(!riverNear()||!gear)return fishingPage();
+ const f=angling(),bait=f.bait==='auto'?(bag.lure?'lure':bag.bait?'bait':null):null;
+ const x=target?.x??Math.max(15,Math.min(139,player.x-33)),y=target?.y??Math.min(550,495+x*.42);
+ const school=Math.hypot(x-(72+22*Math.sin(waterTime*.86)),y-535)<41;
+ const bonus=(school?.4:0)+(bait==='lure'?1:bait?.5:0)+(gear.k==='rod2'?.3:0)+(/Lluvia|Tormenta/.test(ui('biome').textContent)?.4:0);
+ const weights=[27,24,17,13,9,6,3,night>.45?1:0].map((w,i)=>w*(1+bonus*i*i/9));
+ let roll=Math.random()*weights.reduce((a,b)=>a+b),id=weights.findIndex(w=>(roll-=w)<0);
+ if(bait)pay({[bait]:1});
+ cast={x,y,id:Math.max(0,id),t:0,delay:1.6+Math.random()*1.6-Math.min(.65,f.xp/1000),net:gear.k==='net'};
+ f.attempts++;wear(gear);persist();tone(480,.18);player.body.setVelocity(0,0);player.getAt(0).setFrame(0);
+ say(school?'Cardumen · Más posibilidades de peces raros':'Espera la picada · Esc para retirar')
+}
+function tickFishing(dt){
+ waterTime+=dt;const g=waterFX.clear(),t=waterTime;
+ if(scene.cameras.main.scrollX<210&&scene.cameras.main.scrollY<560){
+ for(let j=0;j<5;j++){
+ const x=48+22*Math.sin(t*.86)+7*Math.sin(t+j)+j*12,y=527+8*Math.cos(t+j*2)+j*4;
+ g.fillStyle(0x0f5682,.64).fillEllipse(x,y,16,6).fillTriangle(x-6,y,x-12,y-4,x-12,y+4)
+ }
+ if(angling().trapAt!=null)g.lineStyle(3,0xc78746).strokeRect(41,478,24,16).lineBetween(41,478,65,494).lineBetween(65,478,41,494)
+ }
+ if(!cast)return;
+ const a=cast;a.t+=dt;
+ const u=Math.min(1,a.t/.52),px=player.x,py=player.y-27,handX=px+(a.x>px?1:-1)*25,handY=py-23+u*15;
+ const x=px+(a.x-px)*u,y=py+(a.y-py)*u-64*Math.sin(Math.PI*u)+Math.sin(t*5)*2+Math.max(0,a.t-a.delay+.22)*40;
+ g.lineStyle(5,0x281523).lineBetween(px,py,handX,handY).lineStyle(2,0xe9a349).lineBetween(px,py,handX,handY).lineStyle(1,0xfff1cc).lineBetween(handX,handY,x,y);
+ if(u===1)g.lineStyle(2,0xbdeaff,.8).strokeEllipse(x,y,12+30*(a.t%1),6+12*(a.t%1));
+ g.fillStyle(0xfff4de).fillRect(x-4,y-8,8,12).fillStyle(0xe53f33).fillRect(x-4,y-8,8,6);
+ if(a.t>a.delay-.26){
+ for(let j=0;j<7;j++){const v=(a.t-a.delay+.26)*4;
+ g.fillStyle(0xc1ffff,.88).fillRect(x+(j-3)*v*8,y-14-22*Math.sin(Math.PI*v)*(j%2?.6:1),3,3)}
+ }
+ if(a.t>=a.delay){cast=null;tone(670,.16);startReel(a)}
+}
+function startReel(a){
+ modal(icon('rod')+' CARRETE DE PESCA','<div id="reelPanel"><canvas id="reel" width="220" height="185"></canvas><p id="reelMsg" aria-live="polite">Detén la aguja en la zona verde.</p><button class="green" id="stopReel">PARAR</button><p>Botón o barra espaciadora</p></div>');
+ overlay.classList.add('angling');
+ const c=ui('reel').getContext('2d'),tau=Math.PI*2,cx=109,cy=93,black='#170f21',gold='#ffcf75',btn=ui('stopReel');
+ const start=Math.random()*tau,width=tau*species[a.id][1]/100,period=species[a.id][2],dir=Math.random()<.5?1:-1;
+ let angle=(start+width+1)%tau,last=performance.now();
+ function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
+function disk(x,y,r,color){for(let j=-r;j<=r;j++){const d=Math.round(Math.sqrt(r*r-j*j));rect(x-d,y+j,d*2+1,1,color)}}
+function ring(x,y,r,colors){for(const color of colors)disk(x,y,r--,color)}
+function line(x,y,a,r,d,w,color){for(let i=r;i<=d;i++)rect(x+i*Math.cos(a)-w/2,y+i*Math.sin(a)-w/2,w,w,color)}
+function gear(x,y,r,a){
+ for(let j=0;j<12;j++){line(x,y,a+j*tau/12,r-4,r+2,7,black);line(x,y,a+j*tau/12,r-3,r+1,5,'#b8773f')}
+ ring(x,y,r,[black,'#ffcf75','#b4723b','#724032','#31263a'])
+ for(let j=0;j<6;j++)line(x,y,a+j*tau/6,3,r-3,3,'#ca8042')
+ ring(x,y,6,[black,gold,'#94542c',black])
+}
+function inside(a){return ((a-start)%tau+tau)%tau<width}
+function draw(){
+ c.clearRect(0,0,220,185)
+ for(let i=0;i<3;i++)line(107,97,-.78,-117,118,[19,15,9][i],[black,'#985032','#df914b'][i])
+ for(let i=0;i<7;i++)line(107,97,-.78,-114+i*4,-112+i*4,12,'#4f2d2b')
+ gear(49,48,17,-angle*1.7);gear(174,125,23,-angle);gear(184,89,12,angle*2)
+ for(let i=0;i<79;i++)rect(10+i,77+Math.sin(i*.09+angle)*2,1,2,'#ffe7ac')
+ ring(cx,cy+4,81,[black,black,'#482434','#6e382a'])
+ ring(cx,cy,81,[black,black,gold,'#d07b39','#ac592c','#83402b','#4a2430','#ffb450','#65302a',black,black,'#63283a'])
+ for(let y=-70;y<=70;y++)for(let x=-70;x<=70;x++){
+ let d=x*x+y*y;if(d>4900||d<2500)continue;
+ let a=Math.atan2(y,x),green=inside(a),edge=d>4356||d<2809;
+ rect(cx+x,cy+y,1,1,green?(edge?'#bfff63':'#5bc133'):(edge?'#9c3741':'#d34b3e'))
+ }
+ for(let j=0;j<60;j++)line(cx,cy,j*tau/60,j%5?67:64,69,j%5?1:2,'#fff1b3')
+ for(let a of [start,start+width])line(cx,cy,a,50,70,2,'#fff7cc')
+ for(let j=0;j<8;j++){let a=j*tau/8;ring(cx+76*Math.cos(a),cy+76*Math.sin(a),3,[black,gold,'#82513f'])}
+ ring(cx,cy,50,[black,black,'#f3ac55','#884427','#472531','#d6883a',black,'#193143'])
+ for(let j=0;j<7;j++){let r=41-j*2;disk(cx,cy,r,j%2?'#35485a':'#76928e')}
+ ring(cx,cy,29,[black,'#e49a49','#663631','#312539'])
+ gear(cx,cy,19,angle)
+ line(cx,cy,angle,-15,61,7,black);line(cx,cy,angle,-14,60,4,'#fff4c2')
+ for(let i=0;i<14;i++)line(cx,cy,angle,51+i,51+i,Math.max(1,14-i),black)
+ for(let i=0;i<10;i++)line(cx,cy,angle,52+i,52+i,10-i,'#fff9d6')
+ ring(cx,cy,10,[black,black,gold,'#ed9e44','#bd692d','#8a4024']);rect(cx-4,cy-3,6,2,gold)
+}
+
+ function frame(now){if(reelStop!==stop)return;
+ if(!document.hidden)angle=(angle+dir*Math.min(100,now-last)*tau/period+tau)%tau;
+ last=now;draw();requestAnimationFrame(frame)}
+ function stop(){
+ if(reelStop!==stop)return;
+ reelStop=null;
+ const win=inside(angle),text=win?landFish(a.id,a.net&&a.id<3?2:1):'El pez ha escapado, suerte para la próxima.';
+ if(!win)tone(130,.35);
+ ui('reelMsg').innerHTML=win?icon('fish'+a.id)+' ¡Captura! '+text:text;
+ btn.replaceWith(Object.assign(document.createElement('button'),{textContent:'Volver al río',className:'green',onclick:closeModal}));
+ ui('reelPanel').lastChild.textContent='Consulta tus récords en Pesca'
+ }
+ btn.onpointerdown=e=>{if(e.button===0&&e.isPrimary)stop()};btn.onclick=e=>{if(!e.detail)stop()};
+ reelStop=stop;draw();requestAnimationFrame(frame)
+}
+
+function setupInterface(){
+ ui('fishBook').onclick=fishingPage;
+ window.addEventListener('keydown',e=>{
+ if(frontMenu)return;
+ if(reelStop&&e.code==='Space'){e.preventDefault();if(!e.repeat)reelStop()}
+ if(e.code==='KeyP'&&ready&&!inMenu()&&!e.repeat)beginCast()
+ },true);
+
+ const side=ui('side'),wrap=ui('game-wrap');
+ wrap.append(side);
+ side.prepend(ui('survival-bar'));
+ side.insertBefore(ui('task'),side.querySelector('.actions'));
+ side.querySelector('.actions').append(ui('reset-btn'));
+ for(const id of ['points','guide','journal','controls','quick'])ui(id).addEventListener('click',()=>drawer(false));
+ ui('togglePack').onclick=()=>{if(placing)cancelPlace();drawer(true)};
+ ui('shut').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')e.stopPropagation()};ui('shut').onclick=e=>{e.stopPropagation();drawer(false);ui('togglePack').focus()};
+ ui('radar').onclick=()=>{ui('radar').classList.toggle('large');ui('radar').blur()};
+ ui('inventory').onclick=e=>openInventory(Number(e.target.closest('.cell')?.dataset.idx||0));
+ wrap.addEventListener('pointerdown',e=>{
+ if(!side.contains(e.target)&&!ui('togglePack').contains(e.target))drawer(false);
+ if(!ui('radar').contains(e.target))ui('radar').classList.remove('large')
+ },true);
+}
+let frontMenu=false;
+function titleScreen(){
+ frontMenu=true;
+ modal('Zirion: The First Flame','<nav id="dawn" aria-label="Zirion: The First Flame">'+
+ ['Continuar','Nueva partida','Ajustes','Salir'].map((name,i)=>'<button id="'+['enterForest','newForest','preferences','depart'][i]+'" aria-label="'+name+'"><span>'+name+'</span></button>').join('')+'</nav>');
+ overlay.classList.add('welcome');
+ document.querySelector('main').inert=true;
+ const start=()=>{if(storageError&&saves)return showSlots();started=true;frontMenu=false;document.querySelector('main').inert=false;player.scene.input.keyboard.resetKeys();closeModal()};
+ ui('enterForest').onclick=start;
+ ui('newForest').onclick=showSlots;
+ slotButton();
+ ui('preferences').onclick=()=>{controls();overlay.classList.add('brandDialog')};
+ ui('depart').onclick=()=>{
+  save(true);
+  modal('Zirion: The First Flame','<div style="text-align:center"><img width="92" alt="" src="'+document.querySelector('link[rel=icon]').href+'"><p>La partida está en pausa. Puedes cerrar esta pestaña.</p><button id="backTitle">Volver al menú</button></div>');
+  overlay.classList.add('brandDialog');ui('backTitle').onclick=titleScreen
+ };
+ for(const [x,y] of [[37.6,8.5],[89.8,24.9]]){
+  for(let n=0;n<12;n++){
+   const a=document.createElement('i');a.style.left=(x+Math.random()*2-1)+'%';a.style.top=(y+Math.random()*2)+'%';a.style.animationDelay=(-Math.random()*2)+'s';ui('dawn').append(a)
+  }
+ }
+}
+window.addEventListener('keydown',e=>{
+ if(!frontMenu)return;
+ e.stopImmediatePropagation();
+ if(e.key==='Escape'){e.preventDefault();if(!overlay.classList.contains('welcome'))titleScreen();return}
+ if(!overlay.classList.contains('welcome'))return;
+ const all=[...ui('dawn').querySelectorAll('button')],i=all.indexOf(document.activeElement);
+ if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();all[i<0?0:(i+(e.key==='ArrowDown'?1:3))%4].focus()}
+ if(e.key==='Enter'&&i<0&&document.activeElement!==ui('slotManager')){e.preventDefault();ui('enterForest').click()}
+},true);
+let nextMap=0;
+function updateMap(time){
+ if(time<nextMap)return;
+ nextMap=time+80;
+ const {scrollX:X,scrollY:Y}=scene.cameras.main;
+ const view=ui('game-wrap').classList;
+ view.toggle('lower',player.y-Y>460&&Math.abs(player.x-X-450)<285);
+ view.toggle('corner',player.y-Y<165&&player.x-X>670);
+ view.toggle('upper',player.y-Y<120&&player.x-X<320);
+ if(!placing&&performance.now()>messageUntil){
+  const hint=ui('near').textContent;
+  if(hint&&hint!==ui('message').textContent)ui('message').textContent=hint
+ }
+ const ctx=ui('forestMap').getContext('2d'),textures=player.scene.textures;
+ ctx.imageSmoothingEnabled=false;
+ ctx.fillStyle='#648b49';ctx.fillRect(0,0,225,140);
+ ctx.drawImage(textures.get('meadow').getSourceImage(),-X/4,-Y/4,225,140);
+ for(const q of zones.values())ctx.drawImage(textures.get(q.key).getSourceImage(),(q.x-X)/4,(q.y-Y)/4,112.5,70);
+ function stamp(img,x,y,w,h=w){if(img)ctx.drawImage(img,Math.round((x-X)/4-w/2),Math.round((y-Y)/4-h),w,h)}
+ for(const r of resources)if(r.active){
+ const tree=r.type==='tree'||r.type==='fruit';
+ stamp(tree?textures.get('tree').getSourceImage():r.type==='bush'?textures.get('bush').getSourceImage():itemArt[r.type],r.x,r.y,tree?18:11,tree?21:10)
+ }
+ stamp(textures.get('campfire').getSourceImage(),653,141,15);
+ for(const s of z.sites)stamp(itemArt[s.k],s.x,s.y,16);
+ for(const p of run.lost)stamp(itemArt.bag,p.x,p.y,15);
+ // Keep a visible bearing to the starting camp when it leaves the map.
+ if(X>653||Y>141){
+ const vx=653-player.x,vy=141-player.y;
+ const mx=(player.x-X)/4,my=(player.y-Y)/4;
+ const k=Math.min(vx<0?(mx-6)/-vx:(219-mx)/(vx||1),vy<0?(my-6)/-vy:(134-my)/(vy||1));
+ ctx.save();ctx.translate(mx+k*vx,my+k*vy);ctx.rotate(Math.atan2(vy,vx));
+ ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-4,-4);ctx.lineTo(-4,4);ctx.closePath();ctx.lineWidth=3;ctx.strokeStyle='#492225';ctx.stroke();ctx.fillStyle='#ffd24b';ctx.fill();ctx.restore()
+ }
+ const x=Math.round((player.x-X)/4),y=Math.round((player.y-Y)/4);
+ for(const [size,color] of [[13,'#181827'],[9,'#fff'],[5,'#0089ff']]){
+ ctx.fillStyle=color;ctx.fillRect(x-(size>>1),y-(size>>1),size,size)
+ }
+}
+setupInterface();load();init3();renderBag();
+if(!window.Phaser){say('No se pudo cargar Phaser. Revisa tu conexión a internet.');return}
+
+// Filas por acción, columnas por orientación y fotograma.
+let facing=0, mode=0, elapsed=0, action=null;
+function direction(x,y){
+ if(!x&&!y)return facing;
+ return Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?0:2)
+}
+const config={type:Phaser.AUTO,parent:'game',width:settings.width,height:settings.height,backgroundColor:'#5a8c4c',pixelArt:true,physics:{default:'arcade',arcade:{debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload,create,update}};
+sheet.src=atlasSrc;
+function preload(){this.load.image('atlas',atlasSrc)}
+// Environmental effects share a clock so opening a menu freezes the whole scene.
+function dressCamp(s,g){
+ let seed=825;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ function dot(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,w,h)}
+ // Path from the river to the camp.
+ const path=[[142,475],[202,430],[225,392],[328,360],[393,310],[450,280],[526,275],[574,221],[650,162]];
+ for(let i=1;i<path.length;i++){
+ const [a,b]=path[i-1],[x,y]=path[i];
+ for(let j=0;j<500;j++){
+ const u=rand(),w=(rand()+rand()-1)*29;
+ dot(a+(x-a)*u+w,b+(y-b)*u+w*.65,4+2*Math.floor(rand()*3),4,['#b7873f70','#e6c56490','#dbad5066','#f5d87270'][j%4])
+ }}
+ for(let i=0;i<80;i++){
+ const x=rand()*900,y=rand()*550;
+ if(y>442+x*.42)continue;
+ for(let j=0;j<5;j++){
+ const u=x+rand()*18,v=y+rand()*9;
+ dot(u,v,2,6,'#286838');dot(u+2,v-2,2,6,'#a6e43c');
+ if(i%4===0){dot(u-2,v-4,6,4,i%8?'#fff7cf':'#ffa74e');dot(u,v-4,2,2,'#ffd041')}
+ }}
+ for(const [x,y] of [[12,443],[47,450],[93,464],[175,505],[194,524]]){
+ for(let j=0;j<10;j++){
+ const u=x+rand()*16,h=8+Math.floor(rand()*18);
+ dot(u,y-h,3,h,'#174a3c');dot(u+2,y-h,2,h-2,'#8ac736');
+ if(j%3===0){dot(u,y-h-7,4,9,'#743f24');dot(u,y-h-8,2,6,'#ebad46')}
+ }}
+}
+const zones=new Map(),climates=['Despejado','Niebla','Lluvia','Tormenta'],regions=['Bosque','Pradera','Pinar','Sierra'];
+let followWorld,baseCount=0,skyTick,windMix;
+
+function biome(x,y){
+ if(x<900&&y<560)return 0;
+ return 1+(Math.floor(x/900)+2*Math.floor(y/560)+2)%3
+}
+function streamWorld(s,plants,place){
+ baseCount=resources.length;
+ z.recovery??={};
+ const cam=s.cameras.main;
+ let last='';
+ return ()=>{
+ const cx=Math.max(0,Math.round(player.x-450)),cy=Math.max(0,Math.round(player.y-280));
+ cam.setScroll(cx,cy);
+ const bounds=[Math.floor(cx/450),Math.floor(cy/280),Math.floor((cx+899)/450),Math.floor((cy+559)/280)];
+ const hash=bounds.join(':');if(hash===last)return;last=hash;
+ const visible=new Set();
+ for(let a=bounds[0];a<=bounds[2];a++)for(let b=bounds[1];b<=bounds[3];b++){
+ if(a<2&&b<2)continue;
+ const id=a+','+b;visible.add(id);if(zones.has(id))continue;
+ const x=a*450,y=b*280,kind=biome(x,y),key='land'+id;
+ let seed=(Math.imul(a+1,73856093)^Math.imul(b+1,19349663))>>>0;
+ const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+ const land=s.textures.createCanvas(key,450,280),ctx=land.context;
+ const colors=['#74c83b','#a9c957','#499764','#979f78'];
+ ctx.fillStyle=colors[kind];ctx.fillRect(0,0,450,280);
+ // Dither the boundary with the same deterministic noise on both visits.
+ for(let u=0;u<450;u+=4)for(let v=0;v<280;v+=4){
+ if(u>=100&&v>=90)continue;
+ const edgeX=62+24*Math.sin((y+v)/43),edgeY=52+21*Math.cos((x+u)/55);
+ const tx=x>0&&u<edgeX+rand()*38-19?x-1:x,ty=y>0&&v<edgeY+rand()*34-17?y-1:y;
+ const neighbor=biome(tx,ty);
+ if(neighbor!==kind){ctx.fillStyle=colors[neighbor];ctx.fillRect(u,v,4,4)}
+ }
+ for(let i=0;i<1500;i++){
+ const u=Math.floor(rand()*225)*2,v=Math.floor(rand()*140)*2;
+ ctx.fillStyle=i%3?'#16342930':'#fff19c43';ctx.fillRect(u,v,4+i%4*2,2);ctx.fillRect(u+2,v-2,2,2);
+ if(!(i%31))ctx.drawImage(s.textures.get(kind===1&&i%2?'flowers':'grass').getSourceImage(),u,v,20,14)
+ }
+ land.refresh();const ground=s.add.image(x,y,key).setOrigin(0).setDepth(-3);
+ const members=[];
+ const choices=['', ['fruit','bush','bush','tree','rock'],['tree','tree','mushroom','tree','bush'],['rock','tree','rock','rock','bush']];
+ for(let i=0;i<12;i++){
+ const px=x+31+i%4*112+Math.floor(rand()*54),py=y+38+Math.floor(i/4)*92+Math.floor(rand()*53);
+ const type=choices[kind][Math.floor(rand()*5)],scale=.46+rand()*.14;
+ if(kind===1&&rand()<.24||px<210&&py>426+px*.42&&py<625)continue;
+ place(type==='fruit'?'oak':type==='mushroom'?'loot-mushroom':type,px,py,type==='mushroom'?2.6:scale,type);
+ const r=resources.at(-1);r.uid=id+':'+i;members.push(r);
+ if(kind===2&&type==='tree')r.container.getAt(1).setTint(0x8ce4d5).setScale(scale*.76,scale*1.18);
+ r.left=Math.max(0,(z.recovery[r.uid]||0)-clock);r.active=!r.left;grow(r)
+ }
+ zones.set(id,{ground,members,key,x,y})
+ }
+ for(const [id,q] of zones){
+ if(visible.has(id))continue;
+ if(q.members.some(r=>r===action||r.shaking)){last='';continue}
+ for(const r of q.members){
+ const i=plants.findIndex(p=>p.obj===r.container);if(i>=0)plants.splice(i,1);
+ resources.splice(resources.indexOf(r),1);r.container.destroy()
+ }
+ q.ground.destroy();s.textures.remove(q.key);zones.delete(id);last=''
+ }
+ for(const k in z.recovery)if(z.recovery[k]<=clock)delete z.recovery[k]
+ }
+}
+function climate(s){
+ const moon=document.createElement('canvas');moon.width=moon.height=20;
+ const m=moon.getContext('2d');for(let y=0;y<20;y++)for(let x=0;x<20;x++){
+ const d=Math.hypot(x-9,y-10),e=Math.hypot(x-13,y-6);
+ if(d<9&&e>7){m.fillStyle=d>7.7||e<8?'#859aca':'#fff5be';m.fillRect(x,y,1,1)}
+ }
+ document.documentElement.style.setProperty('--px-moon','url('+moon.toDataURL()+')');
+ const tex=s.textures.createCanvas('weather',450,280),c=tex.context;
+ s.add.image(0,0,'weather').setOrigin(0).setScrollFactor(0).setScale(2).setDepth(580);
+ const spots=Array.from({length:170},()=>[Math.random()*450,Math.random()*280,Math.random()*6.28]);
+ let prev=-1;
+ return (force=false)=>{
+ if(!force&&clock-prev<.066)return;prev=clock;
+ const hour=(clock+settings.startMinute)%1440/60,phase=(hour-6)*Math.PI/12;
+ const day=Math.sin(phase),dusk=Math.max(0,1-Math.abs(day)*3);
+ night=Phaser.Math.Clamp(.5-day*2.8,0,1);
+ const segment=Math.floor(clock/125),weather=[0,1,0,2,3,2,0,1,2,0,3][segment%11];
+ const fade=Math.min(1,clock%125/10,(125-clock%125)/10);
+ const wet=weather>=2?fade*(weather===3?1:.57):0;
+ const thunder=weather===3?Math.max(0,1-(clock%18)/3)*fade:0;
+ const cam=s.cameras.main,dx=cam.scrollX,dy=cam.scrollY;
+ const label=regions[biome(player.x,player.y)]+' · '+climates[weather];
+ if(ui('biome').textContent!==label)ui('biome').textContent=label;ui('radar').title='La flecha dorada señala la fogata inicial';
+ if(audioCtx){windMix??=soundscape();windMix.paused=false;windMix(wet,thunder)}
+ for(const r of resources){
+ if(r.x<dx-70||r.x>dx+970||r.y<dy-10||r.y>dy+720)continue;
+ const shadow=r.container.getAt(0);
+ shadow.x=Math.round(Math.cos(phase)*15);shadow.scaleX=1+Math.abs(Math.cos(phase))*.5;
+ shadow.alpha=.42-.24*night-.1*wet
+ }
+ c.clearRect(0,0,450,280);
+ function veil(color,alpha){c.globalAlpha=alpha;c.fillStyle=color;c.fillRect(0,0,450,280);c.globalAlpha=1}
+ function light(x,y,r,col){
+ if(x< -r||x>450+r||y< -r||y>280+r)return;
+ const grad=c.createRadialGradient(x,y,1,x,y,r);grad.addColorStop(0,col);grad.addColorStop(1,'transparent');c.fillStyle=grad;c.fillRect(x-r,y-r,r*2,r*2)}
+ veil('#ff9736',.39*dusk);veil('#192438',wet*.37);veil('#0b123c',night*.73);
+ const fires=[{x:653,y:141},...z.sites.filter(o=>o.k==='fire')];
+ c.globalCompositeOperation='destination-out';
+ light((player.x-dx)/2,(player.y-dy)/2-12,z.lit?98:47,'#ffffffdc');
+ for(const f of fires)light((f.x-dx)/2,(f.y-dy)/2-10,61,'white');
+ c.globalCompositeOperation='lighter';
+ for(const f of fires)light((f.x-dx)/2,(f.y-dy)/2-10,45+Math.sin(clock*9)*3,night>.4?'#ff9226bf':'#ff9d2638');
+ if(weather===0)for(let i=0;i<6;i++){
+ const x=i*96+Math.sin(clock*.28+i)*7;
+ c.globalAlpha=(1-night)*.048;c.fillStyle='#fff292';c.beginPath();c.moveTo(x,0);c.lineTo(x+30,0);c.lineTo(x-105,210);c.lineTo(x-156,210);c.fill()
+ }
+ if(weather===1){
+ c.globalAlpha=fade*.16;
+ for(let i=0;i<16;i++)light((i*117+clock*6)%650-100,140+110*Math.cos(i*5),115,'#d9efff')
+ }
+ for(let i=0;i<spots.length;i++){
+ const [x,y,p]=spots[i];
+ if(wet>0){
+ const u=(x+450-clock*45%450)%450,v=(y+clock*(155+p*13))%280;
+ c.globalAlpha=.55*wet;c.fillStyle='#bcdff7';c.fillRect(u,v,1,4);c.fillRect(u-1,v+4,1,3)
+ }else if(i<48){
+ c.globalAlpha=Math.max(0,Math.sin(clock*1.6+p))*.8;
+ const u=Math.round(x+Math.sin(clock*.63+p)*8),v=Math.round(y+Math.cos(clock+p)*5);
+ if(night>.5)light(u,v,5,'#bbff4888');
+ c.fillStyle=night>.5?'#eaff72':'#fff9ba';c.fillRect(u,v,2,1)
+ }}
+ c.globalAlpha=1;c.globalCompositeOperation='source-over';tex.refresh()
+ }
+}
+
+const depthFor=y=>y<=560?y:560+18*(1-560/y);
+let natureTick;
+function environment(scene,plants,ground){
+ const water=scene.add.graphics(),flame=scene.add.graphics().setDepth(141.5);
+ const glow=scene.add.ellipse(652,115,100,68,0xff9820,.16).setDepth(141.1).setBlendMode(Phaser.BlendModes.ADD);
+ const shore=[];
+ for(let x=0;x<190;x+=3){
+  const column=ground.getImageData(x,450,1,110).data;
+  for(let i=0;i<110;i++){
+   if(column[i*4+2]>175&&column[i*4]<120){shore.push([x,450+i]);break}
+  }
+ }
+ let ms=0,prev=-1;
+ const {sin,cos,round}=Math;
+ return delta=>{
+  ms+=delta;
+  const frame=Math.floor(ms/75);
+  if(frame===prev)return;
+  prev=frame;
+  const t=frame*.075;
+  for(const p of plants){
+   if(!p.obj.active||Math.abs(p.x-player.x)>960||Math.abs(p.y-player.y)>650)continue;
+   const wave=sin(t*2.3-p.x*.014+p.y*.008),gust=.58+.42*sin(t*1.34-p.x*.01);
+   const breeze=wave*gust+.19*sin(t*5+p.y);
+   if(!p.leaves){p.obj.rotation=breeze*.19;continue}
+   p.shadow.rotation=breeze*.06;
+   p.shadow.scaleY=1+.07*breeze;
+   const l=p.leaves.clear();
+   for(let j=0;j<8;j++){
+    const a=j*2.4,dx=cos(a)*p.w*.25,dy=sin(a)*p.h*.16;
+    const x=round(dx+breeze*3),y=round(-p.h*.61+dy+sin(a+t*3)*1.5);
+    l.fillStyle(j%2?0x173f32:0x235b36,.66).fillRect(x-2,y+2,6,3);
+    l.fillStyle(j%2?0x7dcf24:0x4aa628,.92).fillRect(x,y,5,3).fillRect(x+round(2*breeze),y-2,3,2)
+   }
+  }
+  water.clear();
+  for(const [x,y] of shore){
+   const crest=sin(3*t+x*.065),v=y+4+round(crest*3);
+   water.fillStyle(0x64deff,.58).fillRect(x,v,4,2);
+   if(crest>.25)water.fillStyle(0xeaffff,.88).fillRect(x,v,4,1);
+   for(let k=1;k<6;k++){
+    const u=v+k*14+round(3*sin(x*.1+k+t));
+    if(sin(x*.17+2*t+k*9)>.45)water.fillStyle(0x87e6ff,.65).fillRect(x,u,4,2)
+   }
+  }
+  flame.clear();
+  const flicker=sin(t*15)+.6*cos(t*23);
+  glow.alpha=.15+.04*flicker;
+  // Overlapping rising tongues and a white-hot centre.
+  for(let i=0;i<4;i++){
+   const h=round([18,13,12,8][i]+flicker+2*sin(i*3+t*10));
+   for(let j=0;j<h;j++){
+    const w=Math.max(1,round((8-i*1.7)*(1-j/h)**.65));
+    const x=round(652+sin(j*.34-t*9)*j*.19+cos(t*5)*j*.13);
+    flame.fillStyle([0xd4480a,0xff8f08,0xffd636,0xfffee0][i]).fillRect(x-w,117-j*2,w*2,2)
+   }
+  }
+  for(let j=0;j<16;j++){
+   const smoke=j>9,u=(t*(smoke?.51:.94)+j*.38197)%1;
+   const x=round(652+sin(j*4+u*5)*7+u*(10+sin(t*2)*5)),y=round(100-u*66);
+   const size=smoke?round(4+u*7):2;
+   flame.fillStyle(smoke?0xdad6bd:j%2?0xffed85:0xff9a19,(1-u)*(smoke?.48:1)).fillRect(x,y,size,size)
+  }
+ }
+}
+
+function create(){
+ const plants=[];
+ const s=this, atlas=s.textures.get('atlas').getSourceImage();
+ // Isolate each sprite by removing the grass connected to the outer edge.
+ function sprite(name,x,y,w,h){
+  const t=s.textures.createCanvas(name,w,h),ctx=t.context;
+  ctx.drawImage(atlas,x,y,w,h,0,0,w,h);
+  const pixels=ctx.getImageData(0,0,w,h),d=pixels.data,queue=[];
+  function visit(i){
+   const k=i*4,r=d[k],g=d[k+1],b=d[k+2];
+   if(d[k+3] && g>r*1.04 && g>b*1.12 && g>139 && r>48){d[k+3]=0;queue.push(i)}
+  }
+  for(let i=0;i<w*h;i++)if(i<w||i>=w*(h-1)||i%w===0||i%w===w-1)visit(i);
+  while(queue.length){const i=queue.pop();visit(i-w);visit(i+w);if(i%w)visit(i-1);if(i%w<w-1)visit(i+1)}
+  ctx.putImageData(pixels,0,0);
+  if(name==='fence'){
+   // Keep the rails behind the flame and trim grass below the posts.
+   ctx.drawImage(atlas,1038,64,20,21,172,42,20,21);
+   ctx.clearRect(0,66,w,2);ctx.clearRect(0,0,w,3);ctx.clearRect(164,0,65,9)
+  }
+  if(name==='campfire'){
+   ctx.globalCompositeOperation='destination-in';
+   ctx.beginPath();
+   for(const [u,v] of [[1068,66],[1076,72],[1084,88],[1100,101],[1114,123],[1108,141],[1090,153],[1065,156],[1041,152],[1025,136],[1026,118],[1039,102],[1057,88]])ctx.lineTo(u-x,v-y);
+   ctx.closePath();ctx.fill()
+  }
+  t.refresh()
+ }
+ bakeHero(s);
+ sprite('tree',839,104,176,199);
+ sprite('oak',291,269,159,188);
+ sprite('bush',605,115,101,91);
+ for(const k of Object.keys(foods))s.textures.addCanvas('loot-'+k,itemArt[k]);
+ const bare=s.textures.createCanvas('bare',101,91);bare.context.drawImage(s.textures.get('bush').getSourceImage(),0,0);
+ const pix=bare.context.getImageData(0,0,101,91);
+ for(let i=0;i<pix.data.length;i+=4){const p=pix.data;if(p[i]>p[i+1]*1.15){p[i+1]=Math.floor(p[i]*.66);p[i]=Math.floor(p[i]*.32);p[i+2]=34}}
+ bare.context.putImageData(pix,0,0);bare.refresh();
+ sprite('rock',384,118,103,78);
+ sprite('flowers',466,373,89,68);
+ sprite('grass',955,320,93,65);
+ sprite('fence',887,22,297,68);
+ sprite('campfire',1024,65,92,94);
+ let seed=921;
+ const random=()=>((seed=seed*16807%2147483647)/2147483647);
+ const ground=s.textures.createCanvas('meadow',900,560),g=ground.context;
+ g.fillStyle='#74c83b';g.fillRect(0,0,900,560);
+ for(let i=0;i<5100;i++){
+  const x=Math.floor(random()*450)*2,y=Math.floor(random()*280)*2;
+  g.fillStyle=['#58b83c','#93d936','#65bf39','#44a641','#a7e636'][i%5];
+  for(let j=0;j<4;j++)g.fillRect(x+2*Math.floor(random()*6),y+2*Math.floor(random()*4),2,2+2*(j%2))
+ }
+ g.save();g.beginPath();g.moveTo(0,451);g.lineTo(85,472);g.lineTo(183,524);g.lineTo(211,560);g.lineTo(0,560);g.clip();g.drawImage(atlas,0,440,300,171,0,440,211,120);g.restore();
+ dressCamp(s,g);ground.refresh();s.add.image(0,0,'meadow').setOrigin(0);
+ for(let i=0;i<53;i++){
+  const x=random()*900,y=random()*440;
+  const obj=s.add.image(x,y,i%7?'grass':'flowers').setScale(.29+random()*.19).setOrigin(.5,1);
+  obj.y+=obj.displayHeight/2;
+  plants.push({obj,x,y})
+ }
+ function place(key,x,y,scale,type){
+  const c=s.add.container(x,y).setDepth(depthFor(y));
+  c.add([s.add.ellipse(0,-3,s.textures.get(key).getSourceImage().width*scale*.84,13,0x104b32,.42),s.add.image(0,0,key).setOrigin(.5,1).setScale(scale)]);
+  if(type==='tree'||type==='bush'){
+   const leaves=s.add.graphics(),img=c.getAt(1);
+   c.add(leaves);
+   plants.push({obj:c,x,y,leaves,shadow:c.getAt(0),w:img.displayWidth,h:img.displayHeight})
+  }
+  if(type){
+   const r={x,y,type,container:c,active:true,left:0};
+   if(type==='tree'){
+    r.remains=s.add.graphics().setVisible(false);
+    r.remains.fillStyle(0x281724).fillRect(-15,-16,30,16).fillStyle(0x904220).fillRect(-13,-14,26,12).fillStyle(0xe19743).fillEllipse(0,-14,27,9).fillStyle(0xb56427).fillEllipse(0,-14,14,5);
+    c.add(r.remains)
+   }
+   if(type==='fruit')r.fruits=[[-20,-54],[14,-65],[3,-44],[-12,-75]].map(([dx,dy])=>{const img=s.add.image(dx,dy,'loot-apple');c.add(img);return img});
+   resources.push(r)
+  }
+ }
+ // Sort each object by its own base, not the combined atlas rectangle.
+ place('fence',628,91,.72);
+ place('campfire',652.96,141,.72);
+ const groups={
+ tree:[[55,208],[191,138],[349,177],[493,157],[815,156],[726,262],[229,291],[65,390],[357,437],[595,381],[854,424],[184,536],[503,542],[710,531]],
+ bush:[[118,222],[263,155],[533,224],[847,273],[344,311],[486,399],[233,436],[775,367],[93,460]],
+ rock:[[121,108],[403,211],[618,271],[140,334],[698,408],[414,497],[824,521],[737,132]]};
+ for(const [type,points] of Object.entries(groups))points.forEach(([x,y],i)=>place(type==='tree'&&i%2?'oak':type,x,y,.48+random()*.19,type));
+ for(const [x,y] of [[312,204],[596,221],[790,398],[149,474]])place('oak',x,y,.59,'fruit');
+ for(const [x,y] of [[449,360],[550,295],[297,390],[775,187],[106,287],[636,485]])place('loot-mushroom',x,y,2.6,'mushroom');
+ natureTick=environment(s,plants,g);
+ player=s.add.container(settings.spawn.x,settings.spawn.y).setDepth(281);
+ player.add(s.add.image(0,0,'motion',0).setOrigin(.5,40/48).setScale(2));
+ s.physics.add.existing(player);player.body.setSize(18,10,false).setOffset(-9,-10);player.body.setCollideWorldBounds(true);
+ createFauna(s,entities,faunaState,depthFor);
+ s.physics.world.setBounds(16,68,9000000,5600000);
+ followWorld=streamWorld(s,plants,place);skyTick=climate(s);
+ keys=s.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,C,ESC,SHIFT');
+ s.input.keyboard.on('keydown-E',()=>gather());s.input.keyboard.on('keydown-I',openInventory);s.input.keyboard.on('keydown-C',openCraft);s.input.keyboard.on('keydown-ESC',()=>frontMenu?undefined:cast?(cast=null,say('Lance retirado')):!ui('side').hidden?drawer(false):ui('radar').classList.contains('large')?ui('radar').classList.remove('large'):placing?cancelPlace():document.getElementById('modal').style.display==='flex'?closeModal():openPause());
+ waterFX=s.add.graphics().setDepth(570);start3(s);setupSurvival();setupDebug(s,()=>({player,entities,sites:z.sites,footprint,zones,slot:saves?.id}));if(hp)clearSavedPosition();followWorld();skyTick(true);lastHUD="";paint();updateMap(0);if(hp){
+ let fresh=false;try{fresh=sessionStorage.getItem('zirionNew')==='1';sessionStorage.removeItem('zirionNew')}catch{}
+ if(!fresh||storageError)titleScreen();else started=true
+ }else started=true;say('E · Interactuar   I · Mochila   F · Comer');
+}
+function inMenu(){return document.getElementById('modal').style.display==='flex'}
+function gather(){
+ if(cast||action||meal||placing||inMenu()||!hp)return;
+ const idx=nearestPack();if(idx>=0){recover(idx);return}
+ const floor=z.floor.findIndex(a=>distanceTo(a)<52);
+ if(floor>=0){let o=z.floor[floor].o;if(!insert(z.slots,o))z.floor.splice(floor,1);else say('Mochila llena');worldObjects();persist();return}
+ const site=nearestSite();
+ if(site){interact(site);return}
+ if(fireDistance()<=66){interact({k:'fire',fixed:true});return}
+ let target=null,dist=60;resources.forEach(r=>{if(!r.active)return;const d=Phaser.Math.Distance.Between(player.x,player.y,r.x,r.y);if(d<dist){dist=d;target=r}});if(!target&&hotItem()?.k==='shovel'&&hotItem().life){wear(hotItem());spend(1);grant({seed:1});say('Semilla encontrada');return}
+ if(!target){say('No hay recursos cerca. Acércate a un árbol, roca o arbusto.');return}
+ facing=direction(target.x-player.x,target.y-player.y);
+ const k=chooseTool(target)?.k;
+ mode=['axe','saxe'].includes(k)?4:['pickaxe','spick'].includes(k)?5:3;
+ action=target;hold=target;target.hit=false;
+ elapsed=0;
+}
+// Drops travel independently of the player. The scene clock stops in menus.
+
+function collect(target,k){
+ if(!target.active)return;
+ target.active=false;target.left=cycles[target.type];if(target.uid)z.recovery[target.uid]=clock+target.left;target.shaking=true;
+ spend(mode===4?1:mode===5?1.5:target.type==='tree'?2:target.type==='rock'?3:.5);
+ const {type,x,y,container}=target, scene=container.scene;
+ const items=type==='tree'?{wood:k==="saxe"?5:k==="axe"?3:1,...(Math.random()<.5?{wax:1}:{})}:type==='rock'?{stone:k==="spick"?5:k==="pickaxe"?3:1}:type==='fruit'?{apple:1}:type==='mushroom'?{mushroom:1}:{berries:k==="sickle"?2:1,fiber:k==="sickle"?4:k==="knife"?2:1,...(Math.random()<.3?{seed:1}:{})};
+ if(type==='bush'&&Math.random()<.35)items.worm=1;for(const [key,n] of Object.entries(items))track(key,n);tone(610);run.total+=Object.values(items).reduce((sum,n)=>sum+n,0);
+ 
+ const colors=type==='tree'?[0x854525,0xe39137,0xffcd76,0x8bc72c]:type==='rock'?[0x444057,0x817d94,0xe2dfce]:[0x226340,0x86d431,0xf62f43];
+ const dust=scene.add.graphics().setDepth(602);
+ const bits=Array.from({length:18},(_,i)=>{
+  const angle=i*2.4;
+  return {vx:Math.cos(angle)*(38+Math.random()*82),vy:65+Math.random()*98,
+    color:colors[i%colors.length],w:3+i%5,h:2+i%3}
+ });
+ const list=Object.entries(items).flatMap(([key,n])=>Array(n).fill(key));
+ const drops=list.map((k,i)=>{
+  const name='loot-'+k;
+  if(!scene.textures.exists(name))scene.textures.addCanvas(name,itemArt[k]);
+  const spot=(i-(list.length-1)/2);
+  return {img:scene.add.image(x,y,name).setDisplaySize(25,25).setDepth(604).setVisible(false),
+   shadow:scene.add.ellipse(x,y,20,6,0x182b1c,.42).setDepth(601).setVisible(false),
+   dx:spot*27,dy:10+Math.abs(spot)*8,height:32+i*6}
+ });
+ impacts.push({target,items,dust,bits,drops,age:0});
+ save()
+}
+function releaseEffect(e){
+ e.dust.destroy();
+ for(const p of e.drops){p.img.destroy();p.shadow.destroy()}
+ if(e.target.shaking){e.target.shaking=false;grow(e.target)}
+}
+function animateHarvest(delta){
+ for(let i=impacts.length-1;i>=0;i--){
+  const e=impacts[i],{target:{x,y,type,container},dust,bits,drops,items}=e;
+  const t=(e.age+=delta)/1000;
+  if(t<.21){
+   const kick=Math.sin(t*64)*(1-t/.21);
+   container.x=x+kick*(type==='rock'?3:6);
+   container.rotation=kick*(type==='tree'?.09:.045);
+   container.alpha=Math.min(1,(.21-t)/.08)
+  }else if(e.target.shaking){e.target.shaking=false;grow(e.target)}
+  dust.clear();
+  if(t<.13){
+   for(let j=0;j<8;j++){
+    const a=j*Math.PI/4,r=6+t*118;
+    dust.lineStyle(3,0xfff4a0,1-t/.13).lineBetween(x+Math.cos(a)*r,y-18+Math.sin(a)*r,x+Math.cos(a)*(r+7),y-18+Math.sin(a)*(r+7))
+   }
+  }
+  for(const b of bits){
+   const u=x+b.vx*t,v=y-18-b.vy*t+305*t*t;
+   if(v>y+2)continue;
+   const w=type==='tree'?b.w:4;
+   dust.fillStyle(0x241926,.89).fillRect(u-1,v-1,w+2,b.h+2);
+   dust.fillStyle(b.color).fillRect(u,v,w,b.h)
+  }
+  if(t<.12)continue;
+  for(const p of drops){
+   const a=Math.min(1,(t-.12)/.4),bounce=Math.max(0,Math.min(1,(t-.52)/.16));
+   const h=(1-a)*18+4*p.height*a*(1-a)+32*bounce*(1-bounce);
+   const px=x+p.dx*a,py=y+p.dy*a;
+   const pull=Math.min(1,Math.max(0,(t-.76)/.28))**2;
+   p.shadow.setVisible(true).setPosition(px,py).setAlpha(.42*(1-pull)).setScale(1-h/100);
+   p.img.setVisible(true).setPosition(px+(player.x-px)*pull,py-12-h+(player.y-14-py)*pull-12*Math.sin(Math.PI*pull))
+      .setRotation((1-a)*p.dx*.045).setDisplaySize(25-11*pull,25-11*pull)
+  }
+  if(t>=1.04){
+   impacts.splice(i,1);
+   for(const [k,n] of Object.entries(items))bag[k]+=n;
+   say(Object.entries(items).map(([k,n])=>'+'+n+' '+names[k]).join(' · '));
+   releaseEffect(e);renderBag();receive(items);save()
+  }
+ }
+}
+function update(time,delta){
+ if(player&&ready){
+  const bank=450+player.x*.51;
+  if(player.x<210&&player.y>bank&&player.y<565){
+   if(player.body.prev.y+10>=565)player.body.reset(player.x,565);
+   else if(player.body.prev.x+9>=210)player.body.reset(210,player.y);
+   else player.body.reset(player.x,bank)
+  }
+  followWorld();updateMap(time)
+ }
+ if(!player)return;
+ if(dying){
+  if(windMix&&!windMix.paused){windMix(null);windMix.paused=true}
+  if(document.hidden)return;
+  dying+=Math.min(delta,100);
+  player.getAt(0).setFrame(192+Math.min(9,Math.floor(dying/95)));
+  if(dying>1200){dying=0;dropMarkers();deathMenu()}
+  return
+ }
+ if(!ui('side').hidden||inMenu()||document.hidden||!hp){player.body.setVelocity(0,0);if(windMix&&!windMix.paused){windMix(null);windMix.paused=true}return}
+ entities.tick(delta,player.scene.cameras.main,player);skyTick();delta=Math.min(delta,100);tick3(delta/1000);
+ natureTick(delta);animateHarvest(delta);seasons(delta/1000);surroundings(delta/1000);if(!hp)return;
+ tickFishing(delta/1000);if(cast||inMenu()){player.body.setVelocity(0,0);step(delta/1000,false,false);return}
+ if(meal){chew(delta);step(delta/1000,false,false);return}
+ elapsed+=delta;
+ let vx=0,vy=0;
+ if(action){
+  // Un solo impacto por acción. La entrega se anima por separado.
+  if(elapsed>=duration[mode]*(mode===3?4:5)&&action.active&&!action.hit){action.hit=true;strike(action)}
+  if(elapsed>=duration[mode]*counts[mode]){action=null;if(hold&&keys.E.isDown)gather()}
+ }
+ if(!action){
+  vx=Number(keys.D.isDown||keys.RIGHT.isDown)-Number(keys.A.isDown||keys.LEFT.isDown);
+  vy=Number(keys.S.isDown||keys.DOWN.isDown)-Number(keys.W.isDown||keys.UP.isDown);
+  const next=vx||vy?(keys.SHIFT.isDown&&food>20?2:1):0;
+  if(mode!==next){mode=next;elapsed=0}
+  facing=direction(vx,vy)
+ }
+ step(delta/1000,!!(vx||vy),mode===2);
+ if(!hp)return;
+ const speed=(hp<=20?.8:hp<=40?.9:1)*(mode===2?settings.runSpeed:settings.walkSpeed)/(Math.hypot(vx,vy)||1);
+ player.body.setVelocity(vx*speed,vy*speed);
+ 
+ player.setDepth(depthFor(player.y+1));
+ player.getAt(0).setFrame(mode*32+facing*8+Math.floor(elapsed/duration[mode])%counts[mode])
+}
+})();

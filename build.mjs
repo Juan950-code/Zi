@@ -1,0 +1,11 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
+const phaser='/*! '+read('PHASER-LICENSE.md')+' */\n'+readFileSync(process.argv[2]||'phaser.js','utf8');
+const modules=['config','art','animations','audio','entities','wildlife','debug','saves','game'];
+const code=modules.map(name=>read('src/'+name+'.mjs').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n;\n');
+const html=read('index.html')
+ .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
+ .replace(/<script src="https:.*?<\/script>/,()=>'<script>'+phaser.replace(/<\/script/gi,'<\\/script')+'</script>')
+ .replace('<script type="module" src="src/game.mjs"></script>',()=>'<script>\n(()=>{\n"use strict";\n'+code+'\n})();</script>')
+ .replace(/assets\/(?:dawn.webp|atlas.webp|icon.png)/g,path=>'data:image/'+path.split('.')[1]+';base64,'+readFileSync(new URL(path,import.meta.url)).toString('base64'));
+writeFileSync(process.argv[3]||'Zirion-T1.html',html);
