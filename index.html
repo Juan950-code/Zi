@@ -646,7 +646,7 @@ else if(k==='lock'){box(6,2,12,13,metal,silver);r(9,6,6,7,P[6]);box(3,10,18,12,'
 const foods={berries:[10,0],apple:[15,2],mushroom:[8,0],roast:[18,3]};
 const cycles={tree:600,rock:900,bush:180,fruit:300,mushroom:240};
 const ui=id=>document.getElementById(id);
-let night=0,hp=100,food=100,preferred='berries',equipped='auto',timer=0,hurt=0,starve=0,clock=0,auto=0,restored={},meal=null,ready=false,lastHUD='';
+let night=0,hp=100,food=100,preferred='berries',equipped='auto',timer=0,hurt=0,starve=0,clock=0,auto=0,restored={},meal=null,ready=false,lastHUD='',fauna=[],faunaState=[];
 function load(){
  try{
   const v=JSON.parse(localStorage.getItem(SAVE_KEY));if(!v)return;
@@ -656,14 +656,14 @@ function load(){
    return
   }
   bag={...defaults,...v.bag};hp=v.hp;food=v.food;preferred=v.preferred;equipped=v.equipped;restored=v;
-  timer=v.timer;hurt=v.hurt;starve=v.starve;clock=v.clock;Object.assign(run,v.run||{})
+  timer=v.timer;hurt=v.hurt;starve=v.starve;clock=v.clock;faunaState=Array.isArray(v.fauna)?v.fauna:[];Object.assign(run,v.run||{})
  }catch{}
 }
 function save(quiet=false){
  if(!ready)return;
  const stored={...bag};
  for(const e of impacts)for(const [k,n] of Object.entries(e.items))stored[k]+=n;
- try{localStorage.setItem(SAVE_KEY,JSON.stringify({run,bag:stored,hp,food,preferred,equipped,timer,hurt,starve,clock,x:player.x,y:player.y,remaining:resources.slice(0,baseCount).map(r=>r.left)}));
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({run,bag:stored,hp,food,preferred,equipped,timer,hurt,starve,clock,x:player.x,y:player.y,remaining:resources.slice(0,baseCount).map(r=>r.left),fauna:fauna.map(a=>({id:a.id,x:a.x,y:a.y,dir:a.dir,energy:a.energy}))}));
  if(quiet!==true)ui('status').textContent='Partida guardada en este navegador.'}catch{ui('status').textContent='No se pudo guardar localmente.'}
 }
 function meter(key,value,label){
@@ -2028,6 +2028,7 @@ function create(){
  player=s.add.container(450,280).setDepth(281);
  player.add(s.add.image(0,0,'motion',0).setOrigin(.5,40/48).setScale(2));
  s.physics.add.existing(player);player.body.setSize(18,10,false).setOffset(-9,-10);player.body.setCollideWorldBounds(true);
+ createFauna(s);
  s.physics.world.setBounds(16,68,9000000,5600000);
  followWorld=streamWorld(s,plants,place);skyTick=climate(s);
  keys=s.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,C,ESC,SHIFT');
@@ -2130,8 +2131,65 @@ function animateHarvest(delta){
   }
  }
 }
+function createFauna(scene){
+ const kinds=[
+  {id:'deer',name:'Ciervo',color:0xb8753d,light:0xe2ad69,size:1.05,shy:true},
+  {id:'rabbit',name:'Conejo',color:0xd8c7a5,light:0xf4e7d1,size:.72,shy:true},
+  {id:'squirrel',name:'Ardilla',color:0xb85c2c,light:0xe69a4e,size:.62,shy:true},
+  {id:'frog',name:'Rana',color:0x65b94b,light:0xa1dc63,size:.58,shy:false},
+  {id:'butterfly',name:'Mariposa',color:0xf1a6db,light:0xffe0a7,size:.48,shy:false}
+ ];
+ const spots=[[ 'deer',350,260],['deer',760,330],['rabbit',250,350],['rabbit',520,470],['squirrel',160,260],['squirrel',680,190],['frog',105,490],['frog',185,520],['butterfly',440,210],['butterfly',790,390]];
+ fauna=[];
+ for(const [id,x,y] of spots){
+  const k=kinds.find(v=>v.id===id),saved=faunaState.find(v=>v.id===id&&Math.hypot(v.x-x,v.y-y)<150);
+  const g=scene.add.graphics();g.setDepth(depthFor(y));
+  const s=k.size,px=(a)=>Math.round(a*s);
+  g.fillStyle(0x174b32,.28).fillEllipse(0,px(2),px(24),px(7));
+  g.fillStyle(k.color,1).fillRect(px(-9),px(-12),px(18),px(10));
+  g.fillStyle(k.light,1).fillRect(px(-7),px(-11),px(9),px(3));
+  g.fillStyle(k.color,1).fillRect(px(5),px(-16),px(8),px(8));
+  if(id==='deer'){
+   g.fillStyle(k.color,1).fillRect(px(8),px(-23),px(2),px(9)).fillRect(px(12),px(-23),px(2),px(9));
+   g.fillStyle(k.light,1).fillRect(px(7),px(-25),px(2),px(5)).fillRect(px(13),px(-25),px(2),px(5));
+  }else if(id==='rabbit'){
+   g.fillStyle(k.light,1).fillRect(px(6),px(-26),px(3),px(11)).fillRect(px(11),px(-25),px(3),px(10));
+   g.fillStyle(0xffffff,1).fillCircle(px(-10),px(-10),px(3));
+  }else if(id==='squirrel'){
+   g.lineStyle(px(4),k.color,1).strokeCircle(px(-12),px(-15),px(7));
+  }else if(id==='frog'){
+   g.fillStyle(k.light,1).fillCircle(px(6),px(-16),px(3)).fillCircle(px(12),px(-16),px(3));
+  }else{
+   g.fillStyle(k.light,1).fillEllipse(px(-8),px(-15),px(11),px(8)).fillEllipse(px(9),px(-15),px(11),px(8));
+  }
+  g.fillStyle(0x211322,1).fillRect(px(10),px(-13),px(2),px(2));
+  const a={id,x:saved?saved.x:x,y:saved?saved.y:y,dir:saved?.dir??(Math.random()*Math.PI*2),energy:saved?.energy??1,wait:Math.random()*2,graphic:g,kind:k,phase:Math.random()*6};
+  g.setPosition(a.x,a.y);fauna.push(a);
+ }
+}
+function faunaTick(delta){
+ if(!fauna.length||!player)return;
+ const dt=Math.min(delta,80)/1000;
+ for(const a of fauna){
+  a.wait-=dt;a.phase+=dt*5;
+  const d=Math.hypot(player.x-a.x,player.y-a.y);
+  if(a.kind.shy&&d<105){a.dir=Math.atan2(a.y-player.y,a.x-player.x);a.wait=Math.min(a.wait,0)}
+  if(a.wait<=0){
+   const speed=a.kind.id==='deer'?35:a.kind.id==='rabbit'?29:a.kind.id==='squirrel'?24:a.kind.id==='frog'?12:18;
+   const fleeing=a.kind.shy&&d<105;
+   a.x+=Math.cos(a.dir)*speed*dt*(fleeing?2.3:1);
+   a.y+=Math.sin(a.dir)*speed*dt*(fleeing?2.3:1);
+   if(!fleeing&&Math.random()<dt*.8){a.dir+=(Math.random()-.5)*1.8;a.wait=.8+Math.random()*2.5}
+   if(a.x<24||a.x>875||a.y<85||a.y>535){a.dir+=Math.PI;a.x=Math.max(24,Math.min(875,a.x));a.y=Math.max(85,Math.min(535,a.y));a.wait=.5}
+  }
+  const bob=Math.sin(a.phase)*(a.kind.id==='frog'||a.kind.id==='rabbit'?1.5:.6);
+  a.graphic.setPosition(a.x,a.y+bob).setDepth(depthFor(a.y));
+  a.graphic.setScale(Math.cos(a.phase*.35)<-.94?-.98:1,1);
+ }
+}
 function update(time,delta){
  if(player&&ready){
+  faunaTick(delta);
   const bank=450+player.x*.51;
   if(player.x<210&&player.y>bank&&player.y<565){
    if(player.body.prev.y+10>=565)player.body.reset(player.x,565);
