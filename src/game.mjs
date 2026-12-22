@@ -1070,7 +1070,7 @@ function biome(x,y){
  if(x<900&&y<560)return 0;
  return 1+(Math.floor(x/900)+2*Math.floor(y/560)+2)%3
 }
-function streamWorld(s,plants,place){
+function streamWorld(s,plants,place,wildlife){
  baseCount=resources.length;
  z.recovery??={};
  const cam=s.cameras.main;
@@ -1115,7 +1115,7 @@ function streamWorld(s,plants,place){
  if(kind===2&&type==='tree')r.container.getAt(1).setTint(0x8ce4d5).setScale(scale*.76,scale*1.18);
  r.left=Math.max(0,(z.recovery[r.uid]||0)-clock);r.active=!r.left;grow(r)
  }
- zones.set(id,{ground,members,key,x,y})
+ zones.set(id,{ground,members,key,x,y});wildlife.enter(a,b,kind)
  }
  for(const [id,q] of zones){
  if(visible.has(id))continue;
@@ -1124,7 +1124,7 @@ function streamWorld(s,plants,place){
  const i=plants.findIndex(p=>p.obj===r.container);if(i>=0)plants.splice(i,1);
  resources.splice(resources.indexOf(r),1);r.container.destroy()
  }
- q.ground.destroy();s.textures.remove(q.key);zones.delete(id);last=''
+ wildlife.leave(id);q.ground.destroy();s.textures.remove(q.key);zones.delete(id);last=''
  }
  for(const k in z.recovery)if(z.recovery[k]<=clock)delete z.recovery[k]
  }
@@ -1352,9 +1352,16 @@ function create(){
  player=s.add.container(settings.spawn.x,settings.spawn.y).setDepth(281);
  player.add(s.add.image(0,0,'motion',0).setOrigin(.5,40/48).setScale(2));
  s.physics.add.existing(player);player.body.setSize(18,10,false).setOffset(-9,-10);player.body.setCollideWorldBounds(true);
- createFauna(s,entities,faunaState,depthFor);
+ const wildlife=createFauna(s,entities,faunaState,depthFor,(x,y)=>{
+  if(x<210&&y>450+x*.51&&y<565)return true;
+  if(resources.some(r=>r.active&&Math.abs(r.x-x)<(r.type==="tree"?31:18)&&y>r.y-(r.type==="tree"?64:12)&&y<r.y+12))return true;
+  return z.sites.some(site=>{
+   const b=footprint(site);
+   return x>b.x-10&&x<b.x+b.w+10&&y>b.y-6&&y<b.y+b.h+6;
+  });
+ });
  s.physics.world.setBounds(16,68,9000000,5600000);
- followWorld=streamWorld(s,plants,place);skyTick=climate(s);
+ followWorld=streamWorld(s,plants,place,wildlife);skyTick=climate(s);
  keys=s.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,C,ESC,SHIFT');
  s.input.keyboard.on('keydown-E',()=>gather());s.input.keyboard.on('keydown-I',openInventory);s.input.keyboard.on('keydown-C',openCraft);s.input.keyboard.on('keydown-ESC',()=>frontMenu?undefined:cast?(cast=null,say('Lance retirado')):!ui('side').hidden?drawer(false):ui('radar').classList.contains('large')?ui('radar').classList.remove('large'):placing?cancelPlace():document.getElementById('modal').style.display==='flex'?closeModal():openPause());
  waterFX=s.add.graphics().setDepth(570);start3(s);setupSurvival();setupDebug(s,()=>({player,entities,sites:z.sites,footprint,zones,slot:saves?.id}));if(hp)clearSavedPosition();followWorld();skyTick(true);lastHUD="";paint();updateMap(0);if(hp){

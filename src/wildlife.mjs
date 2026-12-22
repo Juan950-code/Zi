@@ -1,53 +1,86 @@
-export function createFauna(scene,entities,faunaState,depthFor){
- const kinds=[
-  {id:'deer',name:'Ciervo',color:0xb8753d,light:0xe2ad69,size:1.05,shy:true},
-  {id:'rabbit',name:'Conejo',color:0xd8c7a5,light:0xf4e7d1,size:.72,shy:true},
-  {id:'squirrel',name:'Ardilla',color:0xb85c2c,light:0xe69a4e,size:.62,shy:true},
-  {id:'frog',name:'Rana',color:0x65b94b,light:0xa1dc63,size:.58,shy:false},
-  {id:'butterfly',name:'Mariposa',color:0xf1a6db,light:0xffe0a7,size:.48,shy:false}
- ];
- const spots=[[ 'deer',350,260],['deer',760,330],['rabbit',250,350],['rabbit',520,470],['squirrel',160,260],['squirrel',680,190],['frog',105,490],['frog',185,520],['butterfly',440,210],['butterfly',790,390]];
- const group=entities.register('wildlife',moveAnimal,a=>({id:a.id,x:a.x,y:a.y,dir:a.dir,energy:a.energy,wait:a.wait,phase:a.phase}));
- for(const [index,[id,x,y]] of spots.entries()){
-  const uid=id+'-'+index;
-  const k=kinds.find(v=>v.id===id),saved=faunaState.find(v=>v.uid===uid)??(faunaState[index]?.id===id&&!faunaState[index].uid?faunaState[index]:null);
-  const g=scene.add.graphics();g.setDepth(depthFor(y));
-  const s=k.size,px=(a)=>Math.round(a*s);
-  g.fillStyle(0x174b32,.28).fillEllipse(0,px(2),px(24),px(7));
-  g.fillStyle(k.color,1).fillRect(px(-9),px(-12),px(18),px(10));
-  g.fillStyle(k.light,1).fillRect(px(-7),px(-11),px(9),px(3));
-  g.fillStyle(k.color,1).fillRect(px(5),px(-16),px(8),px(8));
-  if(id==='deer'){
-   g.fillStyle(k.color,1).fillRect(px(8),px(-23),px(2),px(9)).fillRect(px(12),px(-23),px(2),px(9));
-   g.fillStyle(k.light,1).fillRect(px(7),px(-25),px(2),px(5)).fillRect(px(13),px(-25),px(2),px(5));
-  }else if(id==='rabbit'){
-   g.fillStyle(k.light,1).fillRect(px(6),px(-26),px(3),px(11)).fillRect(px(11),px(-25),px(3),px(10));
-   g.fillStyle(0xffffff,1).fillCircle(px(-10),px(-10),px(3));
-  }else if(id==='squirrel'){
-   g.lineStyle(px(4),k.color,1).strokeCircle(px(-12),px(-15),px(7));
-  }else if(id==='frog'){
-   g.fillStyle(k.light,1).fillCircle(px(6),px(-16),px(3)).fillCircle(px(12),px(-16),px(3));
-  }else{
-   g.fillStyle(k.light,1).fillEllipse(px(-8),px(-15),px(11),px(8)).fillEllipse(px(9),px(-15),px(11),px(8));
+import { paintAnimal } from './faunaArt.mjs';
+
+const habitats=[[],['cow','rabbit','sheep','chicken','butterfly'],['deer','squirrel','wolf','boar'],['sheep','wolf','rabbit']];
+const speeds={deer:35,ember:40,rabbit:29,squirrel:24,frog:12,butterfly:18,cow:13,sheep:17,chicken:21,wolf:31,boar:20};
+const scales={deer:2,ember:2,rabbit:1.5,squirrel:1.5,frog:1.5,butterfly:1.5,cow:2.5,sheep:2,chicken:1.5,wolf:2,boar:2};
+const home=[['deer',350,260],['deer',760,330],['rabbit',250,350],['rabbit',520,470],['squirrel',160,260],['squirrel',680,190],['frog',105,490],['frog',185,520],['butterfly',440,210],['butterfly',790,390]];
+
+// A separate seed keeps the terrain and resource distribution unchanged.
+export function population(a,b,kind){
+ let seed=(Math.imul(a+13,2654435761)^Math.imul(b+73,1597334677))>>>0;
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const special=kind===2&&rand()<.05;
+ const family=habitats[kind];
+ return Array.from({length:kind===3?1:2},(_,i)=>{
+  const id=special&&!i?'ember':family[Math.floor(rand()*family.length)];
+  return {uid:a+','+b+':'+i,id,x:a*450+80+200*i+Math.floor(rand()*100),y:b*280+(id==="ember"?170:90)+Math.floor(rand()*(id==="ember"?60:150))};
+ });
+}
+
+export function createFauna(scene,entities,faunaState,depthFor,blocked=()=>false){
+ const saved=new Map(faunaState.filter(v=>v?.uid).map(v=>[v.uid,v]));
+ const sectors=new Map();
+ const serialize=({id,x,y,dir,energy,wait,phase})=>({id,x,y,dir,energy,wait,phase});
+ const group=entities.register('wildlife',moveAnimal,serialize);
+ function draw(a,mode){
+  const frame=Math.floor(a.phase*4/Math.PI)%8;
+  if(a.frame!==frame||a.mode!==mode){
+   paintAnimal(a.graphic,a.id,mode,frame);
+   a.mode=mode;a.frame=frame;
   }
-  g.fillStyle(0x211322,1).fillRect(px(10),px(-13),px(2),px(2));
-  const a={id,x:saved?saved.x:x,y:saved?saved.y:y,dir:saved?.dir??(Math.random()*Math.PI*2),energy:saved?.energy??1,wait:saved?.wait??Math.random()*2,graphic:g,kind:k,phase:saved?.phase??Math.random()*6};
-  g.setPosition(a.x,a.y);group.add(uid,a);
+  const size=scales[a.id];
+  a.graphic.setPosition(Math.round(a.x),Math.round(a.y)).setDepth(depthFor(a.y+(a.id==='butterfly'?25:0))).setScale(Math.cos(a.dir)<0?-size:size,size);
+ }
+ function spawn(uid,id,x,y,box,legacy){
+  const old=saved.get(uid)??legacy;
+  const v=old?.id===id&&Number.isFinite(old.x)&&Number.isFinite(old.y)?old:null;
+  const a={uid,id,x:v?.x??x,y:v?.y??y,dir:v?.dir??Math.random()*Math.PI*2,energy:v?.energy??1,wait:v?.wait??Math.random()*2,phase:v?.phase??Math.random()*6,box,graphic:scene.add.graphics()};
+  if(!v&&id!=='butterfly'&&id!=='frog'){
+   for(let i=0;i<24&&blocked(a.x,a.y);i++){
+    a.x=box.l+((x+i*73)%(box.r-box.l));a.y=box.t+((y+i*43)%(box.b-box.t));
+   }
+  }
+  group.add(uid,a);draw(a,0);return a;
+ }
+ home.forEach(([id,x,y],i)=>{
+  const legacy=faunaState[i];
+  spawn(id+'-'+i,id,x,y,id==='frog'?{l:40,r:206,t:444,b:541}:{l:26,r:874,t:85,b:535},legacy?.uid?null:legacy);
+ });
+ function enter(a,b,kind){
+  const key=a+','+b;
+  if(sectors.has(key))return;
+  const box={l:a*450+32,r:a*450+418,t:b*280+(b?35:80),b:b*280+260};
+  sectors.set(key,population(a,b,kind).map(p=>spawn(p.uid,p.id,p.x,p.y,box)));
+ }
+ function leave(key){
+  for(const a of sectors.get(key)||[]){
+   saved.delete(a.uid);saved.set(a.uid,serialize(a));group.remove(a.uid);
+  }
+  sectors.delete(key);
+  while(saved.size>96)saved.delete(saved.keys().next().value);
  }
  function moveAnimal(a,dt,player){
-  a.wait-=dt;a.phase+=dt*5;
-  const d=Math.hypot(player.x-a.x,player.y-a.y);
-  if(a.kind.shy&&d<105){a.dir=Math.atan2(a.y-player.y,a.x-player.x);a.wait=Math.min(a.wait,0)}
-  if(a.wait<=0){
-   const speed=a.kind.id==='deer'?35:a.kind.id==='rabbit'?29:a.kind.id==='squirrel'?24:a.kind.id==='frog'?12:18;
-   const fleeing=a.kind.shy&&d<105;
-   a.x+=Math.cos(a.dir)*speed*dt*(fleeing?2.3:1);
-   a.y+=Math.sin(a.dir)*speed*dt*(fleeing?2.3:1);
-   if(!fleeing&&Math.random()<dt*.8){a.dir+=(Math.random()-.5)*1.8;a.wait=.8+Math.random()*2.5}
-   if(a.x<24||a.x>875||a.y<85||a.y>535){a.dir+=Math.PI;a.x=Math.max(24,Math.min(875,a.x));a.y=Math.max(85,Math.min(535,a.y));a.wait=.5}
+  const {id,box}=a,dx=a.x-player.x,dy=a.y-player.y,d=Math.hypot(dx,dy);
+  const shy=['deer','ember','rabbit','squirrel','frog','chicken'].includes(id);
+  const flee=shy&&d<88,alert=!flee&&d<128&&id!=='butterfly';
+  a.wait-=dt;
+  if(flee){a.dir=Math.atan2(dy,dx);a.wait=0}
+  if(alert)a.dir=Math.atan2(-dy,-dx);
+  let mode=flee?3:alert?2:a.wait>0?0:1;
+  if(mode===1||flee){
+   const step=speeds[id]*dt*(flee?2.3:1);
+   let moved=false;
+   for(const turn of [0,1.1,-1.1,Math.PI]){
+    const x=a.x+Math.cos(a.dir+turn)*step,y=a.y+Math.sin(a.dir+turn)*step;
+    if((x<box.l&&x<a.x)||(x>box.r&&x>a.x)||(y<box.t&&y<a.y)||(y>box.b&&y>a.y))continue;
+    if(id!=='butterfly'&&id!=='frog'&&blocked(x,y)&&!blocked(a.x,a.y))continue;
+    a.x=x;a.y=y;a.dir+=turn;moved=true;break;
+   }
+   if(!moved)mode=0;
+   if(!flee&&Math.random()<dt*.8){a.dir+=(Math.random()-.5)*1.8;a.wait=.8+Math.random()*2.5}
   }
-  const bob=Math.sin(a.phase)*(a.kind.id==='frog'||a.kind.id==='rabbit'?1.5:.6);
-  a.graphic.setPosition(a.x,a.y+bob).setDepth(depthFor(a.y));
-  a.graphic.setScale(Math.cos(a.phase*.35)<-.94?-.98:1,1);
+  a.phase=(a.phase+dt*(id==='butterfly'?13:[2.6,8,4,14][mode]))%(Math.PI*2);
+  draw(a,mode);
  }
+ return {enter,leave};
 }
