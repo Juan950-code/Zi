@@ -359,3 +359,10 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
 .petMeter progress{width:100%;accent-color:#8ac949}
 .petBook p{font-size:14px;margin:8px 0}
 @media(max-width:660px){.petBook{display:block}.petBook section:first-child{max-height:18dvh}.petBook section:last-child{max-height:50dvh}}
+
+.farmPage section{max-height:62dvh;overflow:auto}
+.farmPage h3{color:#ffcf78;margin:9px 0}
+.farmPage p{font-size:14px}
+.farmPage strong{color:#9ee58a}
+#modal .farmPage .recipeChoice{padding:4px 7px}
+@media(max-width:680px){.farmPage section{max-height:34dvh}}

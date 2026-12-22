@@ -142,6 +142,7 @@ export function createFauna(scene,entities,faunaState,depthFor,blocked=()=>false
    for(const turn of [0,1.1,-1.1,Math.PI]){
     const x=a.x+Math.cos(a.dir+turn)*step,y=a.y+Math.sin(a.dir+turn)*step;
     if((x<box.l&&x<a.x)||(x>box.r&&x>a.x)||(y<box.t&&y<a.y)||(y>box.b&&y>a.y))continue;
+    if(!pet?.tame&&['wolf','boar'].includes(id)&&world.penAt?.({x,y}))continue;
     if(id!=='butterfly'&&id!=='frog'&&blocked(x,y)&&!blocked(a.x,a.y))continue;
     a.x=x;a.y=y;a.dir+=turn;moved=true;break;
    }

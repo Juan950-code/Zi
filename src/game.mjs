@@ -1,3 +1,5 @@
+import { builds,ranchNames,stock,farmBox,partKey,planLine,price,enclosures,ranchTick } from './ranch.mjs';
+import { ranchArt } from './ranchArt.mjs';
 import { favorites,bond,feed,stage,visits,compatible,breed } from './bonds.mjs';
 import { paintAnimal } from './faunaArt.mjs';
 import { settings,siteSize,species,tackle,foods,cycles } from './config.mjs';
@@ -19,12 +21,12 @@ const sheet=new Image();
 const atlasSrc='assets/atlas.webp';
 function icon(k){return '<i aria-hidden="true" class="px px-'+k+'"></i>'}
 Object.assign(names,{axe:'Hacha de madera',pickaxe:'Pico de madera',saxe:'Hacha de piedra',spick:'Pico de piedra',bench:'Carpintería',fire:'Fogata',chest:'Cofre',stick:'Palo',board:'Tabla',rope:'Cuerda',blade:'Piedra afilada',wax:'Resina',seed:'Semilla',coal:'Carbón',torch:'Antorcha',sickle:'Hoz',hammer:'Martillo',knife:'Cuchillo',shovel:'Pala'});
-Object.assign(names,tackle);
+Object.assign(names,tackle,ranchNames);
 species.forEach(([name],i)=>{names['fish'+i]=name;names['grill'+i]=name+' a la brasa'});
 for(const k in names)defaults[k]??=0;
 bag={...defaults};
 const icons=Object.fromEntries(Object.keys(names).map(k=>[k,icon(k)]));
-sheet.onload=()=>{initArt(sheet,itemArt,names);new Phaser.Game(config)};
+sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);new Phaser.Game(config)};
 const ui=id=>document.getElementById(id);
 let night=0,hp=100,food=100,preferred='berries',equipped='auto',timer=0,hurt=0,starve=0,clock=0,auto=0,restored={},meal=null,ready=false,lastHUD='',faunaState=[];
 
@@ -315,6 +317,7 @@ function seasons(dt){
  if(nearestPack()>=0)txt='Mochila · E para recuperar';
  const animal=wildlife&&nearbyPets()[0];
  if(animal&&!cast&&!placing)txt='V · '+favorites[animal.id][0]+(closest<65?' · E para recolectar':' · Animales');
+ const farmPiece=nearestFarm();if(farmPiece&&!placing)txt='G · '+builds[farmPiece.k][0]+(closest<65?' · E para recolectar':' · Gestionar');
  if(ui('near').textContent!==txt)ui('near').textContent=txt
 }
 function renderBag(){sync();draw3()}
@@ -413,6 +416,14 @@ species.forEach(([name,,,points],i)=>{
  foods[out]=[points,0];product[out]=[1,{[k]:1,wood:1},-1,'fire'];
  descriptions[k]='Cocina en la fogata con una madera.';descriptions[out]='Recupera '+points+' de alimento.'
 });
+Object.assign(limits,{bucket:50,shears:40});
+Object.assign(foods,{milk:[12,2],omelet:[32,5],custard:[45,8]});
+Object.assign(product,{
+ bucket:[1,{wood:3,fiber:2},-1],shears:[1,{blade:2,stick:2},-1],
+ fodder:[4,{fiber:2},-1],omelet:[1,{egg:2,wood:1},-1,'fire'],
+ custard:[1,{milk:1,egg:1,berries:2,wood:1},-1,'fire']
+});
+Object.assign(descriptions,{bucket:'Recoge agua junto al río y leche de vacas adultas con G.',shears:'Recoge lana de ovejas adultas con G.',wool:'Lana de oveja.',milk:'Bebida o ingrediente de flan.',egg:'Ingrediente para cocinar en la fogata.',fodder:'Almacena en un comedero o silo.',water:'Llena el bebedero desde Ganadería.',compost:'Abono producido por animales del corral.',omelet:'Recupera 32 de alimento y 5 de vida.',custard:'Recupera 45 de alimento y 8 de vida.'});
 const research=[['Madera',5],['Fibras',5],['Piedra',10],['Herramientas básicas',15,0,1],['Mesa de trabajo',20,3],['Carpintería',30,4],['Herramientas de piedra',35,4,2],['Técnicas agrícolas',25,6],['Almacenamiento',20,5],['Iluminación',15,4]];
 const goals=[['Recolecta 5 maderas','wood',5],['Recolecta 5 piedras','stone',5],['Fabrica 4 palos','stick',4],['Fabrica una cuerda','rope'],['Fabrica un hacha','axe'],['Fabrica un pico','pickaxe'],['Coloca una mesa','+workbench'],['Fabrica una herramienta de piedra','stoneTool'],['Coloca un banco de carpintería','+bench'],['Coloca un cofre','+chest'],['Sobrevive tres días','days',3]];
 goals.push(['Fabrica una caña','rod'],['Captura cinco peces','fishing',5],['Cocina pescado','fishMeal'],['Descubre tres especies','species',3]);
@@ -453,6 +464,7 @@ function goalsTick(){
 }
 function init3(){bag={...defaults,...bag};
  z=run.v3??={slots:emptySlots(),floor:[],sites:[],tech:[],pc:0,stats:{},seen:{},goal:0,queue:[],hot:['axe','pickaxe','hammer','shovel','knife','sickle','torch','berries'],vol:settings.hearing.volume,days:0};
+ z.farm??=[];
  if(!z.initialized){
   z.initialized=true;
   for(const k of Object.keys(bag))if(bag[k]){track(k,bag[k],product[k]?'make':'find');if(k==='axe'||k==='pickaxe'||k==='workbench')z.tech=[0,1,3,4]}
@@ -541,7 +553,7 @@ function chest(s){
  B('Renombrar',()=>{let n=prompt('Nombre del cofre',s.name);if(n?.trim())s.name=n.replace(/[^\p{L}\d _-]/gu,'').slice(0,20)||'Cofre';view()})+B('Recoger',()=>take(s),'',s.slots.some(Boolean)));
  bindGrid('left',z.slots,i=>{move(z.slots,i,s.slots);view()},view);bindGrid('right',s.slots,i=>{move(s.slots,i,z.slots);view()},view)
 }
-function usage(k){if(descriptions[k]&&(tackle[k]||k.startsWith("grill")||k.startsWith("fish")))return descriptions[k];return ({stick:'Mangos y estructuras',board:'Carpintería y cofres',rope:'Uniones para herramientas',wax:'Resina de árbol para antorchas',seed:'Reserva para agricultura futura',blade:'Componente de piedra tallada',coal:'Combustible para antorchas',shovel:'Excava semillas en suelo libre con E',sickle:'Cuatro fibras y dos bayas por arbusto',knife:'Dos fibras por arbusto',hammer:'Úsalo para reparar desde cualquier lugar',torch:'Ilumina durante diez minutos',bench:'Construye cofres',fire:'Cocina y produce carbón',chest:'Guarda hasta 15 pilas',saxe:'Cinco maderas en dos golpes',spick:'Cinco piedras en dos golpes'})[k]||names[k]}
+function usage(k){if(ranchNames[k])return descriptions[k];if(descriptions[k]&&(tackle[k]||k.startsWith("grill")||k.startsWith("fish")))return descriptions[k];return ({stick:'Mangos y estructuras',board:'Carpintería y cofres',rope:'Uniones para herramientas',wax:'Resina de árbol para antorchas',seed:'Reserva para agricultura futura',blade:'Componente de piedra tallada',coal:'Combustible para antorchas',shovel:'Excava semillas en suelo libre con E',sickle:'Cuatro fibras y dos bayas por arbusto',knife:'Dos fibras por arbusto',hammer:'Úsalo para reparar desde cualquier lugar',torch:'Ilumina durante diez minutos',bench:'Construye cofres',fire:'Cocina y produce carbón',chest:'Guarda hasta 15 pilas',saxe:'Cinco maderas en dos golpes',spick:'Cinco piedras en dos golpes'})[k]||names[k]}
 const near=k=>z.sites.find(s=>s.k===k&&reach(s)<=54);
 const canUse=k=>!k||(k==='fire'?fireDistance()<=70&&!burning():!!near(k));
 const known=n=>n<0||z.tech.includes(n);
@@ -551,7 +563,7 @@ function grant(items){
  for(const [k,n] of Object.entries(items))bag[k]+=n;
  sync();draw3();save(true)
 }
-function category(k){return tackle[k]?'Pesca':k.startsWith('grill')||k==='roast'?'Comida':k==='torch'?'Luz':stations.includes(k)?'Obras':limits[k]?'Útiles':'Piezas'}
+function category(k){if(foods[k])return 'Comida';return tackle[k]?'Pesca':k.startsWith('grill')||k==='roast'?'Comida':k==='torch'?'Luz':stations.includes(k)?'Obras':limits[k]?'Útiles':'Piezas'}
 function openCraft(k='stick',cat='Todo',n=1){if(frontMenu)return;
  if(!hp||run.cook||cast)return;
  if(!product[k])k='stick';
@@ -606,7 +618,7 @@ function guide(k='wood'){
  const details=results.map(id=>B('<span class="sample">'+icon(id)+'</span><span>'+names[id]+'<small>'+product[id][1][k]+' × '+names[k]+'</small></span>',()=>openCraft(id),'useCard')).join('');
  page(icon('board')+' GUÍA DE CAMPO','<div class="folio"><section class="matList">'+tabs+'</section><section><div class="heroArt"><div class="sample">'+icon(k)+'</div><div><h3>'+names[k]+'</h3>'+sources[materials.indexOf(k)]+'</div></div><h4>'+(results.length?'Qué puedes fabricar':'Uso futuro')+'</h4><div class="uses">'+details+'</div>'+(results.length?'<small>Selecciona un objeto para abrir su receta.</small>':'<p>Guarda las semillas para la agricultura. Todavía no hay recetas que las utilicen.</p>')+'</section></div>','book')
 }
-function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??settings.hearing.effects)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??settings.hearing.ambient)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:settings.hearing.volume;tone();save();controls()})+'<p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>V · Animales y vínculos<br>P · Pesca en la orilla / Espacio · Parar el carrete<p>Esc · Cancelar o pausar</p><p>El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
+function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??settings.hearing.effects)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??settings.hearing.ambient)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:settings.hearing.volume;tone();save();controls()})+'<p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>G · Ganadería<br>V · Animales y vínculos<br>P · Pesca en la orilla / Espacio · Parar el carrete<p>Esc · Cancelar o pausar</p><p>El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
 let barriers,preview;
 function footprint(o){
  const d=siteSize[o.k];
@@ -625,7 +637,7 @@ function nearestSite(){
 function worldObjects(){
  if(!scene)return;
  sprites.forEach(s=>s.destroy());sprites=[];
- barriers.clear(true,true);
+ barriers.clear(true,true);drawFarm();
  for(const o of [...z.sites,...z.floor]){
  const k=o.k||o.o.k,d=o.k?siteSize[k]:{width:26,height:26};
  if(o.k&&o.k!=='fire'){
@@ -647,7 +659,7 @@ function locationAt(p){
  else if(intersects(b,{x:519,y:66,w:218,h:26},3)||intersects(b,{x:626,y:115,w:54,h:28},4))reason='Campamento';
  else if(intersects(b,{x:432,y:263,w:36,h:28}))reason='Punto de reaparición';
  else if(intersects(b,{x:player.x-9,y:player.y-10,w:18,h:10},3))reason='Estás en medio';
- else if(z.sites.some(o=>intersects(b,footprint(o),3)))reason='Otra estructura';
+ else if(z.farm.some(q=>intersects(b,farmBox(q),4))||z.sites.some(o=>intersects(b,footprint(o),3)))reason='Otra estructura';
  else if(resources.some(o=>{
   const radius={tree:18,fruit:18,mushroom:8,bush:17,rock:20}[o.type]||12;
   return intersects(b,{x:o.x-radius,y:o.y-radius*1.3,w:2*radius,h:radius*1.3},3)
@@ -666,7 +678,7 @@ function beginPlace(i){
 }
 function cancelPlace(){placing=null;ghost.clear();preview.setVisible(false);ui('buildHint').hidden=true}
 function placeTime(){
- ghost.clear();if(!placing)return;
+ ghost.clear();if(!placing)return;if(placing.farm)return previewFarm();
  const {x,y,b,ok,reason}=locationAt(scene.input.activePointer),color=ok?0x86ff79:0xff5745;
  const {scrollX:X,scrollY:Y}=scene.cameras.main;
  ghost.lineStyle(1,0xf9eecc,.16);
@@ -681,7 +693,7 @@ function placeTime(){
 }
 // Older saves may have the player standing inside the new, wider bench.
 function clearSavedPosition(){
- const solids=z.sites.filter(o=>o.k!=='fire').map(footprint);
+ const solids=z.sites.filter(o=>o.k!=='fire').map(footprint).concat(z.farm.filter(p=>!p.open).map(farmBox));
  const free=(x,y)=>x>=25&&y>=78&&!(x<210&&y>450+x*.51&&y<565)&&!solids.some(b=>intersects({x:x-9,y:y-10,w:18,h:10},b));
  if(free(player.x,player.y))return;
  for(let r=4;r<=160;r+=4)for(let a=0;a<16;a++){
@@ -796,9 +808,126 @@ function petBook(uid,message=''){
  }
  page('ANIMALES · V','<div class="petBook"><section><h3>Cerca y registrados</h3>'+ (rows||'Sin encuentros todavía.')+'</section><section>'+body+'</section></div>');
 }
+let pasture=enclosures([]),farmTimer=0;
+const farmCost=cost=>Object.entries(cost).map(([k,n])=>n+' × '+names[k]).join(' + ');
+const farmPoint=p=>({x:p.x+scene.cameras.main.scrollX,y:p.y+scene.cameras.main.scrollY});
+const nearestFarm=()=>z.farm.filter(p=>distanceTo(p)<54).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
+function drawFarm(){
+ pasture=enclosures(z.farm);
+ for(const p of z.farm){
+  const box=farmBox(p),v=p.axis==='v';
+  if(!p.open)barriers.add(scene.add.zone(p.x,p.y,box.w,box.h));
+  const img=scene.add.image(p.x,p.y+(p.axis?0:9),'v3'+(p.open?'openGate':p.k))
+    .setDepth(depthFor(p.y+box.h/2)).setOrigin(.5,p.axis?.8:1).setDisplaySize(32,p.axis?26:36);
+  if(v)img.setOrigin(.5,.5).setAngle(90).setDisplaySize(32,14);
+  sprites.push(img);
+ }
+}
+function farmCheck(parts){
+ const cam=scene.cameras.main;
+ for(const p of parts){
+  const b=farmBox(p);
+  if(b.x<Math.max(16,cam.scrollX)||b.y<Math.max(68,cam.scrollY)||b.x+b.w>cam.scrollX+900||b.y+b.h>cam.scrollY+560)return 'Fuera del terreno visible';
+  if(b.x<211&&b.y+b.h>449+b.x*.48&&b.y<562)return 'Orilla del río';
+  if([{x:519,y:66,w:218,h:26},{x:626,y:112,w:54,h:32},{x:432,y:263,w:36,h:28}].some(r=>intersects(b,r,3)))return 'Zona reservada';
+  if(intersects(b,{x:player.x-9,y:player.y-10,w:18,h:10},2))return 'Estás en medio';
+  if(z.farm.some(q=>partKey(q)===partKey(p)&&!(p.k==='gate'&&['wall','fence'].includes(q.k))))return 'Casilla ocupada';
+  if(z.sites.some(o=>intersects(b,footprint(o),2))||z.floor.concat(run.lost).some(o=>intersects(b,{x:o.x-10,y:o.y-12,w:20,h:12})))return 'Hay una estructura u objeto';
+  if(resources.some(o=>intersects(b,{x:o.x-13,y:o.y-20,w:26,h:20},1)))return 'Hay recursos en el trazado';
+  if([...wildlife.live.values()].some(a=>intersects(b,{x:a.x-5,y:a.y-5,w:10,h:10})))return 'Animal en el trazado';
+ }
+ return '';
+}
+function beginFarm(k){
+ closeModal();drawer(false);placing={farm:true,k};preview.setVisible(false)
+}
+function planFarm(pointer){
+ const pos=farmPoint(pointer),k=placing.k,parts=planLine(k,placing.start||pos,pos);
+ const cost=price(k,parts.length),problem=farmCheck(parts)|| (Object.keys(cost).some(i=>bag[i]<cost[i])?'Faltan materiales':'');
+ return {parts,cost,problem,k}
+}
+function previewFarm(){
+ const {parts,cost,problem,k}=planFarm(scene.input.activePointer);
+ const {scrollX:X,scrollY:Y}=scene.cameras.main;
+ ghost.lineStyle(1,0xffedc4,.26);
+ for(let x=X-X%32;x<X+900;x+=32)ghost.lineBetween(x,Y,x,Y+560);
+ for(let y=Y-Y%32;y<Y+560;y+=32)ghost.lineBetween(X,y,X+900,y);
+ for(const p of parts){
+  const b=farmBox(p),color=problem?0xff483d:0x9dff70;
+  ghost.fillStyle(color,.64).fillRect(b.x,b.y,b.w,b.h).lineStyle(2,color,1).strokeRect(b.x,b.y,b.w,b.h);
+ }
+ const hint=ui('buildHint');hint.hidden=false;hint.classList.toggle('invalid',!!problem);
+ hint.textContent=builds[k][0]+' × '+parts.length+' · '+farmCost(cost)+' · '+(problem||'Suelta para revisar')+' · Esc';
+}
+function confirmFarm(pointer){
+ if(!placing?.farm||!placing.start||inMenu())return;
+ const {parts,cost,problem,k}=planFarm(pointer);
+ placing.start=null;
+ if(problem){notify(problem);return}
+ const replacement=k==='gate'&&z.farm.some(q=>partKey(q)===partKey(parts[0]));
+ const build=again=>{
+  if(farmCheck(parts)||!pay(cost))return farmMenu('No se pudo construir. Revisa el espacio y los materiales.');
+  if(replacement)z.farm=z.farm.filter(q=>partKey(q)!==partKey(parts[0]));
+  z.farm.push(...parts);worldObjects();renderBag();save(true);tone(280);
+  if(again)beginFarm(k);else closeModal();
+  say('Ganadería · '+pasture.pens.length+' corrales cerrados · G')
+ };
+ page('CONFIRMAR OBRA','<section><h3>'+icon(k)+' '+builds[k][0]+' × '+parts.length+'</h3><p>'+farmCost(cost)+'</p>'+
+ (replacement?'<p>Sustituye un tramo existente sin recuperar su material.</p>':'')+
+ B('Construir',()=>build(false),'green')+B('Construir y seguir',()=>build(true))+B('Redibujar',()=>beginFarm(k))+B('Cancelar',closeModal)+'</section>')
+}
+function farmMenu(msg='',selectedPart){
+ if(!ready||!hp||cast||frontMenu||meal||action)return;
+ const nearby=z.farm.filter(p=>distanceTo(p)<76).sort((a,b)=>distanceTo(a)-distanceTo(b));
+ const p=selectedPart||nearby[0];
+ const reload=(m='')=>{renderBag();save(true);farmMenu(m,p)};
+ let controls=nearby.map(q=>B(icon(q.k)+' '+builds[q.k][0]+' · '+Math.round(distanceTo(q)),()=>farmMenu('',q),q===p?'green':'')).join('');
+ if(p){
+  controls+='<hr><b>'+builds[p.k][0]+' · '+p.x+', '+p.y+'</b><br>';
+  if(p.k==='gate')controls+=B(p.open?'Cerrar puerta':'Abrir puerta',()=>{
+   if(p.open){
+    const b=farmBox(p);
+    if(intersects(b,{x:player.x-9,y:player.y-10,w:18,h:10},2)||[...wildlife.live.values()].some(a=>intersects(b,{x:a.x-6,y:a.y-6,w:12,h:12})))return farmMenu('Paso ocupado',p);
+   }
+   p.open=!p.open;worldObjects();reload()
+  },'green');
+  if(['trough','basin','silo'].includes(p.k)){
+   const key=p.k==='basin'?'water':'fodder',capacity=p.k==='silo'?64:12;
+   const amount=Math.min(bag[key],capacity-p.n);
+   controls+='<p>'+icon(key)+names[key]+' · '+p.n+'/'+capacity+'</p>'+
+    B('Depositar × '+amount,()=>{if(pay({[key]:amount})){p.n+=amount;reload()}},'green',!amount)+
+    B('Retirar',()=>{const n=p.n;p.n=0;grant({[key]:n});reload()},'',!p.n)
+  }
+  controls+=B('Desmontar',()=>{
+   if(!confirm('¿Desmontar esta pieza y recuperar los materiales?'))return;
+   z.farm.splice(z.farm.indexOf(p),1);worldObjects();grant(builds[p.k][1]);farmMenu('Materiales recuperados')
+  },'',!!p.n)
+ }else controls='Acércate a una pieza para abrir la puerta, llenar depósitos o desmontar.';
+ const bucket=z.slots.find(o=>o?.k==='bucket'&&o.life);
+ const supplies=B('Preparar 4 forrajes · 2 fibras',()=>{if(pay({fiber:2})){grant({fodder:4});farmMenu('Forraje preparado')}},'',bag.fiber<2)+
+ B('Recoger 6 aguas en el río',()=>{wear(bucket);grant({water:6});farmMenu('Cubeta llena')},'',!riverNear()||!bucket)+
+ B('Fabricar cubeta',()=>openCraft('bucket'))+B('Fabricar tijeras',()=>openCraft('shears'));
+ const stockRows=Object.values(z.bonds).filter(a=>a.tame&&stock[a.id]).map(a=>{
+  const pen=pasture.at(a),[house,key,toolKey]=stock[a.id],near=distanceTo(a)<=112;
+  const tool=toolKey&&z.slots.find(o=>o?.k===toolKey&&o.life);
+  const status=!pen?'Fuera de corral cerrado':a.order!=='wait'?'Ordena esperar':stage(a,clock)!==2?'En crecimiento':
+   !pen.items.some(i=>i.k===house)?'Falta '+builds[house][0]:!a.ration?'Necesita agua y forraje':a.full<25||a.health<50?'Requiere cuidados':'Produciendo · '+Math.ceil(60-(a.yieldTime||0))+' s';
+  return '<p><b>'+petName(a)+'</b> · '+status+'<br>'+B(icon(key)+' Recoger '+names[key]+' × '+(a.goods||0),()=>{
+   if(tool)wear(tool);const n=a.goods;a.goods=0;grant({[key]:n});reload()
+  },'',!near||!a.goods||!!toolKey&&!tool)+B('Abono × '+(a.manure||0),()=>{const n=a.manure;a.manure=0;grant({compost:n});reload()},'',!near||!a.manure)+'</p>';
+ }).join('');
+ const pens=pasture.pens.map(pen=>'<p>Corral '+pen.number+' · '+pen.cells.size+' casillas · '+pen.items.map(i=>builds[i.k][0]+(['trough','silo','basin'].includes(i.k)?' ('+i.n+')':'')).join(', ')+'</p>').join('');
+ const options=Object.entries(builds).map(([k,[name,cost]])=>B(icon(k)+' '+name+' · '+farmCost(cost),()=>beginFarm(k),'recipeChoice')).join('');
+ page('GANADERÍA · G','<div class="farmPage">'+(msg?'<strong>'+msg+'</strong>':'')+'<div class="split"><section><h3>Construcción</h3>'+options+
+ '<p>Arrastra entre dos cruces de la cuadrícula. La puerta sustituye un tramo. Cierra el perímetro para proteger el ganado. Hasta 1024 casillas por corral.</p><h3>Reservas</h3>'+supplies+
+ '<p>El silo abastece los comederos del mismo recinto.</p></section><section><h3>Gestión cercana</h3>'+controls+
+ '<h3>Corrales cerrados · '+pasture.pens.length+'</h3>'+pens+
+ '<h3>Producción</h3><p>Usa V para que te sigan al interior y ordena Esperar. Cada adulto usa una ración y un agua por minuto. Gallinas en gallinero, vacas y ovejas en establo. Recoge cerca con cubeta o tijeras.</p>'+stockRows+'</section></div></div>')
+}
+
 function start3(s){
  scene=s;
- for(const k of Object.keys(names))if(itemArt[k])s.textures.addCanvas('v3'+k,itemArt[k]);
+ for(const k of [...Object.keys(names),...Object.keys(builds),'openGate'])if(itemArt[k])s.textures.addCanvas('v3'+k,itemArt[k]);
  barriers=s.physics.add.staticGroup();
  s.physics.add.collider(player,barriers);
  preview=s.add.image(0,0,'v3workbench').setOrigin(.5,1).setDepth(799).setAlpha(.83).setVisible(false);
@@ -806,12 +935,14 @@ function start3(s){
  halo=s.add.graphics().setDepth(590).setBlendMode(Phaser.BlendModes.ADD);
  worldObjects();
  s.input.mouse.disableContextMenu();
+ s.input.on('pointerup',confirmFarm);
  s.input.on('pointerdown',p=>{
  if(!placing&&!inMenu()&&hp&&p.leftButtonDown()){
  const x=p.x+s.cameras.main.scrollX,y=p.y+s.cameras.main.scrollY;if(onWater(x,y))beginCast({x,y})
  }
  if(!placing||inMenu()||!hp)return;
  if(p.rightButtonDown())return cancelPlace();if(!p.leftButtonDown())return;
+ if(placing.farm){placing.start=farmPoint(p);return}
  const {i,k}=placing,{x,y,ok}=locationAt(p);
  if(!ok){placeTime();return}if(z.slots[i]?.k!==k)return cancelPlace();
  z.sites.push({k,x,y,...(k==='chest'?{slots:emptySlots(),name:'Cofre '+(z.sites.length+1)}:{})});
@@ -822,6 +953,7 @@ function start3(s){
  window.addEventListener('keydown',e=>{
  if(cast||!hp||inMenu()||e.repeat||placing)return;
  if(/^[1-8]$/.test(e.key))selectHot(+e.key-1);
+ if(e.code==='KeyG')farmMenu();
  if(e.code==='KeyV')petBook();
  if(e.code==='KeyT')techMap();
  if(e.code==='KeyR')repair(z.slots.indexOf(hotItem()));
@@ -1008,6 +1140,7 @@ function draw(){
 
 function setupInterface(){
  ui('fishBook').onclick=fishingPage;
+ ui('ranchBtn').onclick=()=>farmMenu();
  ui('petBook').onclick=()=>petBook();
  window.addEventListener('keydown',e=>{
  if(frontMenu)return;
@@ -1433,7 +1566,9 @@ function create(){
  player=s.add.container(settings.spawn.x,settings.spawn.y).setDepth(281);
  player.add(s.add.image(0,0,'motion',0).setOrigin(.5,40/48).setScale(2));
  s.physics.add.existing(player);player.body.setSize(18,10,false).setOffset(-9,-10);player.body.setCollideWorldBounds(true);
+ pasture=enclosures(z.farm);
  wildlife=createFauna(s,entities,faunaState,depthFor,(x,y)=>{
+  if(z.farm.some(q=>!q.open&&intersects({x:x-4,y:y-4,w:8,h:8},farmBox(q))))return true;
   if(x<210&&y>450+x*.51&&y<565)return true;
   if(resources.some(r=>r.active&&Math.abs(r.x-x)<(r.type==="tree"?31:18)&&y>r.y-(r.type==="tree"?64:12)&&y<r.y+12))return true;
   return z.sites.some(site=>{
@@ -1562,8 +1697,11 @@ function update(time,delta){
   if(dying>1200){dying=0;dropMarkers();deathMenu()}
   return
  }
+ if(placing?.farm&&!inMenu()&&hp){player.body.setVelocity(0,0);placeTime();return}
  if(!ui('side').hidden||inMenu()||document.hidden||!hp){player.body.setVelocity(0,0);if(windMix&&!windMix.paused){windMix(null);windMix.paused=true}return}
- wildlife.environment({resources,player,time:clock,hour:(clock+settings.startMinute)%1440/60,
+ farmTimer+=Math.min(delta,80)/1000;
+ if(farmTimer>=1){ranchTick(pasture,Object.values(z.bonds).filter(a=>stage(a,clock)===2),1);farmTimer-=1}
+ wildlife.environment({resources,player,time:clock,penAt:pasture.at,hour:(clock+settings.startMinute)%1440/60,
   storm:weatherAt(clock)===3,running:mode===2,noise:impactNoise?.until>clock?impactNoise:null},Math.min(delta,80)/1000);
  entities.tick(delta,player.scene.cameras.main,player);skyTick();delta=Math.min(delta,100);tick3(delta/1000);
  natureTick(delta);animateHarvest(delta);seasons(delta/1000);surroundings(delta/1000);if(!hp)return;
