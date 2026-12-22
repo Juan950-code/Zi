@@ -18,8 +18,8 @@ export function createEntities(){
   function tick(delta,camera,player){
     const pad=settings.activeMargin;
     for(const {members,update} of systems.values())for(const e of members.values()){
-      if(e.x<camera.scrollX-pad||e.y<camera.scrollY-pad||
-         e.x>camera.scrollX+camera.width+pad||e.y>camera.scrollY+camera.height+pad)continue;
+      if(!e.traveling&&(e.x<camera.scrollX-pad||e.y<camera.scrollY-pad||
+         e.x>camera.scrollX+camera.width+pad||e.y>camera.scrollY+camera.height+pad))continue;
       update(e,Math.min(delta,80)/1000,player);
     }
   }

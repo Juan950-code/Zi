@@ -1,3 +1,5 @@
+import { favorites,bond,feed,stage,visits,compatible,breed } from './bonds.mjs';
+import { paintAnimal } from './faunaArt.mjs';
 import { settings,siteSize,species,tackle,foods,cycles } from './config.mjs';
 import { initArt } from './art.mjs';
 import { counts,duration,bakeHero } from './animations.mjs';
@@ -311,6 +313,8 @@ function seasons(dt){
  if(station)txt='E · '+names[station.k];
  if(pickup)txt='E · Recoger '+names[pickup.o.k];
  if(nearestPack()>=0)txt='Mochila · E para recuperar';
+ const animal=wildlife&&nearbyPets()[0];
+ if(animal&&!cast&&!placing)txt='V · '+favorites[animal.id][0]+(closest<65?' · E para recolectar':' · Animales');
  if(ui('near').textContent!==txt)ui('near').textContent=txt
 }
 function renderBag(){sync();draw3()}
@@ -602,7 +606,7 @@ function guide(k='wood'){
  const details=results.map(id=>B('<span class="sample">'+icon(id)+'</span><span>'+names[id]+'<small>'+product[id][1][k]+' × '+names[k]+'</small></span>',()=>openCraft(id),'useCard')).join('');
  page(icon('board')+' GUÍA DE CAMPO','<div class="folio"><section class="matList">'+tabs+'</section><section><div class="heroArt"><div class="sample">'+icon(k)+'</div><div><h3>'+names[k]+'</h3>'+sources[materials.indexOf(k)]+'</div></div><h4>'+(results.length?'Qué puedes fabricar':'Uso futuro')+'</h4><div class="uses">'+details+'</div>'+(results.length?'<small>Selecciona un objeto para abrir su receta.</small>':'<p>Guarda las semillas para la agricultura. Todavía no hay recetas que las utilicen.</p>')+'</section></div>','book')
 }
-function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??settings.hearing.effects)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??settings.hearing.ambient)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:settings.hearing.volume;tone();save();controls()})+'<p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>P · Pesca en la orilla / Espacio · Parar el carrete<p>Esc · Cancelar o pausar</p><p>El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
+function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??settings.hearing.effects)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??settings.hearing.ambient)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:settings.hearing.volume;tone();save();controls()})+'<p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>V · Animales y vínculos<br>P · Pesca en la orilla / Espacio · Parar el carrete<p>Esc · Cancelar o pausar</p><p>El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
 let barriers,preview;
 function footprint(o){
  const d=siteSize[o.k];
@@ -722,6 +726,76 @@ function strike(r){
  }
  r.progress=0;hitBar.clear();hold=null;collect(r,k);draw3()
 }
+function nearbyPets(){
+ return [...wildlife.live.values()].filter(a=>distanceTo(a)<=112).sort((a,b)=>distanceTo(a)-distanceTo(b));
+}
+function petName(p){
+ return (p.name||favorites[p.id][0]).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+function portrait(p){
+ const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
+ canvas.width=40;canvas.height=36;c.translate(20,32);
+ const g={clear(){},fillStyle(color){c.fillStyle='#'+color.toString(16).padStart(6,'0');return g},
+ fillRect(...args){c.fillRect(...args)},fillEllipse(x,y,w,h){c.beginPath();c.ellipse(x,y,w/2,h/2,0,0,Math.PI*2);c.fill()}};
+ paintAnimal(g,p.id,0,0,'idle',stage(p,clock),p.tame);
+ return '<img class="animalArt" alt="" src="'+canvas.toDataURL()+'">';
+}
+function petBook(uid,message=''){
+ if(!ready||!hp||cast||frontMenu||placing)return;
+ const near=nearbyPets(),list=new Map(near.map(a=>[a.uid,bond(a,clock)]));
+ for(const p of Object.values(z.bonds))list.set(p.uid,p);
+ const p=list.get(uid)??list.values().next().value;
+ const commands={follow:'Seguir',wait:'Esperar',home:'Volver'};
+ const rows=[...list.values()].map(q=>B(portrait(q)+'<span>'+petName(q)+'<br><small>'+
+  (q.tame?commands[q.order]:'Confianza '+q.trust+'/'+visits(q.id))+' · '+Math.round(distanceTo(q))+' px</small></span>',
+  ()=>petBook(q.uid),'petRow'+(p===q?' chosen':''))).join('');
+ let body='<p>Acércate a menos de 112 px de un animal y pulsa V. Cada especie tiene un alimento favorito.</p>';
+ if(p){
+  const close=near.some(a=>a.uid===p.uid),[kind,key]=favorites[p.id],need=visits(p.id);
+  const wait=Math.ceil(p.next-clock),age=stage(p,clock);
+  const refresh=msg=>{renderBag();save(true);petBook(p.uid,msg)};
+  const meter=(label,value)=>'<div class="petMeter">'+label+'<progress max="100" value="'+value+'"></progress>'+Math.round(value)+'</div>';
+  body='<div class="petHead">'+portrait(p)+'<div><strong>'+petName(p)+'</strong><br>'+kind+' · '+['Cría','Joven','Adulto'][age]+'</div></div>'+
+   (message?'<p class="petMessage">'+message+'</p>':'')+
+   meter('Confianza',100*p.trust/need)+meter('Saciedad',p.full)+meter('Salud',p.health)+meter('Felicidad',p.joy)+
+   '<p>'+icon(key)+' '+names[key]+' · Disponibles '+bag[key]+'</p>';
+  const reason=!close?'Acércate para alimentar.':!p.tame&&!p.away?'Aléjate más de 165 px y vuelve.':wait>0?'Espera '+wait+' s de juego.':!bag[key]?'Falta su alimento favorito.':'';
+  body+=B('Alimentar',()=>{
+   const current=wildlife.live.get(p.uid);p.x=current.x;p.y=current.y;
+   if(!feed(p,clock,pay))return;
+   z.bonds[p.uid]=p;
+   if(p.tame)wildlife.adopt(p);
+   tone(650);refresh(p.tame?'Vínculo completo · '+commands[p.order]:'Encuentro '+p.trust+' de '+need);
+  },'green',!!reason)+' '+reason;
+  if(!p.tame)body+='<p>Una ración por encuentro. Vuelve después de 15 s de juego. El tiempo se detiene en este menú.</p>';
+  if(p.id==='ember')body+='<p>Vínculo de Ascua · Al acompañarte de noche, ilumina el camino. No se reproduce.</p>';
+  if(p.tame){
+   body+='<hr>'+B('Cambiar nombre',()=>{
+    const name=prompt('Nombre del animal (hasta 18 caracteres)',p.name);
+    if(name===null)return;
+    p.name=Array.from(name.trim()).slice(0,18).join('');refresh('Nombre guardado');
+   });
+   for(const [key,label] of Object.entries(commands))body+=B(label,()=>{
+    p.order=key;wildlife.live.get(p.uid).think=0;refresh('Orden · '+label)
+   },p.order===key?'green':'');
+   body+='<p>Volver lleva al animal al lugar del vínculo. Posición actual · '+Math.round(p.x)+', '+Math.round(p.y)+'</p>';
+   if(age<2)body+='<p>Próxima etapa en '+Math.ceil(p.born+(age?300:120)-clock)+' s de juego.</p>';
+   else if(p.id!=='ember'){
+    const partners=Object.values(z.bonds).filter(q=>compatible(p,q,clock));
+    body+='<hr><b>Crianza</b><p>Dos adultos de la misma especie a 135 px o menos entre sí. Salud ≥ 70, felicidad y saciedad ≥ 60. Cuesta dos raciones.</p>';
+    if(p.breedAt>clock)body+='Descanso · '+Math.ceil(p.breedAt-clock)+' s';
+    else if(!partners.length)body+='Sin pareja compatible cerca.';
+    for(const q of partners)body+=B('Criar con '+petName(q),()=>{
+     const child=breed(p,q,clock,'young-'+((z.births||0)+1),pay);
+     if(!child)return;
+     z.births=(z.births||0)+1;z.bonds[child.uid]=child;wildlife.adopt(child);
+     renderBag();save(true);petBook(child.uid,'Ha nacido una cría');
+    },'green',!close||bag[key]<2);
+   }
+  }
+ }
+ page('ANIMALES · V','<div class="petBook"><section><h3>Cerca y registrados</h3>'+ (rows||'Sin encuentros todavía.')+'</section><section>'+body+'</section></div>');
+}
 function start3(s){
  scene=s;
  for(const k of Object.keys(names))if(itemArt[k])s.textures.addCanvas('v3'+k,itemArt[k]);
@@ -748,6 +822,7 @@ function start3(s){
  window.addEventListener('keydown',e=>{
  if(cast||!hp||inMenu()||e.repeat||placing)return;
  if(/^[1-8]$/.test(e.key))selectHot(+e.key-1);
+ if(e.code==='KeyV')petBook();
  if(e.code==='KeyT')techMap();
  if(e.code==='KeyR')repair(z.slots.indexOf(hotItem()));
  if(e.code==='KeyQ'){const i=z.slots.indexOf(hotItem());if(i>=0)discard(i)}
@@ -933,6 +1008,7 @@ function draw(){
 
 function setupInterface(){
  ui('fishBook').onclick=fishingPage;
+ ui('petBook').onclick=()=>petBook();
  window.addEventListener('keydown',e=>{
  if(frontMenu)return;
  if(reelStop&&e.code==='Space'){e.preventDefault();if(!e.repeat)reelStop()}
@@ -1170,6 +1246,8 @@ function climate(s){
  veil('#ff9736',.39*dusk);veil('#192438',wet*.37);veil('#0b123c',night*.73);
  const fires=[{x:653,y:141},...z.sites.filter(o=>o.k==='fire')];
  c.globalCompositeOperation='destination-out';
+ for(const p of Object.values(z.bonds))if(p.tame&&p.id==='ember'&&p.order==='follow'&&distanceTo(p)<200)
+  light((p.x-dx)/2,(p.y-dy)/2-10,80,'#ffffffdf');
  light((player.x-dx)/2,(player.y-dy)/2-12,z.lit?98:47,'#ffffffdc');
  for(const f of fires)light((f.x-dx)/2,(f.y-dy)/2-10,61,'white');
  c.globalCompositeOperation='lighter';
@@ -1362,7 +1440,7 @@ function create(){
    const b=footprint(site);
    return x>b.x-10&&x<b.x+b.w+10&&y>b.y-6&&y<b.y+b.h+6;
   });
- });
+ },z.bonds??={},clock);
  s.physics.world.setBounds(16,68,9000000,5600000);
  followWorld=streamWorld(s,plants,place,wildlife);skyTick=climate(s);
  keys=s.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,C,ESC,SHIFT');
@@ -1485,7 +1563,7 @@ function update(time,delta){
   return
  }
  if(!ui('side').hidden||inMenu()||document.hidden||!hp){player.body.setVelocity(0,0);if(windMix&&!windMix.paused){windMix(null);windMix.paused=true}return}
- wildlife.environment({resources,hour:(clock+settings.startMinute)%1440/60,
+ wildlife.environment({resources,player,time:clock,hour:(clock+settings.startMinute)%1440/60,
   storm:weatherAt(clock)===3,running:mode===2,noise:impactNoise?.until>clock?impactNoise:null},Math.min(delta,80)/1000);
  entities.tick(delta,player.scene.cameras.main,player);skyTick();delta=Math.min(delta,100);tick3(delta/1000);
  natureTick(delta);animateHarvest(delta);seasons(delta/1000);surroundings(delta/1000);if(!hp)return;

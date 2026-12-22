@@ -7,7 +7,7 @@ const coats={
  chicken:[0xad202c,0xdfb181,0xfff3dd],boar:[0x422032,0x784336,0xaf7042],
  wolf:[0x342b45,0x656183,0xa6adca]
 };
-export function paintAnimal(g,id,mode,frame,state){
+export function paintAnimal(g,id,mode,frame,state,age=2,owned=false){
  const t=frame*Math.PI/4,step=Math.sin(t),move=mode===1||mode===3,alert=mode===2,magic=id==='ember';
  const pal=[0x21152a,...coats[id],0xfff1c7,0xffab25,0xfff686,0xf39389];
  let dy=0;
@@ -32,6 +32,10 @@ export function paintAnimal(g,id,mode,frame,state){
   g.fillStyle(0x234224,1).fillRect(7,-3,5,3);
   g.fillStyle(0xc0eb50,1).fillRect(8,-4,2,3).fillRect(11,-4-Math.round(step),2,2);
  }
+ if(owned){
+  stamp(-3,top-4,'.00.00.','0660660','0555550','.05550.','..050..','...0...');
+ }
+ if(age===0){pal[2]=pal[3];pal[3]=0xffe8aa}
  const hop=move?Math.max(0,step):0;
  dy=-Math.round(hop*(id==='rabbit'||id==='frog'?5:mode===3?2:1));
  if(magic)for(let n=0;n<6;n++){
@@ -76,7 +80,8 @@ export function paintAnimal(g,id,mode,frame,state){
   if(id==='deer'||magic){
  stamp(-11,-15,'00.............0000','0440..........02330','0444000000000023330','.013333333333233320','..02322222222233220','..03242242242232210','..0222242222222210','..012222222222110','...0111444411110','....00000000000')
  dy+=(state==='eat'?4:alert?-2:mode===0&&step<-.6?1:0)
- stamp(3,-23,'0..0....0','02.0..0.0','.000..000','...0..0..','00.0..0.00','0300000030','.02333320','..0322220','..0224020','..012002000','...01444400','...0244440','...020000')
+ if(age===0)stamp(3,-19,'00......00','0300000030','.02333320','..0322220','..0224020','..012002000','...01444400','...0244440','...020000');
+ else stamp(3,-23,'0..0....0','02.0..0.0','.000..000','...0..0..','00.0..0.00','0300000030','.02333320','..0322220','..0224020','..012002000','...01444400','...0244440','...020000')
  r(4,9,-15);if(magic){stamp(3,-23,'5..6....6','65.5..5.5','.555..555','...5..5');r(6,9,-14)}
   }else{
    const sheep=id==='sheep',cow=id==='cow',wolf=id==='wolf';
@@ -94,5 +99,9 @@ export function paintAnimal(g,id,mode,frame,state){
    else if(wolf)stamp(3,-17,'0...0','030.030','0320320','0322220','.02205000','.01244440','..014440','...0000');
    else stamp(3,-14,'00..00','020020','0122220','0222022000','0122240770','.01144000','..00000');
   }
+ }
+ if(age===0){
+  stamp(-4,-7,'44..4','...44');
+  if(!small)r(4,-2,-10,2,2);
  }
 }
