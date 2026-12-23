@@ -26,6 +26,7 @@ export function syncBonds(book,bonds){
 export function observe(book,animals,player,cam,dt){
  const nearby=new Map(),sounds=[],newIds=[];
  for(const a of animals){
+  if(a.down)continue;
   if(a.x<cam.scrollX||a.y<cam.scrollY||a.x>=cam.scrollX+cam.width||a.y>=cam.scrollY+cam.height)continue;
   const d=Math.hypot(a.x-player.x,a.y-player.y);
   if(d>310)continue;

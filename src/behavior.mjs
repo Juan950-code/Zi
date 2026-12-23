@@ -27,7 +27,7 @@ export function decide(a,player,world,animals){
  const face=(p,away=false)=>Math.atan2(p.y-a.y,p.x-a.x)+(away?Math.PI:0);
  const go=(state,mode,target,away=false)=>({state,mode,dir:target?face(target,away):a.dir});
  const startled=noise&&distance(a,noise)<215;
- const predator=!world.penAt?.(a)&&nearest(a,animals,145,o=>o.id==='wolf'&&['deer','rabbit','sheep','chicken','squirrel'].includes(id));
+ const predator=!world.penAt?.(a)&&nearest(a,animals,145,o=>!o.down&&o.id==='wolf'&&['deer','rabbit','sheep','chicken','squirrel'].includes(id));
  if(predator)return go('escape',3,predator,true);
  if(guard&&range<118&&distance(a,a.origin)<125)return go('guard',2,player);
  if(!guard&&(startled||range<(running?136:60)))return go('escape',3,startled?noise:player,true);

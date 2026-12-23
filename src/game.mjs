@@ -1,3 +1,5 @@
+import { arsenal,foes,lairs,lore,encounter,hostile,defend,advanceCombat } from './combat.mjs';
+import { battleArt,impactPlayer } from './battleArt.mjs';
 import { faunaNotes,faunaIds,observe,completeEntry,fieldPrize,syncBonds } from './fieldGuide.mjs';
 import { createCalls } from './calls.mjs';
 import { builds,ranchNames,stock,farmBox,partKey,planLine,price,enclosures,ranchTick } from './ranch.mjs';
@@ -23,12 +25,12 @@ const sheet=new Image();
 const atlasSrc='assets/atlas.webp';
 function icon(k){return '<i aria-hidden="true" class="px px-'+k+'"></i>'}
 Object.assign(names,{axe:'Hacha de madera',pickaxe:'Pico de madera',saxe:'Hacha de piedra',spick:'Pico de piedra',bench:'Carpintería',fire:'Fogata',chest:'Cofre',stick:'Palo',board:'Tabla',rope:'Cuerda',blade:'Piedra afilada',wax:'Resina',seed:'Semilla',coal:'Carbón',torch:'Antorcha',sickle:'Hoz',hammer:'Martillo',knife:'Cuchillo',shovel:'Pala'});
-Object.assign(names,tackle,ranchNames);
+Object.assign(names,tackle,ranchNames,{sword:'Espada',spear:'Lanza',bow:'Arco',arrow:'Flecha',shield:'Escudo',armor:'Armadura',hide:'Piel',cinderShard:'Fragmento de Ascua',flameHeart:'Corazón de la Llama'});
 species.forEach(([name],i)=>{names['fish'+i]=name;names['grill'+i]=name+' a la brasa'});
 for(const k in names)defaults[k]??=0;
 bag={...defaults};
 const icons=Object.fromEntries(Object.keys(names).map(k=>[k,icon(k)]));
-sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);new Phaser.Game(config)};
+sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);battleArt(itemArt);new Phaser.Game(config)};
 const ui=id=>document.getElementById(id);
 let night=0,hp=100,food=100,preferred='berries',equipped='auto',timer=0,hurt=0,starve=0,clock=0,auto=0,restored={},meal=null,ready=false,lastHUD='',faunaState=[];
 
@@ -205,6 +207,7 @@ function surroundings(dt){
  player.getAt(0).setAlpha(run.shield>0?.65+.35*Math.cos(16*run.shield):1);
 }
 function outOfHealth(cause='Inanición'){
+ resetBattle();
  player.body.setVelocity(0,0);
  cast=null;run.cause=cause;run.deaths++;run.cook=0;
  if(meal){meal.obj.destroy();meal=null}
@@ -330,7 +333,7 @@ let closing,job;
 function stopJob(){
  clearTimeout(job);job=null
 }
-function modal(title,html){calls.stop();overlay.classList.remove("fieldOpen");if(placing)cancelPlace();reelStop=null;overlay.classList.remove("angling");drawer(false);ui('radar').classList.remove('large');overlay.classList.remove('welcome','brandDialog');
+function modal(title,html){guarding=false;calls.stop();overlay.classList.remove("fieldOpen");if(placing)cancelPlace();reelStop=null;overlay.classList.remove("angling");drawer(false);ui('radar').classList.remove('large');overlay.classList.remove('welcome','brandDialog');
  ui('close').hidden=!hp;
  stopJob();clearTimeout(closing);overlay.classList.remove('pack','newpage','book','tech','leather');
  overlay.classList.remove('leaving');
@@ -426,6 +429,13 @@ Object.assign(product,{
  custard:[1,{milk:1,egg:1,berries:2,wood:1},-1,'fire']
 });
 Object.assign(descriptions,{bucket:'Recoge agua junto al río y leche de vacas adultas con G.',shears:'Recoge lana de ovejas adultas con G.',wool:'Lana de oveja.',milk:'Bebida o ingrediente de flan.',egg:'Ingrediente para cocinar en la fogata.',fodder:'Almacena en un comedero o silo.',water:'Llena el bebedero desde Ganadería.',compost:'Abono producido por animales del corral.',omelet:'Recupera 32 de alimento y 5 de vida.',custard:'Recupera 45 de alimento y 8 de vida.'});
+Object.assign(limits,{sword:90,spear:65,bow:80,shield:60,armor:95});
+Object.assign(product,{
+ sword:[1,{wood:2,stone:4,fiber:1},-1],spear:[1,{wood:3,stone:2},-1],
+ bow:[1,{wood:4,fiber:4},-1],arrow:[6,{wood:1,stone:1},-1],
+ shield:[1,{wood:5,fiber:2},-1],armor:[1,{hide:2,fiber:4},-1]
+});
+Object.assign(descriptions,{sword:'Espada rápida · H para equipar.',spear:'Mayor alcance y daño · H para equipar.',bow:'Dispara con J. Requiere flechas.',arrow:'Munición del arco.',shield:'Mantén K para bloquear.',armor:'Reduce el daño un 35 %.',hide:'Se usa para confeccionar armaduras.',cinderShard:'Brasa recuperada de la sierra.',flameHeart:'Trofeo del Guardián de la Brasa.'});
 const research=[['Madera',5],['Fibras',5],['Piedra',10],['Herramientas básicas',15,0,1],['Mesa de trabajo',20,3],['Carpintería',30,4],['Herramientas de piedra',35,4,2],['Técnicas agrícolas',25,6],['Almacenamiento',20,5],['Iluminación',15,4]];
 const goals=[['Recolecta 5 maderas','wood',5],['Recolecta 5 piedras','stone',5],['Fabrica 4 palos','stick',4],['Fabrica una cuerda','rope'],['Fabrica un hacha','axe'],['Fabrica un pico','pickaxe'],['Coloca una mesa','+workbench'],['Fabrica una herramienta de piedra','stoneTool'],['Coloca un banco de carpintería','+bench'],['Coloca un cofre','+chest'],['Sobrevive tres días','days',3]];
 goals.push(['Fabrica una caña','rod'],['Captura cinco peces','fishing',5],['Cocina pescado','fishMeal'],['Descubre tres especies','species',3]);
@@ -467,6 +477,7 @@ function goalsTick(){
 function init3(){bag={...defaults,...bag};
  z=run.v3??={slots:emptySlots(),floor:[],sites:[],tech:[],pc:0,stats:{},seen:{},goal:0,queue:[],hot:['axe','pickaxe','hammer','shovel','knife','sickle','torch','berries'],vol:settings.hearing.volume,days:0};
  z.farm??=[];
+ z.combat??={weapon:'fists',life:{},fallen:{},kills:{},seen:{}};
  z.field??={entries:{}};
  syncBonds(z.field,z.bonds);
  if(!z.initialized){
@@ -567,14 +578,14 @@ function grant(items){
  for(const [k,n] of Object.entries(items))bag[k]+=n;
  sync();draw3();save(true)
 }
-function category(k){if(foods[k])return 'Comida';return tackle[k]?'Pesca':k.startsWith('grill')||k==='roast'?'Comida':k==='torch'?'Luz':stations.includes(k)?'Obras':limits[k]?'Útiles':'Piezas'}
+function category(k){if(['bow','spear','sword','shield','armor','arrow'].includes(k))return 'Combate';if(foods[k])return 'Comida';return tackle[k]?'Pesca':k.startsWith('grill')||k==='roast'?'Comida':k==='torch'?'Luz':stations.includes(k)?'Obras':limits[k]?'Útiles':'Piezas'}
 function openCraft(k='stick',cat='Todo',n=1){if(frontMenu)return;
  if(!hp||run.cook||cast)return;
  if(!product[k])k='stick';
  const list=Object.keys(product).filter(a=>cat==='Todo'||category(a)===cat);
  const [amount,cost,tech,station]=product[k];
  let reason=!known(tech)?'Investiga '+research[tech][0]:!canUse(station)?'Acércate a '+names[station]:!Object.entries(cost).every(([a,b])=>bag[a]>=b*n)?'Faltan materiales':z.queue.length>=5?'Bandeja llena':'';
- const tabs=['Todo','Piezas','Útiles','Obras','Comida','Pesca','Luz'].map(a=>B(a,()=>openCraft(Object.keys(product).find(b=>category(b)===a)||'stick',a),a===cat?'green':'')).join('');
+ const tabs=['Todo','Combate','Piezas','Útiles','Obras','Comida','Pesca','Luz'].map(a=>B(a,()=>openCraft(Object.keys(product).find(b=>category(b)===a)||'stick',a),a===cat?'green':'')).join('');
  const items=list.map(a=>B(icon(a)+' '+names[a]+(known(product[a][2])?'':icon('lock')),()=>openCraft(a,cat),a===k?'recipeChoice current':'recipeChoice')).join('');
  const side='<div class="heroArt"><span class="sample">'+icon(k)+'</span><div><h3>'+names[k]+' × '+n*amount+'</h3><small>'+usage(k)+'</small></div></div><b class="stationTitle">'+icon(station||'craft')+(names[station]||'Fabricación manual')+'</b>'+needs(cost,n)+
  '<p>'+B('−',()=>openCraft(k,cat,n-1),'',n===1)+' '+n+' '+B('+',()=>openCraft(k,cat,n+1),'',n>=32)+' '+B('Fabricar',()=>{
@@ -622,7 +633,7 @@ function guide(k='wood'){
  const details=results.map(id=>B('<span class="sample">'+icon(id)+'</span><span>'+names[id]+'<small>'+product[id][1][k]+' × '+names[k]+'</small></span>',()=>openCraft(id),'useCard')).join('');
  page(icon('board')+' GUÍA DE CAMPO','<div class="folio"><section class="matList">'+tabs+'</section><section><div class="heroArt"><div class="sample">'+icon(k)+'</div><div><h3>'+names[k]+'</h3>'+sources[materials.indexOf(k)]+'</div></div><h4>'+(results.length?'Qué puedes fabricar':'Uso futuro')+'</h4><div class="uses">'+details+'</div>'+(results.length?'<small>Selecciona un objeto para abrir su receta.</small>':'<p>Guarda las semillas para la agricultura. Todavía no hay recetas que las utilicen.</p>')+'</section></div>','book')
 }
-function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??settings.hearing.effects)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??settings.hearing.ambient)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:settings.hearing.volume;tone();save();controls()})+'<p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>B · Bestiario<br>G · Ganadería<br>V · Animales y vínculos<br>P · Pesca en la orilla / Espacio · Parar el carrete<p>Esc · Cancelar o pausar</p><p>El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
+function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??settings.hearing.effects)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??settings.hearing.ambient)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:settings.hearing.volume;tone();save();controls()})+'<p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>H · Equipo / J · Atacar / K · Bloquear / L · Esquivar<br>B · Bestiario<br>G · Ganadería<br>V · Animales y vínculos<br>P · Pesca en la orilla / Espacio · Parar el carrete<p>Esc · Cancelar o pausar</p><p>El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
 let barriers,preview;
 function footprint(o){
  const d=siteSize[o.k];
@@ -743,7 +754,7 @@ function strike(r){
  r.progress=0;hitBar.clear();hold=null;collect(r,k);draw3()
 }
 function nearbyPets(){
- return [...wildlife.live.values()].filter(a=>distanceTo(a)<=112).sort((a,b)=>distanceTo(a)-distanceTo(b));
+ return [...wildlife.live.values()].filter(a=>!a.down&&distanceTo(a)<=112).sort((a,b)=>distanceTo(a)-distanceTo(b));
 }
 function petName(p){
  return (p.name||favorites[p.id][0]).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -782,6 +793,15 @@ function fieldTick(dt){
   calls.play(a.id,.52*(1-distanceTo(a)/320),(a.x-player.x)/300);
  }
 }
+function threatBook(){
+ const cards=Object.entries(foes).map(([id,[name,health,damage,,,wind,,loot]])=>{
+  const seen=z.combat.seen[id]||z.field.entries[id];
+  return '<section><h3>'+(seen?name:'???')+'</h3>'+(seen?
+   (lore[id]?'<img class="animalArt" src="'+itemArt[id].toDataURL()+'">':portrait({id}))+
+   '<p>Vida '+health+' · Daño '+damage+' · Aviso '+wind+' s</p><p>'+(lore[id]||faunaNotes[id][2])+'</p><p>Botín · '+farmCost(loot)+'<br>Victorias · '+(z.combat.kills[id]||0)+'</p>':'Explora para identificar esta amenaza.')+'</section>';
+ }).join('');
+ page('BESTIARIO · AMENAZAS',B('Fauna',()=>bestiary())+'<div class="split">'+cards+'</div>','book');
+}
 function bestiary(id=selectedBeast){
  if(!ready||!hp||cast||frontMenu||placing||meal||action)return;
  const book=z.field,entries=book.entries;
@@ -802,7 +822,7 @@ function bestiary(id=selectedBeast){
  '<p><b>Alimentación</b> · '+(e.fed?icon(key)+names[key]:'Ofrécele su alimento favorito con V.')+'</p>'+
  '<p><b>Vínculo</b> · '+(e.tamed?bonds.filter(v=>v.id===id).length+' en tu registro. '+(id==='ember'?'Al seguirte, ilumina el camino.': 'Puedes darle órdenes con V.'):'Gana su confianza en '+visits(id)+' encuentros.')+'</p>'+
  B('Escuchar',()=>calls.play(id,1,0,true),'green')+B('Animales · V',()=>petBook(bonds.find(v=>v.id===id)?.uid)):'<p>Explora el mundo y acércate a esta criatura para identificarla.</p>');
- page('BESTIARIO · B','<div class="atlasStats">'+found.length+'/11 descubiertas · '+studied.length+' estudiadas · '+done.length+' completas · '+count+' encuentros · '+bonds.length+' animales vinculados</div><div class="fieldSpread"><article>'+left+'</article><article>'+right+'</article></div>','book');
+ page('BESTIARIO · B','<div class="atlasStats">'+found.length+'/11 descubiertas · '+studied.length+' estudiadas · '+done.length+' completas · '+count+' encuentros · '+bonds.length+' animales vinculados '+B('Amenazas',threatBook)+'</div><div class="fieldSpread"><article>'+left+'</article><article>'+right+'</article></div>','book');
  overlay.classList.add('fieldOpen');
 }
 
@@ -979,9 +999,180 @@ function farmMenu(msg='',selectedPart){
  '<h3>Producción</h3><p>Usa V para que te sigan al interior y ordena Esperar. Cada adulto usa una ración y un agua por minuto. Gallinas en gallinero, vacas y ovejas en establo. Recoge cerca con cubeta o tijeras.</p>'+stockRows+'</section></div></div>')
 }
 
+let battleFX,bladeSprite,guardSprite,energy=100,guardTime=0,guarding=false,roll=0,rollLock=0,attackLock=0,swing=0,grace=0;
+let rollDir=[0,1],aim=0,shot=null;
+const special=new Map(),strikeSound=impactPlayer(()=>audioCtx,()=>z);
+const itemReady=k=>z.slots.find(o=>o?.k===k&&o.life>0);
+const currentWeapon=()=>itemReady(z.combat.weapon)?z.combat.weapon:'fists';
+const fighters=()=>[...wildlife.live.values(),...special.values()].filter(a=>hostile(a,z.bonds)&&!a.down);
+const visibleFoes=()=>fighters().filter(a=>distanceTo(a)<365);
+function pathClear(a,b){
+ const n=Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/6);
+ for(let i=1;i<=n;i++){
+  const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;
+  if((x<210&&y>450+x*.51&&y<565)||pasture.at({x,y}))return false;
+  const point={x:x-3,y:y-3,w:6,h:6};
+  if(z.farm.some(p=>!p.open&&intersects(point,farmBox(p)))||z.sites.some(p=>intersects(point,footprint(p))))return false;
+ }
+ return true;
+}
+function combatMenu(){
+ if(!ready||!hp||frontMenu||action||meal||cast||placing)return;
+ const choose=k=>{z.combat.weapon=k;save(true);combatMenu()};
+ const list=['sword','spear','bow','arrow','shield','armor'].map(k=>{
+  const o=itemReady(k),a=arsenal[k];
+  return '<div class="kit">'+icon(k)+'<div><b>'+names[k]+'</b><br><small>'+(a?a[1]+' daño · '+a[2]+' px':descriptions[k])+'</small></div>'+
+   (a&&o?B(currentWeapon()===k?'En uso':'Equipar',()=>choose(k),'green'):'')+B('Fabricar',()=>openCraft(k))+'</div>';
+ }).join('');
+ page('COMBATE · H','<div class="split"><section>'+list+B('Usar puños',()=>choose('fists'))+'</section><section><h3>'+arsenal[currentWeapon()][0]+' · '+Math.round(energy)+' de resistencia</h3><p>J · Ataca al hostil más cercano a tu alcance. El arco consume una flecha.</p><p>K · Mantén para bloquear con escudo. Pulsa justo antes del golpe para aturdir.</p><p>L + dirección · Esquiva la zona marcada. Sin dirección, retrocedes.</p><p>La armadura y el escudo se usan automáticamente si están en buen estado.</p><p>Flechas · '+bag.arrow+'<br>Escudo · '+(itemReady('shield')?.life||0)+' usos<br>Armadura · '+(itemReady('armor')?.life||0)+' usos</p><p>B · Consulta las amenazas. El Guardián vigila la sierra al este del pinar.</p></section></div>');
+}
+function resetBattle(){
+ if(player)player.getAt(0).setAngle(0);ui('combatBar').hidden=true;
+ guarding=false;roll=swing=guardTime=attackLock=rollLock=grace=0;shot=null;energy=100;
+ battleFX?.clear();bladeSprite?.setVisible(false);guardSprite?.setVisible(false);
+}
+function combatKey(code){
+ if(!ready||!hp||frontMenu||cast||placing||inMenu()||meal||action||!ui('side').hidden)return;
+ if(code==='KeyH')return combatMenu();
+ if(code==='KeyK'&&!roll){
+  if(!itemReady('shield'))return say('Fabrica un escudo en H');
+  guarding=true;guardTime=0;return;
+ }
+ if(code==='KeyL'&&!rollLock){
+  if(energy<25)return say('Recupera resistencia');
+  const x=+(keys.D.isDown||keys.RIGHT.isDown)- +(keys.A.isDown||keys.LEFT.isDown);
+  const y=+(keys.S.isDown||keys.DOWN.isDown)- +(keys.W.isDown||keys.UP.isDown);
+  const l=Math.hypot(x,y);
+  rollDir=l?[x/l,y/l]:[[0,-1],[-1,0],[0,1],[1,0]][facing];
+  guarding=false;energy-=25;roll=.24;rollLock=.8;return;
+ }
+ if(code!=='KeyJ'||roll||attackLock||guarding)return;
+ const weapon=currentWeapon(),[,damage,range,delay,cost]=arsenal[weapon];
+ const target=visibleFoes().filter(a=>a.fight&&distanceTo(a)<=range&&pathClear(player,a)).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
+ if(!target)return say('No hay un enemigo a tu alcance · H para equiparte');
+ if(energy<cost)return say('Recupera resistencia');
+ if(weapon==='bow'&&!pay({arrow:1}))return say('Necesitas flechas');
+ swing=.22;attackLock=delay;energy-=cost;
+ aim=Math.atan2(target.y-player.y,target.x-player.x);facing=direction(target.x-player.x,target.y-player.y);
+ if(weapon!=='fists'){wear(itemReady(weapon));bladeSprite.setTexture('v3'+weapon).setDisplaySize(weapon==='spear'?48:29,weapon==='spear'?48:29)}
+ bladeSprite.setVisible(weapon!=='fists');
+ if(weapon==='bow'){shot={x:player.x,y:player.y,tx:target.x,ty:target.y};strikeSound(3)}
+ else strikeSound(0);
+ const f=target.fight;z.combat.seen[target.id]=true;
+ f.hp=Math.max(0,f.hp-damage);target.flash=.18;z.combat.life[target.uid]=f.hp;
+ const label=scene.add.text(target.x,target.y-54,'−'+damage,{fontFamily:'monospace',fontSize:'16px',color:'#ffe49b',stroke:'#221321',strokeThickness:4}).setDepth(780);
+ scene.tweens.add({targets:label,y:label.y-21,alpha:0,duration:560,onComplete:()=>label.destroy()});
+ if(!f.hp){
+  z.combat.fallen[target.uid]=target.id==='warden'?-1:clock+300;
+  z.combat.kills[target.id]=(z.combat.kills[target.id]||0)+1;
+  target.down=true;target.graphic.setVisible(false);target.engaged=false;
+  const loot=foes[target.id][7];
+  cullFoe(target);
+  grant(loot);notify(foes[target.id][0]+' · '+farmCost(loot));
+  if(target.id==='warden')award(60,'Guardián de la Brasa');
+ }else if(f.phase==='idle')f.phase='chase';
+ draw3();save(true);
+}
+function cullFoe(a){
+ if(a.fight)a.fight.phase='idle';
+ a.graphic.setAngle(0);a.engaged=false;
+}
+function battleTick(dt){
+ const c=z.combat,g=battleFX;g.clear();
+ const hour=(settings.startMinute+clock)%1440/60;
+ for(const lair of lairs){
+  const {id,x,y}=lair;
+  const active=Math.hypot(x-player.x,y-player.y)<590&&(id!=='shade'||hour>=20||hour<5);
+  if(!active){special.get(id)?.graphic.destroy();special.delete(id);continue}
+  if(!special.has(id)){
+   const size=id==='warden'?74:44;
+   special.set(id,{id,uid:id,x,y,origin:{x,y},graphic:scene.add.image(x,y,'v3'+id).setOrigin(.5,1).setDisplaySize(size,size)});
+  }
+ }
+ guardTime=guarding?guardTime+dt:0;
+ if(guarding&&(!itemReady('shield')||energy<10))guarding=false;
+ rollLock=Math.max(0,rollLock-dt);attackLock=Math.max(0,attackLock-dt);
+ roll=Math.max(0,roll-dt);swing=Math.max(0,swing-dt);grace=Math.max(0,grace-dt);
+ if(!roll&&!attackLock&&!guarding)energy=Math.min(100,energy+dt*21);
+ guardSprite.setVisible(guarding).setPosition(player.x+12,player.y-17);
+ if(swing){
+  const angle=aim+swing*6-.65;
+  bladeSprite.setPosition(player.x+Math.cos(angle)*23,player.y-17+Math.sin(angle)*23).setRotation(angle+.785);
+  if(shot){
+   const u=1-swing/.22,x=shot.x+(shot.tx-shot.x)*u,y=shot.y+(shot.ty-shot.y)*u;
+   g.lineStyle(3,0xffdc8a).lineBetween(x,y-12,x-15*Math.cos(aim),y-12-15*Math.sin(aim));
+  }else g.lineStyle(3,0xffe994,swing/.22).beginPath().arc(player.x,player.y-15,32,aim-1,aim+1).strokePath();
+ }else{bladeSprite.setVisible(false);shot=null}
+ let danger=false;
+ for(const a of [...wildlife.live.values(),...special.values()]){
+  if(!hostile(a,z.bonds)){if(a.engaged)cullFoe(a);continue}
+  const id=a.id,def=foes[id],fallen=c.fallen[a.uid],extra=special.has(id);
+  a.down=fallen===-1||fallen>clock;
+  a.graphic.setVisible(!a.down);
+  if(a.down)continue;
+  if(fallen){delete c.fallen[a.uid];delete c.life[a.uid];a.fight=null}
+  const d=distanceTo(a);
+  if(d>365){if(a.engaged)cullFoe(a);continue}
+  const f=a.fight??=encounter(id);
+  if(c.life[a.uid]!==undefined&&f.hp===def[1])f.hp=c.life[a.uid];
+  const safe=run.shield>0||!!pasture.at(player)||!!pasture.at(a)||!pathClear(a,player);
+  const plan=advanceCombat(f,a,player,dt,safe);
+  a.engaged=plan.action!=='idle';
+  if(plan.action==='chase'){
+   const x=a.x+Math.cos(plan.dir)*plan.step,y=a.y+Math.sin(plan.dir)*plan.step;
+   if(pathClear(a,{x,y})){a.x=x;a.y=y;a.dir=plan.dir}
+  }
+  if(plan.action==='idle'&&extra&&Math.hypot(a.x-a.origin.x,a.y-a.origin.y)>1){
+   const dir=Math.atan2(a.origin.y-a.y,a.origin.x-a.x);a.x+=Math.cos(dir)*dt*30;a.y+=Math.sin(dir)*dt*30;
+  }
+  const warn=f.phase==='warn',lunge=f.phase==='recover'&&f.timer>def[6]-.16;
+  if(extra||a.engaged){
+   const bob=extra?Math.sin(clock*6)*3:plan.action==='chase'?Math.sin(clock*18)*2:0;
+   if(!extra)a.graphic.setScale(Math.sign(player.x-a.x||1)*2,2);
+   const rush=id==='boar'?23:id==='wolf'?16:9;
+   a.graphic.setPosition(a.x+(lunge?Math.sign(player.x-a.x)*rush:0),a.y+bob-(lunge&&id==='wolf'?9:0)).setDepth(depthFor(a.y))
+    .setAngle(warn?Math.sin(clock*40)*6:0);
+  }else a.graphic.setAngle(0);
+  a.flash=Math.max(0,(a.flash||0)-dt);a.graphic.setAlpha(a.flash?.5:1);
+  if(!a.engaged&&d>145)continue;
+  danger=true;
+  c.seen[id]=true;
+  const top=a.y-(id==='warden'?84:52);
+  g.fillStyle(0x291024).fillRect(a.x-22,top,44,6).fillStyle(0xef4940).fillRect(a.x-21,top+1,42*f.hp/def[1],4);
+  if(warn){
+   g.fillStyle(0xff4622,.26).fillCircle(f.tx,f.ty,f.radius).lineStyle(2,0xffbc52).strokeCircle(f.tx,f.ty,f.radius)
+    .lineStyle(3,0xff4022).strokeCircle(f.tx,f.ty,f.radius*f.timer/f.wind);
+  }
+  if(lunge){
+   const shade=id==='shade'?0x995de6:extra?0xff8821:0xfff1da;
+   g.lineStyle(3,shade,.8);
+   if(extra)g.strokeCircle(f.tx,f.ty,Math.max(2,f.radius*(def[6]-f.timer)/.16));
+   else if(id==='boar')g.lineBetween(a.x,a.y,f.tx,f.ty);
+   else for(let j=-1;j<2;j++)g.lineBetween(f.tx-9+j*6,f.ty+1,f.tx+5+j*6,f.ty-20);
+  }
+  if(plan.action==='hit'){
+   strikeSound(extra?5:2);
+   if(plan.connect&&!grace){
+    const armor=itemReady('armor'),res=defend(def[2],guarding,guardTime,roll,armor,energy);
+    energy-=res.cost;
+    if(res.cost){wear(itemReady('shield'));strikeSound(1);if(!res.damage)f.timer=2}
+    if(res.damage&&armor)wear(armor);
+    if(res.result!=='Impacto')notify(res.result);
+    grace=.45;changeHP(-res.damage,def[0]);if(!hp)return;
+   }
+  }
+ }
+ const bar=ui('combatBar');bar.hidden=!danger&&energy>=100&&!guarding;
+ if(!bar.hidden)bar.textContent=arsenal[currentWeapon()][0]+' · Resistencia '+Math.floor(energy)+' · J / K / L';
+}
+
 function start3(s){
  scene=s;
  for(const k of [...Object.keys(names),...Object.keys(builds),'openGate'])if(itemArt[k])s.textures.addCanvas('v3'+k,itemArt[k]);
+ for(const id of Object.keys(lore))s.textures.addCanvas('v3'+id,itemArt[id]);
+ battleFX=s.add.graphics().setDepth(691);
+ bladeSprite=s.add.image(0,0,'v3sword').setDepth(692).setVisible(false);
+ guardSprite=s.add.image(0,0,'v3shield').setDisplaySize(22,24).setDepth(693).setVisible(false);
  barriers=s.physics.add.staticGroup();
  s.physics.add.collider(player,barriers);
  preview=s.add.image(0,0,'v3workbench').setOrigin(.5,1).setDepth(799).setAlpha(.83).setVisible(false);
@@ -1007,6 +1198,7 @@ function start3(s){
  window.addEventListener('keydown',e=>{
  if(cast||!hp||inMenu()||e.repeat||placing)return;
  if(/^[1-8]$/.test(e.key))selectHot(+e.key-1);
+ if(['KeyH','KeyJ','KeyK','KeyL'].includes(e.code))combatKey(e.code);
  if(e.code==='KeyB')bestiary();
  if(e.code==='KeyG')farmMenu();
  if(e.code==='KeyV')petBook();
@@ -1014,6 +1206,8 @@ function start3(s){
  if(e.code==='KeyR')repair(z.slots.indexOf(hotItem()));
  if(e.code==='KeyQ'){const i=z.slots.indexOf(hotItem());if(i>=0)discard(i)}
  });
+ window.addEventListener('keyup',e=>{if(e.code==='KeyK')guarding=false});
+ window.addEventListener('blur',()=>{guarding=false});
  function enable(){if(!audioCtx&&window.AudioContext)audioCtx=new AudioContext();audioCtx?.resume()}
  window.addEventListener('pointerdown',enable,{once:true});window.addEventListener('keydown',enable,{once:true});
  for(const [k,f] of Object.entries({points:techMap,guide:()=>guide(),journal,controls}))ui(k).onclick=f;
@@ -1195,6 +1389,7 @@ function draw(){
 
 function setupInterface(){
  ui('fishBook').onclick=fishingPage;
+ ui('combatBtn').onclick=combatMenu;
  ui('fieldBtn').onclick=()=>bestiary();
  ui('ranchBtn').onclick=()=>farmMenu();
  ui('petBook').onclick=()=>petBook();
@@ -1759,6 +1954,7 @@ function update(time,delta){
  if(farmTimer>=1){ranchTick(pasture,Object.values(z.bonds).filter(a=>stage(a,clock)===2),1);farmTimer-=1}
  wildlife.environment({resources,player,time:clock,penAt:pasture.at,hour:(clock+settings.startMinute)%1440/60,
   storm:weatherAt(clock)===3,running:mode===2,noise:impactNoise?.until>clock?impactNoise:null},Math.min(delta,80)/1000);
+ battleTick(Math.min(delta,80)/1000);if(!hp)return;
  fieldTick(Math.min(delta,100)/1000);
  entities.tick(delta,player.scene.cameras.main,player);skyTick();delta=Math.min(delta,100);tick3(delta/1000);
  natureTick(delta);animateHarvest(delta);seasons(delta/1000);surroundings(delta/1000);if(!hp)return;
@@ -1781,9 +1977,10 @@ function update(time,delta){
  step(delta/1000,!!(vx||vy),mode===2);
  if(!hp)return;
  const speed=(hp<=20?.8:hp<=40?.9:1)*(mode===2?settings.runSpeed:settings.walkSpeed)/(Math.hypot(vx,vy)||1);
- player.body.setVelocity(vx*speed,vy*speed);
+ if(roll)player.body.setVelocity(rollDir[0]*330,rollDir[1]*330);
+ else player.body.setVelocity(vx*speed*(guarding?.5:1),vy*speed*(guarding?.5:1));
  
  player.setDepth(depthFor(player.y+1));
- player.getAt(0).setFrame(mode*32+facing*8+Math.floor(elapsed/duration[mode])%counts[mode])
+ player.getAt(0).setFrame(swing?3*32+facing*8+Math.min(5,Math.floor((.22-swing)*26)):mode*32+facing*8+Math.floor(elapsed/duration[mode])%counts[mode]).setAngle(roll?360*(1-roll/.24):0)
 }
 })();

@@ -394,3 +394,8 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
  .fieldSpread .specimen .animalArt{width:96px}
  .fieldSpread p{margin:6px 0}
 }
+
+#combatBar{position:absolute;left:50%;transform:translateX(-50%);top:12%;padding:5px 9px;font:bold clamp(10px,1.55cqw,15px) monospace;color:#ffd592;background:#24172cef;border:2px solid #c47a3d;pointer-events:none;z-index:4;white-space:nowrap}
+.kit{display:flex;align-items:center;gap:6px;border-bottom:1px solid #885338;padding:5px 0}
+.kit div{flex:1}.kit small{font-size:12px}
+.kit .px{width:36px;height:36px;flex:none}

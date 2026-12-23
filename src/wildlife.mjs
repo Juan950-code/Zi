@@ -125,6 +125,7 @@ export function createFauna(scene,entities,faunaState,depthFor,blocked=()=>false
   while(saved.size>96)saved.delete(saved.keys().next().value);
  }
  function moveAnimal(a,dt,player){
+  if(a.down||a.engaged)return;
   const {id,box}=a,pet=roster[a.uid];
   a.wait-=dt;a.think-=dt;
   if(a.think<=0||world.noise&&a.heard!==world.noise){
