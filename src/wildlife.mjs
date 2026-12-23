@@ -29,7 +29,7 @@ export function createFauna(scene,entities,faunaState,depthFor,blocked=()=>false
   for(let i=0;i<40;i++){
    const radius=25+Math.floor(i/8)*14;
    const x=target.x+Math.cos(i*2.4)*radius,y=target.y+Math.sin(i*2.4)*radius;
-   if(x>24&&y>82&&!blocked(x,y)){a.x=x;a.y=y;return true}
+   if(x>24&&y>82&&!blocked(x,y)&&world.penAt?.({x,y})===world.penAt?.(target)){a.x=x;a.y=y;return true}
   }
   return false;
  }
@@ -61,7 +61,7 @@ export function createFauna(scene,entities,faunaState,depthFor,blocked=()=>false
    const target=p.order==='home'?p.home:context.player;
    a.traveling=p.order!=='wait';
    const far=Math.hypot(target.x-a.x,target.y-a.y);
-   if(p.order!=='wait'&&(far>480||a.stuck>3)){
+   if(p.order!=='wait'&&(far>480||a.stuck>3)&&world.penAt?.(a)===world.penAt?.(target)){
     if(relocate(a,target)){if(p.order==='home')p.order='wait';a.stuck=0;a.think=0}
    }
    p.x=a.x;p.y=a.y;draw(a,a.mode);
@@ -144,6 +144,7 @@ export function createFauna(scene,entities,faunaState,depthFor,blocked=()=>false
     const x=a.x+Math.cos(a.dir+turn)*step,y=a.y+Math.sin(a.dir+turn)*step;
     if((x<box.l&&x<a.x)||(x>box.r&&x>a.x)||(y<box.t&&y<a.y)||(y>box.b&&y>a.y))continue;
     if(!pet?.tame&&['wolf','boar'].includes(id)&&world.penAt?.({x,y}))continue;
+    if(id!=='butterfly'&&world.blockedPath?.(a,{x,y})&&!world.blockedPath(a,a))continue;
     if(id!=='butterfly'&&id!=='frog'&&blocked(x,y)&&!blocked(a.x,a.y))continue;
     a.x=x;a.y=y;a.dir+=turn;moved=true;break;
    }

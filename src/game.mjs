@@ -1,3 +1,4 @@
+import { spatialIndex,segmentBlocked } from './spatial.mjs';
 import { arsenal,foes,lairs,lore,encounter,hostile,defend,advanceCombat } from './combat.mjs';
 import { battleArt,impactPlayer } from './battleArt.mjs';
 import { faunaNotes,faunaIds,observe,completeEntry,fieldPrize,syncBonds } from './fieldGuide.mjs';
@@ -70,9 +71,9 @@ function slotButton(){
 function switchSlot(n,action){
  if(!saves)return alert(storageError);
  try{
-  const old=saves.read(n);
+  const old=action==='restore'?null:saves.read(n);
   if(action==='reset'&&old&&!confirm('¿Reiniciar la partida '+n+'? El progreso actual reemplazará su copia anterior.'))return;
-  if(action==='restore'&&!confirm('¿Recuperar la copia de la partida '+n+'? El progreso actual quedará como copia.'))return;
+  if(action==='restore'&&!confirm('¿Recuperar la copia de la partida '+n+'? Se conservarán los datos actuales en el navegador.'))return;
   if(!(action==='restore'&&n===saves.id)&&!save(true))throw Error(ui('status').textContent);
   sessionStorage.setItem('zirionNew','1');
   if(action==='reset')saves.reset(n);
@@ -93,8 +94,8 @@ function showSlots(){
    html+='<small>'+date+'</small>';
    html+=B(occupied?'Continuar':'Crear',()=>live?(frontMenu?(titleScreen(),ui('enterForest').click()):hp?closeModal():deathMenu()):switchSlot(n,'open'),'green');
    if(occupied)html+=B('Reiniciar',()=>switchSlot(n,'reset'));
-   if(entry?.backup)html+=B('Recuperar copia',()=>switchSlot(n,'restore'));
-  }catch{html+='<small>Guardado incompatible o dañado. Se conserva intacto.</small>'}
+   if(entry?.backup&&saves.recoverable(n))html+=B('Recuperar copia',()=>switchSlot(n,'restore'));
+  }catch{html+='<small>Guardado incompatible o dañado. Se conserva intacto.</small>';if(saves.recoverable(n))html+=B('Recuperar copia',()=>switchSlot(n,'restore'))}
   html+='</section>';
  }
  page('PARTIDAS',html+'</div>'+B('Volver',()=>hp?(frontMenu?titleScreen():openPause()):deathMenu()));
@@ -647,13 +648,34 @@ function reach(s){
  return Math.hypot(Math.max(b.x-player.x,0,player.x-b.x-b.w),Math.max(b.y-player.y,0,player.y-b.y-b.h))
 }
 function nearestSite(){
- return z.sites.filter(o=>reach(o)<=54).sort((a,b)=>reach(a)-reach(b)||distanceTo(a)-distanceTo(b))[0]
+ return localSites.filter(o=>reach(o)<=54).sort((a,b)=>reach(a)-reach(b)||distanceTo(a)-distanceTo(b))[0]
 }
-function worldObjects(){
+let farmIndex=spatialIndex([]),siteIndex=spatialIndex([]),floorIndex=spatialIndex([]),solidIndex=spatialIndex([]);
+let localSites=[],localFarm=[],viewKey='',farmVersion=null;
+function indexStructures(){
+ const signature=z.farm.map(p=>p.k+p.x+','+p.y+(p.open?'o':'')+(p.axis||'')).join('|');
+ if(signature!==farmVersion){
+  farmVersion=signature;
+  pasture=enclosures(z.farm);
+  farmIndex=spatialIndex(z.farm);
+ }
+ siteIndex=spatialIndex(z.sites);
+ solidIndex=spatialIndex([...z.sites.map(p=>({x:p.x,y:p.y,box:footprint(p)})),
+  ...z.farm.filter(p=>!p.open).map(p=>({x:p.x,y:p.y,box:farmBox(p)}))]);
+}
+function worldObjects(edit=true){
  if(!scene)return;
+ if(edit){indexStructures();floorIndex=spatialIndex(z.floor)}
+ const cam=scene.cameras.main;
+ const x=Math.floor(cam.scrollX/160)*160,y=Math.floor(cam.scrollY/160)*160;
+ const key=x+','+y;
+ if(!edit&&viewKey===key)return;
+ viewKey=key;
+ const bounds=[x-128,y-128,x+cam.width+288,y+cam.height+288];
+ localFarm=farmIndex(...bounds);localSites=siteIndex(...bounds);
  sprites.forEach(s=>s.destroy());sprites=[];
  barriers.clear(true,true);drawFarm();
- for(const o of [...z.sites,...z.floor]){
+ for(const o of [...localSites,...floorIndex(...bounds)]){
  const k=o.k||o.o.k,d=o.k?siteSize[k]:{width:26,height:26};
  if(o.k&&o.k!=='fire'){
   const b=footprint(o);
@@ -885,10 +907,9 @@ function petBook(uid,message=''){
 let pasture=enclosures([]),farmTimer=0;
 const farmCost=cost=>Object.entries(cost).map(([k,n])=>n+' × '+names[k]).join(' + ');
 const farmPoint=p=>({x:p.x+scene.cameras.main.scrollX,y:p.y+scene.cameras.main.scrollY});
-const nearestFarm=()=>z.farm.filter(p=>distanceTo(p)<54).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
+const nearestFarm=()=>localFarm.filter(p=>distanceTo(p)<54).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
 function drawFarm(){
- pasture=enclosures(z.farm);
- for(const p of z.farm){
+ for(const p of localFarm){
   const box=farmBox(p),v=p.axis==='v';
   if(!p.open)barriers.add(scene.add.zone(p.x,p.y,box.w,box.h));
   const img=scene.add.image(p.x,p.y+(p.axis?0:9),'v3'+(p.open?'openGate':p.k))
@@ -952,7 +973,7 @@ function confirmFarm(pointer){
 }
 function farmMenu(msg='',selectedPart){
  if(!ready||!hp||cast||frontMenu||meal||action)return;
- const nearby=z.farm.filter(p=>distanceTo(p)<76).sort((a,b)=>distanceTo(a)-distanceTo(b));
+ const nearby=localFarm.filter(p=>distanceTo(p)<76).sort((a,b)=>distanceTo(a)-distanceTo(b));
  const p=selectedPart||nearby[0];
  const reload=(m='')=>{renderBag();save(true);farmMenu(m,p)};
  let controls=nearby.map(q=>B(icon(q.k)+' '+builds[q.k][0]+' · '+Math.round(distanceTo(q)),()=>farmMenu('',q),q===p?'green':'')).join('');
@@ -1007,12 +1028,12 @@ const currentWeapon=()=>itemReady(z.combat.weapon)?z.combat.weapon:'fists';
 const fighters=()=>[...wildlife.live.values(),...special.values()].filter(a=>hostile(a,z.bonds)&&!a.down);
 const visibleFoes=()=>fighters().filter(a=>distanceTo(a)<365);
 function pathClear(a,b){
+ if(segmentBlocked(solidIndex,a,b,3))return false;
  const n=Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/6);
  for(let i=1;i<=n;i++){
   const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;
   if((x<210&&y>450+x*.51&&y<565)||pasture.at({x,y}))return false;
-  const point={x:x-3,y:y-3,w:6,h:6};
-  if(z.farm.some(p=>!p.open&&intersects(point,farmBox(p)))||z.sites.some(p=>intersects(point,footprint(p))))return false;
+
  }
  return true;
 }
@@ -1123,7 +1144,8 @@ function battleTick(dt){
    if(pathClear(a,{x,y})){a.x=x;a.y=y;a.dir=plan.dir}
   }
   if(plan.action==='idle'&&extra&&Math.hypot(a.x-a.origin.x,a.y-a.origin.y)>1){
-   const dir=Math.atan2(a.origin.y-a.y,a.origin.x-a.x);a.x+=Math.cos(dir)*dt*30;a.y+=Math.sin(dir)*dt*30;
+   const dir=Math.atan2(a.origin.y-a.y,a.origin.x-a.x),x=a.x+Math.cos(dir)*dt*30,y=a.y+Math.sin(dir)*dt*30;
+   if(pathClear(a,{x,y})){a.x=x;a.y=y}
   }
   const warn=f.phase==='warn',lunge=f.phase==='recover'&&f.timer>def[6]-.16;
   if(extra||a.engaged){
@@ -1470,7 +1492,7 @@ function updateMap(time){
  stamp(tree?textures.get('tree').getSourceImage():r.type==='bush'?textures.get('bush').getSourceImage():itemArt[r.type],r.x,r.y,tree?18:11,tree?21:10)
  }
  stamp(textures.get('campfire').getSourceImage(),653,141,15);
- for(const s of z.sites)stamp(itemArt[s.k],s.x,s.y,16);
+ for(const s of localSites)stamp(itemArt[s.k],s.x,s.y,16);
  for(const p of run.lost)stamp(itemArt.bag,p.x,p.y,15);
  // Keep a visible bearing to the starting camp when it leaves the map.
  if(X>653||Y>141){
@@ -1540,7 +1562,7 @@ function streamWorld(s,plants,place,wildlife){
  let last='';
  return ()=>{
  const cx=Math.max(0,Math.round(player.x-450)),cy=Math.max(0,Math.round(player.y-280));
- cam.setScroll(cx,cy);
+ cam.setScroll(cx,cy);worldObjects(false);
  const bounds=[Math.floor(cx/450),Math.floor(cy/280),Math.floor((cx+899)/450),Math.floor((cy+559)/280)];
  const hash=bounds.join(':');if(hash===last)return;last=hash;
  const visible=new Set();
@@ -1628,7 +1650,7 @@ function climate(s){
  if(x< -r||x>450+r||y< -r||y>280+r)return;
  const grad=c.createRadialGradient(x,y,1,x,y,r);grad.addColorStop(0,col);grad.addColorStop(1,'transparent');c.fillStyle=grad;c.fillRect(x-r,y-r,r*2,r*2)}
  veil('#ff9736',.39*dusk);veil('#192438',wet*.37);veil('#0b123c',night*.73);
- const fires=[{x:653,y:141},...z.sites.filter(o=>o.k==='fire')];
+ const fires=[{x:653,y:141},...localSites.filter(o=>o.k==='fire')];
  c.globalCompositeOperation='destination-out';
  for(const p of Object.values(z.bonds))if(p.tame&&p.id==='ember'&&p.order==='follow'&&distanceTo(p)<200)
   light((p.x-dx)/2,(p.y-dy)/2-10,80,'#ffffffdf');
@@ -1817,12 +1839,12 @@ function create(){
  player=s.add.container(settings.spawn.x,settings.spawn.y).setDepth(281);
  player.add(s.add.image(0,0,'motion',0).setOrigin(.5,40/48).setScale(2));
  s.physics.add.existing(player);player.body.setSize(18,10,false).setOffset(-9,-10);player.body.setCollideWorldBounds(true);
- pasture=enclosures(z.farm);
+ indexStructures();
  wildlife=createFauna(s,entities,faunaState,depthFor,(x,y)=>{
-  if(z.farm.some(q=>!q.open&&intersects({x:x-4,y:y-4,w:8,h:8},farmBox(q))))return true;
+  if(segmentBlocked(solidIndex,{x,y},{x,y},4))return true;
   if(x<210&&y>450+x*.51&&y<565)return true;
   if(resources.some(r=>r.active&&Math.abs(r.x-x)<(r.type==="tree"?31:18)&&y>r.y-(r.type==="tree"?64:12)&&y<r.y+12))return true;
-  return z.sites.some(site=>{
+  return siteIndex(x-50,y-50,x+50,y+50).some(site=>{
    const b=footprint(site);
    return x>b.x-10&&x<b.x+b.w+10&&y>b.y-6&&y<b.y+b.h+6;
   });
@@ -1831,7 +1853,7 @@ function create(){
  followWorld=streamWorld(s,plants,place,wildlife);skyTick=climate(s);
  keys=s.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,C,ESC,SHIFT');
  s.input.keyboard.on('keydown-E',()=>gather());s.input.keyboard.on('keydown-I',openInventory);s.input.keyboard.on('keydown-C',openCraft);s.input.keyboard.on('keydown-ESC',()=>frontMenu?undefined:cast?(cast=null,say('Lance retirado')):!ui('side').hidden?drawer(false):ui('radar').classList.contains('large')?ui('radar').classList.remove('large'):placing?cancelPlace():document.getElementById('modal').style.display==='flex'?closeModal():openPause());
- waterFX=s.add.graphics().setDepth(570);start3(s);setupSurvival();setupDebug(s,()=>({player,entities,sites:z.sites,footprint,zones,slot:saves?.id}));if(hp)clearSavedPosition();followWorld();skyTick(true);lastHUD="";paint();updateMap(0);if(hp){
+ waterFX=s.add.graphics().setDepth(570);start3(s);setupSurvival();setupDebug(s,()=>({player,entities,sites:localSites,farm:localFarm,farmBox,footprint,zones,slot:saves?.id}));if(hp)clearSavedPosition();followWorld();skyTick(true);lastHUD="";paint();updateMap(0);if(hp){
  let fresh=false;try{fresh=sessionStorage.getItem('zirionNew')==='1';sessionStorage.removeItem('zirionNew')}catch{}
  if(!fresh||storageError)titleScreen();else started=true
  }else started=true;say('E · Interactuar   I · Mochila   F · Comer');
@@ -1952,7 +1974,7 @@ function update(time,delta){
  if(!ui('side').hidden||inMenu()||document.hidden||!hp){player.body.setVelocity(0,0);if(windMix&&!windMix.paused){windMix(null);windMix.paused=true}return}
  farmTimer+=Math.min(delta,80)/1000;
  if(farmTimer>=1){ranchTick(pasture,Object.values(z.bonds).filter(a=>stage(a,clock)===2),1);farmTimer-=1}
- wildlife.environment({resources,player,time:clock,penAt:pasture.at,hour:(clock+settings.startMinute)%1440/60,
+ wildlife.environment({resources,player,time:clock,penAt:pasture.at,blockedPath:(a,b)=>segmentBlocked(solidIndex,a,b,4),hour:(clock+settings.startMinute)%1440/60,
   storm:weatherAt(clock)===3,running:mode===2,noise:impactNoise?.until>clock?impactNoise:null},Math.min(delta,80)/1000);
  battleTick(Math.min(delta,80)/1000);if(!hp)return;
  fieldTick(Math.min(delta,100)/1000);

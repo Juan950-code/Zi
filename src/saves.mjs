@@ -1,3 +1,4 @@
+import { builds } from './ranch.mjs';
 import { settings } from './config.mjs';
 
 const prefix = 'zirion.slot.';
@@ -14,8 +15,10 @@ function validate(data) {
       data.hp<0 || data.hp>100 || data.food<0 || data.food>100 ||
       !Object.values(data.bag).every(n=>Number.isSafeInteger(n)&&n>=0)) throw Error('Estado incompleto');
   const z=data.run?.v3;
+  const located=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
+  if(z?.farm!=null&&(!Array.isArray(z.farm)||z.farm.some(p=>!located(p)||!Object.hasOwn(builds,p.k))))throw Error('Corral dañado');
   if(z && (!Array.isArray(z.slots)||z.slots.length!==15||!['sites','floor','hot','queue','tech'].every(k=>Array.isArray(z[k]))||
-     !record(z.stats)||!record(z.seen)||z.sites.some(s=>!['bench','workbench','chest','fire'].includes(s?.k)))) throw Error('Mundo no reconocido');
+     !record(z.stats)||!record(z.seen)||z.sites.some(s=>!located(s)||!['bench','workbench','chest','fire'].includes(s?.k)))) throw Error('Mundo no reconocido');
 }
 function decode(raw) {
   if(raw===null)return null;
@@ -63,11 +66,25 @@ export function createSaves(storage,now=Date.now) {
     const backup=rotate?checkpoint(previous):previous?.backup;
     commit(id,{schema:settings.schema,at,data,backup,rotated:rotate?at:previous?.rotated??at});
   }
-  function restore(n) {
-    const v=read(n);
-    if(!v?.backup||v.backup.schema!==settings.schema)throw Error('Copia no disponible');
+  function withBackup(text){
+    const v=JSON.parse(text);
+    if(v?.schema!==settings.schema||v.backup?.schema!==settings.schema)throw Error('Copia no disponible');
     validate(v.backup.data);
-    commit(n,{...checkpoint(v.backup),backup:checkpoint(v),rotated:now()});
+    return v;
+  }
+  function recoverable(n){
+    try{withBackup(raw(n));return true}catch{return false}
+  }
+  function restore(n=id) {
+    const text=raw(n),v=withBackup(text);
+    let previous;
+    try{validate(v.data);previous=checkpoint(v)}
+    catch{
+      if(n===id&&text!==expected)throw Error('Otra pestaña modificó esta partida.');
+      storage.setItem(key(n)+'.damaged.'+now(),text);
+      previous=checkpoint(v.backup);
+    }
+    commit(n,{...checkpoint(v.backup),backup:previous,rotated:now()});
   }
   function select(n){key(n);storage.setItem(prefix+'active',String(n))}
   function reset(n){
@@ -75,5 +92,5 @@ export function createSaves(storage,now=Date.now) {
     const at=now();
     commit(n,{schema:settings.schema,at,data:{wood:0},backup:checkpoint(previous),rotated:at});
   }
-  return {id,read,save,restore,select,reset};
+  return {id,read,save,restore,recoverable,select,reset};
 }
