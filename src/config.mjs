@@ -1,5 +1,5 @@
 export const settings = Object.freeze({
-  release: 'C.2.4', width: 900, height: 560,
+  release: 'C.2.5', width: 900, height: 560,
   walkSpeed: 175, runSpeed: 260, autosaveSeconds: 3,
   startMinute: 500, spawn: {x:450, y:280},
   legacyKey: 'supervivencia2d_mvp1', schema: 1, slots: 3,
