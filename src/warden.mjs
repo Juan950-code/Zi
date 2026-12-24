@@ -15,7 +15,7 @@ export function chooseAttack(d,last){
  return options[0]===last?options[1]:options[0];
 }
 export function beginAttack(f,a,p,kind,combo=false){
- const rage=f.hp<=140;
+ const rage=f.hp<=(f.max??280)/2;
  f.kind=kind;f.phase='prepare';f.combo=combo;
  f.timer=f.wind=({slam:.88,spines:1.15,volley:.88})[kind]*(rage?.75:1);
  f.tx=p.x;f.ty=p.y;f.radius=88;
@@ -24,7 +24,7 @@ export function beginAttack(f,a,p,kind,combo=false){
 }
 export function advanceWarden(f,a,p,dt,s){
  f.balls??=[];f.fires??=[];f.age=(f.age||0)+dt;
- const rage=f.hp<=140,d=Math.hypot(p.x-a.x,p.y-a.y);
+ const rage=f.hp<=(f.max??280)/2,d=Math.hypot(p.x-a.x,p.y-a.y);
  const result={action:'wait',damage:0};
  const hit=n=>{result.damage=Math.max(n,result.damage)};
  f.timer=Math.max(0,f.timer-dt);

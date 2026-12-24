@@ -59,5 +59,42 @@ export function retreat(z){
  return true;
 }
 export function altarLoot(s,first){
- return s.rematch?{cinderShard:first.cinderShard}:first;
+ const loot={cinderShard:ranks[s.rank]?.loot??first.cinderShard};
+ return s.rematch?loot:{...first,...loot};
+}
+
+export const ranks=[
+ {name:'Fácil',base:500,step:100,loot:5,color:'#8fdbbc'},
+ {name:'Normal',base:750,step:150,loot:8,color:'#ffc66a'},
+ {name:'Difícil',base:1000,step:200,loot:12,color:'#ff8756'},
+ {name:'Extrema',base:1500,step:300,loot:18,color:'#ed9bff'}
+];
+export function prepareRanks(z){
+ const s=z.sanctuary;
+ if(s.wins)return;
+ s.wins=[0,0,0,0];s.legacyWins=z.combat.kills.warden||0;
+ s.rank=1;
+ if(['battle','calling','reward'].includes(s.stage)){
+  s.maximum=280;s.legacyBattle=true;
+ }
+}
+export function nextHealth(s,i){
+ const r=ranks[i];
+ return r.base+Math.min(5,s.wins[i])*r.step;
+}
+export function summonRank(z,i){
+ const s=z.sanctuary;
+ if(!Number.isInteger(i)||!ranks[i]||!['quiet','claimed'].includes(s.stage))return false;
+ if(s.stage==='claimed')recall(z);
+ else changeStage(s,'quiet','calling');
+ delete z.combat.life.warden;
+ delete z.combat.fallen.warden;
+ s.legacyBattle=false;s.rank=i;s.maximum=nextHealth(s,i);
+ return true;
+}
+export function rankVictory(s){
+ if(!changeStage(s,'battle','reward'))return false;
+ if(s.legacyBattle)s.legacyWins++;
+ else s.wins[s.rank]++;
+ return true;
 }

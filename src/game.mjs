@@ -1,6 +1,6 @@
 import { advanceWarden,attackNames } from './warden.mjs';
 import { drawWarden,shatterWarden } from './wardenArt.mjs';
-import { recall,retreat,altarLoot,sanctuaryState,reserved,arenaInside,nearAltar,shrineWalls,changeStage } from './sanctuary.mjs';
+import { prepareRanks,ranks,nextHealth,summonRank,rankVictory,retreat,altarLoot,sanctuaryState,reserved,arenaInside,nearAltar,shrineWalls,changeStage } from './sanctuary.mjs';
 import { shrineArt } from './shrineArt.mjs';
 import { outfits,available,mayIgnite,igniteOutfit } from './wardrobe.mjs';
 import { combatVisuals,octant,elementColor } from './combatVisuals.mjs';
@@ -488,7 +488,7 @@ function init3(){bag={...defaults,...bag};
  z.farm??=[];
  z.combat??={weapon:'fists',life:{},fallen:{},kills:{},seen:{}};
  if(!available(z,z.look))z.look=0;
- shrine=sanctuaryState(z);blocks=shrineWalls(shrine);
+ shrine=sanctuaryState(z);prepareRanks(z);blocks=shrineWalls(shrine);
  z.field??={entries:{}};
  syncBonds(z.field,z.bonds);
  if(!z.initialized){
@@ -832,6 +832,7 @@ function fieldTick(dt){
 function threatBook(){
  const cards=Object.entries(foes).map(([id,[name,health,damage,,,wind,,loot]])=>{
   const seen=z.combat.seen[id]||z.field.entries[id];
+  if(seen&&id==='warden')return '<section><h3>'+name+'</h3><p>'+lore[id]+'</p>'+ranks.map((r,i)=>'<p>'+r.name+' · '+nextHealth(shrine,i)+' de vida · '+r.loot+' fragmentos · '+shrine.wins[i]+' victorias</p>').join('')+'<b>Victorias totales · '+(z.combat.kills.warden||0)+'</b></section>';
   return '<section><h3>'+(seen?name:'???')+'</h3>'+(seen?
    (lore[id]?'<img class="animalArt" src="'+itemArt[id].toDataURL()+'">':portrait({id}))+
    '<p>Vida '+health+' · Daño '+damage+' · Aviso '+wind+' s</p><p>'+(lore[id]||faunaNotes[id][2])+'</p><p>Botín · '+farmCost(loot)+(id==='warden'?'<br>Revancha · '+farmCost(altarLoot({rematch:true},loot)):'')+'<br>Victorias · '+(z.combat.kills[id]||0)+'</p>':'Explora para identificar esta amenaza.')+'</section>';
@@ -1126,7 +1127,7 @@ function combatKey(code){
  f.hp=Math.max(0,f.hp-damage);target.flash=.18;z.combat.life[target.uid]=f.hp;
  target.kick=aim;
  fx.burst(target.x,target.y-20,weapon==='bow'?0x74ffff:elementColor(target.id));
- if(target.id==='warden'&&f.hp>0&&f.hp<=140&&f.hp+damage>140){fx.ignite(target);notify('Fase II · Furia de la Brasa')}
+ if(target.id==='warden'&&f.hp>0&&f.hp<=f.max/2&&f.hp+damage>f.max/2){fx.ignite(target);notify('Fase II · Furia de la Brasa')}
  const label=scene.add.text(target.x+14,target.y-(target.id==='warden'?94:64),'−'+damage,{fontFamily:'monospace',fontSize:'16px',color:weapon==='bow'?'#90ffff':'#ffe49b',stroke:'#221321',strokeThickness:4}).setDepth(780);
  scene.tweens.add({targets:label,y:label.y-21,alpha:0,duration:560,onComplete:()=>label.destroy()});
  if(!f.hp){
@@ -1136,7 +1137,7 @@ function combatKey(code){
   const loot=foes[target.id][7];
   cullFoe(target);
   if(target.id==='warden'){
-   changeStage(shrine,'battle','reward');
+   rankVictory(shrine);
    if(shrine.rematch)notify('Revancha ganada · Abre el cofre con E');
    else award(60,'Victoria · Abre el cofre del altar con E');
   }else{grant(loot);notify(foes[target.id][0]+' · '+farmCost(loot))}
@@ -1208,8 +1209,11 @@ function battleTick(dt){
   const d=distanceTo(a);
   if(id!=='warden'&&arenaInside(shrine,player)){cullFoe(a);continue}
   if(id!=='warden'&&d>365){if(a.engaged)cullFoe(a);continue}
-  const f=a.fight??=encounter(id);
-  if(c.life[a.uid]!==undefined&&f.hp===def[1])f.hp=c.life[a.uid];
+  if(!a.fight){
+   const max=id==='warden'?shrine.maximum:def[1];
+   a.fight={...encounter(id),max,hp:c.life[a.uid]??max};
+  }
+  const f=a.fight;
   const safe=run.shield>0||!!pasture.at(player)||!!pasture.at(a)||!pathClear(a,player);
   const guardian=id==='warden';
   const plan=guardian?advanceWarden(f,a,player,dt,shrine):advanceCombat(f,a,player,dt,safe);
@@ -1227,7 +1231,7 @@ function battleTick(dt){
    if(pathClear(a,{x,y})){a.x=x;a.y=y}
   }
   a.impact=plan.action==='hit'?.16:Math.max(0,(a.impact||0)-dt);
-  const warn=f.phase==='warn',lunge=a.impact>0,rage=id==='warden'&&f.hp<=140;
+  const warn=f.phase==='warn',lunge=a.impact>0,rage=id==='warden'&&f.hp<=f.max/2;
   if(extra)fx.aura(a,rage,clock);
   if(extra||a.engaged){
    const bob=guardian?0:extra?Math.sin(clock*6)*3:plan.action==='chase'?Math.sin(clock*18)*2:0;
@@ -1245,10 +1249,11 @@ function battleTick(dt){
   if(id==='warden'){
    showBoss=true;
    boss.classList.toggle('rage',rage);
-   boss.querySelector('b').textContent='Guardián de la Brasa · '+(rage?'II':'I');
+   boss.querySelector('b').style.color=ranks[shrine.rank].color;
+   boss.querySelector('b').textContent='Guardián · '+(shrine.legacyBattle?'Clásico':ranks[shrine.rank].name)+' · '+(rage?'II':'I');
    ui('wardenCue').textContent=f.phase==='prepare'||f.phase==='release'?attackNames[f.kind]:f.phase==='rest'&&f.combo?'Agotado · ¡Ataca!':'';
-   boss.querySelector('span').textContent=f.hp+' / '+def[1];
-   boss.querySelector('i').style.width=(100*f.hp/def[1])+'%';
+   boss.querySelector('span').textContent=f.hp+' / '+f.max;
+   boss.querySelector('i').style.width=(100*f.hp/f.max)+'%';
   }else{
    const width=Math.ceil(42*f.hp/def[1]);
    g.fillStyle(0x231321).fillRect(a.x-23,top,46,8).fillStyle(0xb52d3b).fillRect(a.x-21,top+2,width,4)
@@ -1966,22 +1971,22 @@ function shrineHint(){
  if(!nearAltar(shrine,player))return '';
  return {quiet:'E · Despertar al Guardián',calling:'Las runas se encienden…',battle:'Guardián de la Brasa',reward:'E · Abrir cofre de la Primera Llama',claimed:'E · Reinvocar al Guardián'}[shrine.stage];
 }
+function rankMenu(i=shrine.rank){
+ const r=ranks[i],max=nextHealth(shrine,i),again=shrine.stage==='claimed';
+ const options=ranks.map((rank,n)=>B('<b style="color:'+rank.color+'">'+rank.name+'</b><small>'+nextHealth(shrine,n)+' de vida</small><small>Victorias · '+shrine.wins[n]+'</small>',()=>rankMenu(n),n===i?'rank picked':'rank')).join('');
+ page('GUARDIÁN DE LA BRASA',
+  '<div class="ranks">'+options+'</div><section class="rankInfo"><b>'+r.name+' · '+max+' de vida</b><p>Furia al llegar a '+max/2+' · '+(max===r.base*2?'Vida máxima alcanzada':'+'+r.step+' de vida por victoria hasta '+r.base*2)+'</p>'+
+  icon('cinderShard')+' '+r.loot+' fragmentos de Ascua'+(again?'':' · 1 Corazón de la Llama · 60 PC')+'</section>'+
+  '<p>Cada dificultad progresa por separado. Si sales o caes, el Guardián recupera su vida. Puedes intentarlo de nuevo gratis.</p>'+
+  (shrine.legacyWins?'<p>Victorias anteriores sin dificultad · '+shrine.legacyWins+'</p>':'')+
+  B(again?'Reinvocar al Guardián':'Despertar al Guardián',()=>{
+   if(!nearAltar(shrine,player)||!summonRank(z,i))return;
+   chant=0;closeModal();save(true);
+  },'green')+B('Volver',closeModal));
+}
 function altar(){
- if(shrine.stage==='claimed'){
-  const wins=Math.max(1,z.combat.kills.warden||0);
-  page('REVANCHA · GUARDIÁN DE LA BRASA',
-   '<div class="heroArt"><span class="sample">'+icon('flameHeart')+'</span><div><h3>Victorias · '+wins+'</h3>Vida inicial · '+foes.warden[1]+'</div></div>'+
-   '<p>Puedes volver a luchar gratis, sin esperar. Si sales o caes, el Guardián recuperará toda su vida.</p>'+
-   '<p>'+icon('cinderShard')+' Cofre de revancha · '+farmCost(altarLoot({rematch:true},foes.warden[7]))+'</p>'+
-   '<p>El Corazón de la Llama y los 60 PC se obtienen una sola vez.</p>'+
-   B('Reinvocar al Guardián',()=>{
-    if(!nearAltar(shrine,player)||!recall(z))return;
-    chant=0;closeModal();save(true);
-   },'green')+B('Volver',closeModal));
- }else if(shrine.stage==='quiet'){
-  page('SANTUARIO DE LA PRIMERA LLAMA','<p>Al despertar al Guardián, las runas marcarán el inicio del combate. Puedes retirarte por el sur y regresar. Al salir o caer, el Guardián recupera toda su vida.</p>'+
-   B('Despertar al Guardián',()=>{if(changeStage(shrine,'quiet','calling')){chant=0;closeModal();save(true)}},'green')+B('Volver',closeModal));
- }else if(changeStage(shrine,'reward','claimed')){
+ if(['claimed','quiet'].includes(shrine.stage))return rankMenu();
+ if(changeStage(shrine,'reward','claimed')){
   ruins?.open(clock);const loot=altarLoot(shrine,foes.warden[7]);grant(loot);
   say('Cofre abierto · '+farmCost(loot));notify('E · Ya puedes reinvocar al Guardián');
  }else say(shrineHint());
@@ -2001,7 +2006,7 @@ function shrineTick(dt){
   chant+=dt;
   if(chant>=2.4){changeStage(s,'calling','battle');save(true)}
  }
- ruins.tick(clock,s.stage==='calling'?chant/2.4:1,s.stage==='battle'&&z.combat.life.warden<=140);
+ ruins.tick(clock,s.stage==='calling'?chant/2.4:1,s.stage==='battle'&&z.combat.life.warden<=s.maximum/2);
 }
 function gather(){
  if(cast||action||meal||placing||inMenu()||!hp)return;

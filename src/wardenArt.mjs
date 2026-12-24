@@ -2,7 +2,15 @@ import {arenaInside} from './sanctuary.mjs';
 export function drawWarden(a,f,g,s,walking){
  const body=a.graphic.clear(),t=f.age,charge=f.phase==='prepare',release=f.phase==='release';
  const power=charge?1-f.timer/f.wind:0,fire=0xff6a1f,gold=0xffdb53,ink=0x1a1124;
- const pulse=f.hp<=140?0xff5b17:0xdf6234;
+ const tier=s.rank??1,ratio=f.hp/f.max;
+ const glow=[0xffaf48,0xff7627,0xff3d23,0xd459ff][tier];
+ const pulse=ratio<=.5?gold:glow;
+ body.fillStyle(glow,.07+tier*.035).fillCircle(0,-46,46+tier*5);
+ for(let i=-tier;i<=tier;i++){
+  const x=i*10,h=6+tier*5+Math.sin(t*9+i*2)*4;
+  body.fillStyle(glow,.92).fillTriangle(x-7,-74,x+7,-74,x+3*Math.sin(t*7+i),-76-h);
+  body.fillStyle(gold,.95).fillTriangle(x-4,-76,x+4,-76,x,-76-h*.58);
+ }
  const box=(x,y,w,h,c)=>body.fillStyle(c).fillRect(Math.round(x),Math.round(y),w,h);
  function rock(x,y,w,h){
   box(x+4,y,w-8,h,ink);box(x,y+4,w,h-8,ink);
@@ -18,6 +26,7 @@ export function drawWarden(a,f,g,s,walking){
   body.lineStyle(16,ink).lineBetween(k*20,-49+lean,k*43,y+8);
   rock(k*38-16,y,32,33);
   box(k*38-9,y+17,18,4,pulse);
+  for(let j=0;j<tier;j++)box(k*38-6+j*5,y+7+j*3,4,6,glow);
   for(let j=0;j<3;j++)box(k*38-10+j*8,y+22,5,7,0x806172);
   if(charge)body.lineStyle(3,gold,power).strokeCircle(k*38,y+16,19);
  }
@@ -27,7 +36,7 @@ export function drawWarden(a,f,g,s,walking){
    box(k*(18+i*2)-5,-74+lean-i*4,10,10,ink);box(k*(18+i*2)-2,-71+lean-i*4,5,5,i<4?pulse:gold)
   }
   box(k*10-6,-65+lean,12,6,gold);
-  for(let i=0;i<Math.ceil((1-f.hp/280)*7);i++)box(k*(10+i*2)-2,-39+lean+i*2+(i%2)*4,4,4,pulse);
+  for(let i=0;i<Math.ceil((1-ratio)*6)+tier;i++)box(k*(10+i*2)-2,-39+lean+i*2+(i%2)*4,4,4,pulse);
  }
  for(let i=-10;i<=10;i++){const w=11-Math.abs(i);box(-w,-36+i+lean,w*2,2,w>6?gold:fire)}
  if(charge&&f.kind==='slam'){
