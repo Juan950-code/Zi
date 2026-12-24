@@ -1,3 +1,5 @@
+import { sanctuaryState,reserved,arenaInside,nearAltar,shrineWalls,changeStage } from './sanctuary.mjs';
+import { shrineArt } from './shrineArt.mjs';
 import { outfits,available,mayIgnite,igniteOutfit } from './wardrobe.mjs';
 import { combatVisuals,octant,elementColor } from './combatVisuals.mjs';
 import { spatialIndex,segmentBlocked } from './spatial.mjs';
@@ -210,6 +212,7 @@ function surroundings(dt){
  player.getAt(0).setAlpha(run.shield>0?.65+.35*Math.cos(16*run.shield):1);
 }
 function outOfHealth(cause='Inanición'){
+ if(['calling','battle'].includes(shrine.stage)){shrine.stage='quiet';chant=0}
  resetBattle();
  player.body.setVelocity(0,0);
  cast=null;run.cause=cause;run.deaths++;run.cook=0;
@@ -443,6 +446,7 @@ const research=[['Madera',5],['Fibras',5],['Piedra',10],['Herramientas básicas'
 const goals=[['Recolecta 5 maderas','wood',5],['Recolecta 5 piedras','stone',5],['Fabrica 4 palos','stick',4],['Fabrica una cuerda','rope'],['Fabrica un hacha','axe'],['Fabrica un pico','pickaxe'],['Coloca una mesa','+workbench'],['Fabrica una herramienta de piedra','stoneTool'],['Coloca un banco de carpintería','+bench'],['Coloca un cofre','+chest'],['Sobrevive tres días','days',3]];
 goals.push(['Fabrica una caña','rod'],['Captura cinco peces','fishing',5],['Cocina pescado','fishMeal'],['Descubre tres especies','species',3]);
 const emptySlots=()=>Array(15).fill(null);
+let shrine,ruins,blocks,chant=0;
 let z,scene,selected=0,hand,placing,ghost,hitBar,halo,sprites=[],artMap={},audioCtx,callbacks=[],ticks=0,hold=null;
 const {tone,soundscape}=createAudio(()=>audioCtx,()=>z,()=>clock,()=>player);
 const sum=(a,k)=>a.reduce((n,o)=>n+(o?.k===k?o.n:0),0);
@@ -482,6 +486,7 @@ function init3(){bag={...defaults,...bag};
  z.farm??=[];
  z.combat??={weapon:'fists',life:{},fallen:{},kills:{},seen:{}};
  if(!available(z,z.look))z.look=0;
+ shrine=sanctuaryState(z);blocks=shrineWalls(shrine);
  z.field??={entries:{}};
  syncBonds(z.field,z.bonds);
  if(!z.initialized){
@@ -678,6 +683,9 @@ function worldObjects(edit=true){
  localFarm=farmIndex(...bounds);localSites=siteIndex(...bounds);
  sprites.forEach(s=>s.destroy());sprites=[];
  barriers.clear(true,true);drawFarm();
+ if(reserved(shrine,{x:bounds[0],y:bounds[1],w:bounds[2]-bounds[0],h:bounds[3]-bounds[1]})){
+  for(const b of blocks)barriers.add(scene.add.zone(b.x,b.y,b.w,b.h));
+ }
  for(const o of [...localSites,...floorIndex(...bounds)]){
  const k=o.k||o.o.k,d=o.k?siteSize[k]:{width:26,height:26};
  if(o.k&&o.k!=='fire'){
@@ -695,6 +703,7 @@ function locationAt(p){
  const b=footprint({k,x,y});
  let reason='';
  if(b.x<16||b.y<68||x+d.width/2>scene.physics.world.bounds.right||y>scene.physics.world.bounds.bottom)reason='Fuera del terreno';
+ else if(reserved(shrine,b))reason='Santuario protegido';
  else if(b.x<211&&y>=449+b.x*.48&&b.y<562)reason='Orilla del río';
  else if(intersects(b,{x:519,y:66,w:218,h:26},3)||intersects(b,{x:626,y:115,w:54,h:28},4))reason='Campamento';
  else if(intersects(b,{x:432,y:263,w:36,h:28}))reason='Punto de reaparición';
@@ -733,7 +742,7 @@ function placeTime(){
 }
 // Older saves may have the player standing inside the new, wider bench.
 function clearSavedPosition(){
- const solids=z.sites.filter(o=>o.k!=='fire').map(footprint).concat(z.farm.filter(p=>!p.open).map(farmBox));
+ const solids=blocks.map(b=>({...b,x:b.x-b.w/2,y:b.y-b.h/2})).concat(z.sites.filter(o=>o.k!=='fire').map(footprint).concat(z.farm.filter(p=>!p.open).map(farmBox)));
  const free=(x,y)=>x>=25&&y>=78&&!(x<210&&y>450+x*.51&&y<565)&&!solids.some(b=>intersects({x:x-9,y:y-10,w:18,h:10},b));
  if(free(player.x,player.y))return;
  for(let r=4;r<=160;r+=4)for(let a=0;a<16;a++){
@@ -926,6 +935,7 @@ function farmCheck(parts){
  for(const p of parts){
   const b=farmBox(p);
   if(b.x<Math.max(16,cam.scrollX)||b.y<Math.max(68,cam.scrollY)||b.x+b.w>cam.scrollX+900||b.y+b.h>cam.scrollY+560)return 'Fuera del terreno visible';
+  if(reserved(shrine,b))return 'Santuario protegido';
   if(b.x<211&&b.y+b.h>449+b.x*.48&&b.y<562)return 'Orilla del río';
   if([{x:519,y:66,w:218,h:26},{x:626,y:112,w:54,h:32},{x:432,y:263,w:36,h:28}].some(r=>intersects(b,r,3)))return 'Zona reservada';
   if(intersects(b,{x:player.x-9,y:player.y-10,w:18,h:10},2))return 'Estás en medio';
@@ -1032,10 +1042,12 @@ const currentWeapon=()=>itemReady(z.combat.weapon)?z.combat.weapon:'fists';
 const fighters=()=>[...wildlife.live.values(),...special.values()].filter(a=>hostile(a,z.bonds)&&!a.down);
 const visibleFoes=()=>fighters().filter(a=>distanceTo(a)<365);
 function pathClear(a,b){
+ if((a.id==='warden'||b.id==='warden')&&(!arenaInside(shrine,player)||shrine.stage!=='battle'))return false;
  if(segmentBlocked(solidIndex,a,b,3))return false;
  const n=Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/6);
  for(let i=1;i<=n;i++){
   const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;
+  if(reserved(shrine,{x,y,w:1,h:1})&&blocks.some(b=>Math.abs(b.x-x)<b.w/2&&Math.abs(b.y-y)<b.h/2))return false;
   if((x<210&&y>450+x*.51&&y<565)||pasture.at({x,y}))return false;
 
  }
@@ -1073,7 +1085,7 @@ function combatMenu(){
   return '<div class="kit">'+icon(k)+'<div><b>'+names[k]+'</b><br><small>'+(a?a[1]+' daño · '+a[2]+' px':descriptions[k])+'</small></div>'+
    (a&&o?B(currentWeapon()===k?'En uso':'Equipar',()=>choose(k),'green'):'')+B('Fabricar',()=>openCraft(k))+'</div>';
  }).join('');
- page('COMBATE · H','<div class="split"><section>'+list+B('Usar puños',()=>choose('fists'))+'</section><section>'+B('Personalizar · '+outfits[z.look],wardrobe,'green')+'<h3>'+arsenal[currentWeapon()][0]+' · '+Math.round(energy)+' de resistencia</h3><p>J · Ataca al hostil más cercano a tu alcance. El arco consume una flecha.</p><p>K · Mantén para bloquear con escudo. Pulsa justo antes del golpe para aturdir.</p><p>L + dirección · Esquiva la zona marcada. Sin dirección, retrocedes.</p><p>La armadura y el escudo se usan automáticamente si están en buen estado.</p><p>Flechas · '+bag.arrow+'<br>Escudo · '+(itemReady('shield')?.life||0)+' usos<br>Armadura · '+(itemReady('armor')?.life||0)+' usos</p><p>B · Consulta las amenazas. El Guardián vigila la sierra al este del pinar.</p></section></div>');
+ page('COMBATE · H','<div class="split"><section>'+list+B('Usar puños',()=>choose('fists'))+'</section><section>'+B('Personalizar · '+outfits[z.look],wardrobe,'green')+'<h3>'+arsenal[currentWeapon()][0]+' · '+Math.round(energy)+' de resistencia</h3><p>J · Ataca al hostil más cercano a tu alcance. El arco consume una flecha.</p><p>K · Mantén para bloquear con escudo. Pulsa justo antes del golpe para aturdir.</p><p>L + dirección · Esquiva la zona marcada. Sin dirección, retrocedes.</p><p>La armadura y el escudo se usan automáticamente si están en buen estado.</p><p>Flechas · '+bag.arrow+'<br>Escudo · '+(itemReady('shield')?.life||0)+' usos<br>Armadura · '+(itemReady('armor')?.life||0)+' usos</p><p>B · Consulta las amenazas. Santuario al este del pinar · Altar en X '+shrine.x+' / Y '+(shrine.y-100)+'. Pulsa E para invocar al Guardián.</p></section></div>');
 }
 function resetBattle(){
  if(player)player.getAt(0).setAngle(0);ui('combatBar').hidden=true;
@@ -1121,8 +1133,9 @@ function combatKey(code){
   fx.defeat(target,special.has(target.id));target.down=true;target.graphic.setVisible(false);target.engaged=false;
   const loot=foes[target.id][7];
   cullFoe(target);
-  grant(loot);notify(foes[target.id][0]+' · '+farmCost(loot));
-  if(target.id==='warden')award(60,'Guardián de la Brasa');
+  if(target.id==='warden'){
+   changeStage(shrine,'battle','reward');award(60,'Victoria · Abre el cofre del altar con E');
+  }else{grant(loot);notify(foes[target.id][0]+' · '+farmCost(loot))}
  }else if(f.phase==='idle')f.phase='chase';
  draw3();save(true);
 }
@@ -1163,7 +1176,9 @@ function battleTick(dt){
  const c=z.combat,g=battleFX;g.clear();
  const hour=(settings.startMinute+clock)%1440/60;
  for(const lair of lairs){
-  const {id,x,y}=lair;
+  const id=lair.id;
+  if(id==='warden'&&shrine.stage!=='battle'){special.get(id)?.graphic.destroy();special.delete(id);continue}
+  const x=id==='warden'?shrine.x:lair.x,y=id==='warden'?shrine.y:lair.y;
   const active=Math.hypot(x-player.x,y-player.y)<590&&(id!=='shade'||hour>=20||hour<5);
   if(!active){special.get(id)?.graphic.destroy();special.delete(id);continue}
   if(!special.has(id)){
@@ -1187,10 +1202,12 @@ function battleTick(dt){
   if(a.down)continue;
   if(fallen){delete c.fallen[a.uid];delete c.life[a.uid];a.fight=null}
   const d=distanceTo(a);
+  if(id!=='warden'&&arenaInside(shrine,player)){cullFoe(a);continue}
   if(d>365){if(a.engaged)cullFoe(a);continue}
   const f=a.fight??=encounter(id);
   if(c.life[a.uid]!==undefined&&f.hp===def[1])f.hp=c.life[a.uid];
   const safe=run.shield>0||!!pasture.at(player)||!!pasture.at(a)||!pathClear(a,player);
+  if(id==='warden'&&f.phase==='idle'&&!safe)f.phase='chase';
   const plan=advanceCombat(f,a,player,dt,safe);
   a.engaged=plan.action!=='idle';
   if(plan.action==='chase'){
@@ -1544,8 +1561,8 @@ function updateMap(time){
  view.toggle('lower',player.y-Y>460&&Math.abs(player.x-X-450)<285);
  view.toggle('corner',player.y-Y<165&&player.x-X>670);
  view.toggle('upper',player.y-Y<120&&player.x-X<320);
- if(!placing&&performance.now()>messageUntil){
-  const hint=ui('near').textContent;
+ if(!placing&&(performance.now()>messageUntil||shrineHint()&&ui('message').textContent.startsWith('E · Interactuar'))){
+  const hint=shrineHint()||(arenaInside(shrine,player)&&['quiet','reward'].includes(shrine.stage)?'Acércate al altar del norte · E':ui('near').textContent);
   if(hint&&hint!==ui('message').textContent)ui('message').textContent=hint
  }
  const ctx=ui('forestMap').getContext('2d'),textures=player.scene.textures;
@@ -1561,6 +1578,12 @@ function updateMap(time){
  stamp(textures.get('campfire').getSourceImage(),653,141,15);
  for(const s of localSites)stamp(itemArt[s.k],s.x,s.y,16);
  for(const p of run.lost)stamp(itemArt.bag,p.x,p.y,15);
+ if(shrine.found){
+  const x=Math.max(9,Math.min(216,Math.round((shrine.x-X)/4))),y=Math.max(14,Math.min(132,Math.round((shrine.y-114-Y)/4)));
+  ctx.fillStyle='#321b2b';ctx.fillRect(x-8,y-10,16,17);
+  ctx.strokeStyle='#f7bf5b';ctx.strokeRect(x-8,y-10,16,17);
+  stamp(itemArt[shrine.stage==='reward'?'chest':'flameHeart'],X+4*x,Y+4*(y+5),13);
+ }
  // Keep a visible bearing to the starting camp when it leaves the map.
  if(X>653||Y>141){
  const vx=653-player.x,vy=141-player.y;
@@ -1662,6 +1685,7 @@ function streamWorld(s,plants,place,wildlife){
  const px=x+31+i%4*112+Math.floor(rand()*54),py=y+38+Math.floor(i/4)*92+Math.floor(rand()*53);
  const type=choices[kind][Math.floor(rand()*5)],scale=.46+rand()*.14;
  if(kind===1&&rand()<.24||px<210&&py>426+px*.42&&py<625)continue;
+ if(reserved(shrine,{x:px-35,y:py-85,w:70,h:95}))continue;
  place(type==='fruit'?'oak':type==='mushroom'?'loot-mushroom':type,px,py,type==='mushroom'?2.6:scale,type);
  const r=resources.at(-1);r.uid=id+':'+i;members.push(r);
  if(kind===2&&type==='tree')r.container.getAt(1).setTint(0x8ce4d5).setScale(scale*.76,scale*1.18);
@@ -1908,6 +1932,7 @@ function create(){
  s.physics.add.existing(player);player.body.setSize(18,10,false).setOffset(-9,-10);player.body.setCollideWorldBounds(true);
  indexStructures();
  wildlife=createFauna(s,entities,faunaState,depthFor,(x,y)=>{
+  if(reserved(shrine,{x,y,w:1,h:1})&&(arenaInside(shrine,{x,y})||blocks.some(b=>Math.abs(x-b.x)<b.w/2&&Math.abs(y-b.y)<b.h/2)))return true;
   if(segmentBlocked(solidIndex,{x,y},{x,y},4))return true;
   if(x<210&&y>450+x*.51&&y<565)return true;
   if(resources.some(r=>r.active&&Math.abs(r.x-x)<(r.type==="tree"?31:18)&&y>r.y-(r.type==="tree"?64:12)&&y<r.y+12))return true;
@@ -1926,11 +1951,42 @@ function create(){
  }else started=true;say('E · Interactuar   I · Mochila   F · Comer');
 }
 function inMenu(){return document.getElementById('modal').style.display==='flex'}
+function shrineHint(){
+ if(!nearAltar(shrine,player))return '';
+ return {quiet:'E · Despertar al Guardián',calling:'Las runas se encienden…',battle:'Guardián de la Brasa',reward:'E · Abrir cofre de la Primera Llama',claimed:'Santuario en calma · Cofre abierto'}[shrine.stage];
+}
+function altar(){
+ if(shrine.stage==='quiet'){
+  page('SANTUARIO DE LA PRIMERA LLAMA','<p>Al despertar al Guardián, las runas marcarán el inicio del combate. Puedes retirarte por el sur y regresar. El daño causado se conserva.</p>'+
+   B('Despertar al Guardián',()=>{if(changeStage(shrine,'quiet','calling')){chant=0;closeModal();save(true)}},'green')+B('Volver',closeModal));
+ }else if(changeStage(shrine,'reward','claimed')){
+  ruins?.open(clock);const loot=foes.warden[7];grant(loot);
+  say('Cofre abierto · '+farmCost(loot));notify('H · Personalizar para usar el Corazón');
+ }else say(shrineHint());
+}
+function shrineTick(dt){
+ const s=shrine,cam=scene.cameras.main;
+ if((s.stage==='battle'||s.stage==='calling')&&(!hp||!arenaInside(s,player))){
+  s.stage='quiet';chant=0;save(true);
+  if(hp)say('Invocación detenida · Vuelve al altar para continuar');
+ }
+ if(!reserved(s,{x:cam.scrollX,y:cam.scrollY,w:900,h:560})){
+  ruins?.destroy();ruins=null;return;
+ }
+ ruins??=shrineArt(scene,s);
+ if(!s.found&&started){s.found=true;notify('Descubriste el Santuario de la Primera Llama');save(true)}
+ if(s.stage==='calling'){
+  chant+=dt;
+  if(chant>=2.4){changeStage(s,'calling','battle');save(true)}
+ }
+ ruins.tick(clock,s.stage==='calling'?chant/2.4:1,s.stage==='battle'&&z.combat.life.warden<=140);
+}
 function gather(){
  if(cast||action||meal||placing||inMenu()||!hp)return;
  const idx=nearestPack();if(idx>=0){recover(idx);return}
  const floor=z.floor.findIndex(a=>distanceTo(a)<52);
  if(floor>=0){let o=z.floor[floor].o;if(!insert(z.slots,o))z.floor.splice(floor,1);else say('Mochila llena');worldObjects();persist();return}
+ if(nearAltar(shrine,player))return altar();
  const site=nearestSite();
  if(site){interact(site);return}
  if(fireDistance()<=66){interact({k:'fire',fixed:true});return}
@@ -2026,6 +2082,10 @@ function update(time,delta){
    else if(player.body.prev.x+9>=210)player.body.reset(210,player.y);
    else player.body.reset(player.x,bank)
   }
+  // Keep the foot anchor on the front edge even after a long physics step.
+  if(Math.abs(player.x-shrine.x)<80&&player.y>=shrine.y-120&&player.y<shrine.y-95){
+   player.body.reset(player.x,shrine.y-95);
+  }
   followWorld();updateMap(time)
  }
  if(!player)return;
@@ -2043,7 +2103,7 @@ function update(time,delta){
  if(farmTimer>=1){ranchTick(pasture,Object.values(z.bonds).filter(a=>stage(a,clock)===2),1);farmTimer-=1}
  wildlife.environment({resources,player,time:clock,penAt:pasture.at,blockedPath:(a,b)=>segmentBlocked(solidIndex,a,b,4),hour:(clock+settings.startMinute)%1440/60,
   storm:weatherAt(clock)===3,running:mode===2,noise:impactNoise?.until>clock?impactNoise:null},Math.min(delta,80)/1000);
- battleTick(Math.min(delta,80)/1000);if(!hp)return;
+ shrineTick(Math.min(delta,80)/1000);battleTick(Math.min(delta,80)/1000);if(!hp)return;
  fieldTick(Math.min(delta,100)/1000);
  entities.tick(delta,player.scene.cameras.main,player);skyTick();delta=Math.min(delta,100);tick3(delta/1000);
  natureTick(delta);animateHarvest(delta);seasons(delta/1000);surroundings(delta/1000);if(!hp)return;
