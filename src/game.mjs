@@ -1,3 +1,4 @@
+import {sizes,packs,parts,extraGear,partOf,changePack,worn,dress,loadKit,gearStats,kitArt} from './kit.mjs';
 import { advanceWarden,attackNames } from './warden.mjs';
 import { drawWarden,shatterWarden } from './wardenArt.mjs';
 import { prepareRanks,ranks,nextHealth,summonRank,rankVictory,retreat,altarLoot,sanctuaryState,reserved,arenaInside,nearAltar,shrineWalls,changeStage } from './sanctuary.mjs';
@@ -33,11 +34,12 @@ const atlasSrc='assets/atlas.webp';
 function icon(k){return '<i aria-hidden="true" class="px px-'+k+'"></i>'}
 Object.assign(names,{axe:'Hacha de madera',pickaxe:'Pico de madera',saxe:'Hacha de piedra',spick:'Pico de piedra',bench:'Carpintería',fire:'Fogata',chest:'Cofre',stick:'Palo',board:'Tabla',rope:'Cuerda',blade:'Piedra afilada',wax:'Resina',seed:'Semilla',coal:'Carbón',torch:'Antorcha',sickle:'Hoz',hammer:'Martillo',knife:'Cuchillo',shovel:'Pala'});
 Object.assign(names,tackle,ranchNames,{sword:'Espada',spear:'Lanza',bow:'Arco',arrow:'Flecha',shield:'Escudo',armor:'Armadura',hide:'Piel',cinderShard:'Fragmento de Ascua',flameHeart:'Corazón de la Llama'});
+for(const [k,[name]] of Object.entries(extraGear))names[k]=name;
 species.forEach(([name],i)=>{names['fish'+i]=name;names['grill'+i]=name+' a la brasa'});
 for(const k in names)defaults[k]??=0;
 bag={...defaults};
 const icons=Object.fromEntries(Object.keys(names).map(k=>[k,icon(k)]));
-sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);battleArt(itemArt);new Phaser.Game(config)};
+sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);battleArt(itemArt);kitArt(itemArt);new Phaser.Game(config)};
 const ui=id=>document.getElementById(id);
 let night=0,hp=100,food=100,preferred='berries',equipped='auto',timer=0,hurt=0,starve=0,clock=0,auto=0,restored={},meal=null,ready=false,lastHUD='',faunaState=[];
 
@@ -207,7 +209,7 @@ function surroundings(dt){
  ui('pan').hidden=!run.cook;ui('pan').value=3-run.cook;
  if(burning()&&!run.shield){
   run.fire+=dt;
-  if(run.fire>=1){run.fire-=1;changeHP(-5,'Fuego');if(!hp)return}
+  if(run.fire>=1){run.fire-=1;changeHP(-5*(1-gearStats(kitKeys()).fire/100),'Fuego');if(!hp)return}
  }else run.fire=0;
  const hint=run.shield?'Protección · '+Math.ceil(run.shield)+' s':burning()?'¡Fuego! Sal de las llamas':run.cook?'Cocinando…':food===0?'Inanición · Come ahora':food<=20?'Hambre crítica · F para comer':hp<=20?'Vida crítica':'';
  if(hint!==warning){ui('danger').textContent=warning=hint}
@@ -341,7 +343,7 @@ let closing,job;
 function stopJob(){
  clearTimeout(job);job=null
 }
-function modal(title,html){guarding=false;calls.stop();overlay.classList.remove("fieldOpen");if(placing)cancelPlace();reelStop=null;overlay.classList.remove("angling");drawer(false);ui('radar').classList.remove('large');overlay.classList.remove('welcome','brandDialog');
+function modal(title,html){clearInterval(portraitTimer);overlay.classList.remove('forge');guarding=false;calls.stop();overlay.classList.remove("fieldOpen");if(placing)cancelPlace();reelStop=null;overlay.classList.remove("angling");drawer(false);ui('radar').classList.remove('large');overlay.classList.remove('welcome','brandDialog');
  ui('close').hidden=!hp;
  stopJob();clearTimeout(closing);overlay.classList.remove('pack','newpage','book','tech','leather');
  overlay.classList.remove('leaving');
@@ -349,7 +351,7 @@ function modal(title,html){guarding=false;calls.stop();overlay.classList.remove(
  document.getElementById('modal-content').innerHTML=html;
  overlay.style.display='flex';
 }
-function closeModal(){calls.stop();if(!hp)return;
+function closeModal(){clearInterval(portraitTimer);calls.stop();if(!hp)return;
  if(frontMenu){if(!overlay.classList.contains('welcome'))titleScreen();return}reelStop=null;
  if(overlay.classList.contains('leaving'))return;
  stopJob();overlay.classList.add('leaving');
@@ -369,7 +371,7 @@ function receive(items){
 function can(cost){return Object.entries(cost).every(([k,v])=>bag[k]>=v)}
 function costText(cost){return Object.entries(cost).map(([k,v])=>icons[k]+' '+v).join('　')}
 function drawPack(c){
-const ink='#1b101a',gold='#ffc265',tan='#b9622e',hi='#e68c42',lo='#70331e';
+const ink='#1b101a',gold='#ffc265',level=sizes.indexOf(z.slots.length),[,tan,hi,lo]=packs[level],extra=(z.slots.length/5-3)*35;
 function r(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
 function box(x,y,w,h,col,b=2){
  r(x+b,y,w-2*b,h,col);r(x,y+b,w,h-2*b,col);
@@ -383,7 +385,7 @@ leather(79,3,67,40);box(87,11,51,31,ink,4);box(89,13,47,30,'#192622',3);
 for(let x of [3,187]){
  leather(x,77,35,79);leather(x,79,35,23);r(x+5,102,22,2,lo);r(x+6,111,23,1,hi)
 }
-leather(15,21,195,160);leather(18,17,189,42);
+leather(15,21,195,160+extra);leather(18,17,189,42);
 for(let x of [35,176]){
  box(x,17,15,44,ink);r(x+2,18,11,40,'#713420');r(x+3,18,2,38,'#ab5229');r(x+10,18,1,38,'#552219');
  for(let y of [22,28,34,53])r(x+6,y,3,2,ink);
@@ -391,9 +393,12 @@ for(let x of [35,176]){
 }
 box(55,27,115,21,lo);box(56,28,113,18,ink);box(57,29,111,16,'#412129');
 for(let x of [60,162]){r(x,36,3,3,lo);r(x,35,2,2,gold)}
-box(20,61,185,113,'#4e2421',4);box(21,62,183,110,'#db8040',3);box(22,63,181,108,'#804022');
-for(let i=27;i<197;i+=5)r(i,174,3,1,hi)
-for(let i=0;i<15;i++){
+if(level===2)for(let x=20;x<207;x+=12)box(x,18,5,5,hi);
+if(level===3){box(55,3,115,16,ink);box(57,5,111,12,'#dcb077');for(let x of [75,145])r(x,4,7,14,lo)}
+if(level===4){box(100,2,25,24,ink);box(102,4,21,20,gold);box(106,10,13,12,'#f34415');r(111,6,4,13,'#fff199')}
+box(20,61,185,113+extra,lo,4);box(21,62,183,110+extra,hi,3);box(22,63,181,108+extra,lo);
+for(let i=27;i<197;i+=5)r(i,174+extra,3,1,hi)
+for(let i=0;i<z.slots.length;i++){
  let x=24+i%5*36,y=65+Math.floor(i/5)*35;
  box(x,y,33,33,'#e18b43');box(x,y,33,32,ink);box(x+1,y+1,31,30,'#211b29');box(x+2,y+3,29,28,'#332c39');
 }
@@ -444,6 +449,7 @@ Object.assign(product,{
  shield:[1,{wood:5,fiber:2},-1],armor:[1,{hide:2,fiber:4},-1]
 });
 Object.assign(descriptions,{sword:'Espada rápida · H para equipar.',spear:'Mayor alcance y daño · H para equipar.',bow:'Dispara con J. Requiere flechas.',arrow:'Munición del arco.',shield:'Mantén K para bloquear.',armor:'Reduce el daño un 35 %.',hide:'Se usa para confeccionar armaduras.',cinderShard:'Brasa recuperada de la sierra.',flameHeart:'Trofeo del Guardián de la Brasa.'});
+for(const [k,[name,slot,cost,desc]] of Object.entries(extraGear)){product[k]=[1,cost,-1];limits[k]=80;descriptions[k]=desc}
 const research=[['Madera',5],['Fibras',5],['Piedra',10],['Herramientas básicas',15,0,1],['Mesa de trabajo',20,3],['Carpintería',30,4],['Herramientas de piedra',35,4,2],['Técnicas agrícolas',25,6],['Almacenamiento',20,5],['Iluminación',15,4]];
 const goals=[['Recolecta 5 maderas','wood',5],['Recolecta 5 piedras','stone',5],['Fabrica 4 palos','stick',4],['Fabrica una cuerda','rope'],['Fabrica un hacha','axe'],['Fabrica un pico','pickaxe'],['Coloca una mesa','+workbench'],['Fabrica una herramienta de piedra','stoneTool'],['Coloca un banco de carpintería','+bench'],['Coloca un cofre','+chest'],['Sobrevive tres días','days',3]];
 goals.push(['Fabrica una caña','rod'],['Captura cinco peces','fishing',5],['Cocina pescado','fishMeal'],['Descubre tres especies','species',3]);
@@ -456,7 +462,7 @@ const cap=k=>k==='torch'?16:limits[k]?1:stations.includes(k)?5:foods[k]||k==='ro
 const tool=o=>o&&limits[o.k];
 const pieces=(o)=>o.k==='torch'&&o.life<600?1:cap(o.k);
 function insert(a,o){
- for(let b of a)if(b?.k===o.k&&b.life===o.life&&o.n){let n=Math.min(o.n,pieces(b)-b.n);o.n-=n;b.n+=n}
+ for(let b of a)if(!o.worn&&!b?.worn&&b?.k===o.k&&b.life===o.life&&o.n){let n=Math.min(o.n,pieces(b)-b.n);o.n-=n;b.n+=n}
  while(o.n&&a.includes(null)){let n=Math.min(o.n,pieces(o));a[a.indexOf(null)]={...o,n};o.n-=n}
  return o.n
 }
@@ -465,7 +471,7 @@ function sync(){
  for(let k in names){
  let n=(bag[k]||0)-sum(z.slots,k);
  if(n>0){const o={k,n,life:limits[k]||0};if(insert(z.slots,o)){drop(o);bag[k]-=o.n;say('Mochila llena · Libera espacio y pulsa E')}}
- if(n<0)for(let i=14;i>=0&&n<0;i--){let o=z.slots[i];if(o?.k===k){const v=Math.min(o.n,-n);o.n-=v;n+=v;if(!o.n)z.slots[i]=null}}
+ if(n<0)for(let i=z.slots.length-1;i>=0&&n<0;i--){let o=z.slots[i];if(o?.k===k){const v=Math.min(o.n,-n);o.n-=v;n+=v;if(!o.n)z.slots[i]=null}}
  }
 }
 function recount(){for(let k in names)bag[k]=sum(z.slots,k)}
@@ -495,12 +501,12 @@ function init3(){bag={...defaults,...bag};
   z.initialized=true;
   for(const k of Object.keys(bag))if(bag[k]){track(k,bag[k],product[k]?'make':'find');if(k==='axe'||k==='pickaxe'||k==='workbench')z.tech=[0,1,3,4]}
  }
- selected=z.sel||0;sync();goalsTick();
+ selected=z.sel||0;sync();loadKit(z,equipped);goalsTick();
 }
 const label=o=>names[o.k]+' × '+o.n+(tool(o)?' · '+Math.ceil(o.life)+' / '+tool(o):'');
 function tile(o,i,selected=false){
  let p=tool(o)?o.life/tool(o):0;
- return '<button class="cell '+(selected?'active':'')+'" data-idx="'+i+'" draggable="'+!!o+'" title="'+(o?label(o):'Vacío')+'">'+(o?icon(o.k)+(o.n>1||!tool(o)?'<b>'+o.n+'</b>':'')+(tool(o)?'<em><u style="width:'+100*p+'%;background:'+(p>.6?'#86d247':p>.3?'#f8ce45':p>.1?'#f38c34':'#fa4847')+'"></u></em>':''):'')+'</button>'
+ return '<button class="cell '+(selected?'active':'')+(o?.worn?' wearing':'')+'" data-idx="'+i+'" draggable="'+!!o+'" title="'+(o?label(o):'Vacío')+'">'+(o?icon(o.k)+(o.n>1||!tool(o)?'<b>'+o.n+'</b>':'')+(tool(o)?'<em><u style="width:'+100*p+'%;background:'+(p>.6?'#86d247':p>.3?'#f8ce45':p>.1?'#f38c34':'#fa4847')+'"></u></em>':''):'')+'</button>'
 }
 function grid(a,id,sel){return '<div class="slots" id="'+id+'">'+a.map((o,i)=>tile(o,i,i===sel)).join('')+'</div>'}
 function hotItem(i=selected){const k=z.hot[i];return z.slots.find(o=>o?.k===k&&(!tool(o)||o.life>0))||z.slots.find(o=>o?.k===k)}
@@ -512,23 +518,22 @@ function draw3(){
  goalsTick();paint()
 }
 function selectHot(i){if(cast)return;
- if(placing)cancelPlace();if(i===selected&&z.lit){z.lit=false;ui('torch').textContent='';save(true);return}
+ if(placing)cancelPlace();if(i===selected&&z.lit&&z.hot[i]==='torch'){dress(z,5,null);draw3();ui('torch').textContent='';save(true);return}
  if(inMenu()||!hp)return;
  z.sel=selected=i;
- const o=hotItem();equipped=tool(o)?o.k:'auto';if(arsenal[equipped])z.combat.weapon=equipped;
- z.lit=false;
+ const o=hotItem();equipped=tool(o)?o.k:'auto';if(o?.life&&o.k!=='torch')dress(z,partOf(o.k),o);
  if(o){
  if(foods[o.k])preferred=o.k;
  if(stations.includes(o.k)){beginPlace(z.slots.indexOf(o));draw3();return}
  else if(o.k==='torch'&&o.life>0){
  if(o.n>1){if(!z.slots.includes(null)){say('Libera una casilla para encender la antorcha');draw3();return};o.n--;z.slots[z.slots.indexOf(null)]={k:'torch',life:600,n:1}}
- z.lit=true
+ dress(z,5,z.slots.find(a=>a?.k==='torch'&&a.n===1&&a.life>0))
  }
  say(label(o))
  }else say('Casilla vacía · Asigna un objeto desde la mochila')
  draw3();save(true)
 }
-function persist(){recount();draw3();save(true)}
+function persist(){equipped=worn(z,4)?.k||'auto';if(worn(z,5)?.k!=='torch')z.lit=false;recount();draw3();save(true)}
 function B(txt,fn,style='',disabled=false){return '<button class="'+style+'" data-do="'+(callbacks.push(fn)-1)+'" '+(disabled?'disabled':'')+'>'+txt+'</button>'}
 function page(title,body,style='leather'){
  modal(title,body);overlay.classList.add('newpage',style);
@@ -545,16 +550,16 @@ function openInventory(i=0){if(frontMenu)return;
  side='<h3>'+icon(k)+' '+names[k]+'</h3><p>'+o.n+' / '+pieces(o)+' · '+(descriptions[k]||usage(k))+'</p>';
  if(tool(o))side+='<p>'+Math.ceil(o.life)+' / '+tool(o)+(k==='torch'?' s':' usos')+'</p>';
  if(foods[k])side+=B('Comer',()=>eat(k),'green',food>99)+B('Asignar a F',()=>{preferred=k;persist();closeModal()});
- if(tool(o))side+=B('Equipar',()=>{z.hot[selected]=k;equipped=k;if(arsenal[k])z.combat.weapon=k;z.lit=false;if(k==='torch'){closeModal();setTimeout(()=>selectHot(selected),180)}else{persist();closeModal()}},'green',!o.life)+B('Taller',()=>repair(i));
+ if(tool(o))side+=B(o.worn?'Desequipar':'Equipar',()=>{const err=equipSlot(partOf(k),o.worn?null:o);if(err)character(partOf(k),i,err);else closeModal()},'green',!o.life)+B('Comparar',()=>character(partOf(k),i))+(k==='torch'?'':B('Taller',()=>repair(i)));
  if(stations.includes(k))side+=B('Colocar',()=>beginPlace(i),'green');
  if(o.n>1)side+='<div>Dividir · <input type="number" id="part" min="1" max="'+(o.n-1)+'" value="'+Math.floor(o.n/2)+'">'+B('Dividir',()=>{let n=Math.floor(+ui('part').value);if(n>0&&n<o.n){o.n-=n;a[a.indexOf(null)]={...o,n};persist();openInventory(i)}},'',!a.includes(null))+'</div>';
  side+=B('Soltar',()=>{discard(i);openInventory(i)})+'<h4>Asignar al cinturón</h4>'+z.hot.map((_,j)=>B(j+1,()=>{z.hot[j]=k;persist();openInventory(i)},z.hot[j]===k?'green':'')).join('')
  }
- page(icon('bag')+' MOCHILA · '+a.filter(Boolean).length+'/15','<div class="split"><div><div class="leatherPack"><canvas width="225" height="185"></canvas><strong>INVENTARIO</strong>'+grid(a,'personal',i)+'</div>'+B('Ordenar',()=>{sortBag(a);persist();openInventory(0)})+'<small> Arrastra para mover.</small></div><section>'+side+'</section></div>');
+ page(icon('bag')+' MOCHILA · '+a.filter(Boolean).length+'/'+a.length,'<div class="split"><div>'+B('Mejoras',()=>packMenu())+B('Personaje · U',()=>character())+'<div class="bagScroll"><div class="leatherPack"><canvas width="225" height="'+(185+(a.length/5-3)*35)+'"></canvas><strong>'+packs[sizes.indexOf(a.length)][0]+'</strong>'+grid(a,'personal',i)+'</div></div>'+B('Ordenar',()=>{sortBag(a);persist();openInventory(0)})+'<small> Arrastra para mover.</small></div><section>'+side+'</section></div>');
  drawPack(card.querySelector('.leatherPack canvas').getContext('2d'));
  bindGrid('personal',a,i=>openInventory(i),()=>openInventory(i))
 }
-function discard(i){const o=z.slots[i];if(!o)return;drop(o);z.slots[i]=null;persist()}
+function discard(i){const o=z.slots[i];if(!o)return;delete o.worn;drop(o);z.slots[i]=null;persist()}
 function sortBag(a){const all=a.filter(Boolean).sort((a,b)=>names[a.k].localeCompare(names[b.k]));a.fill(null);all.forEach(o=>insert(a,o))}
 let dragging;
 function bindGrid(id,a,click,redraw){
@@ -566,20 +571,20 @@ function bindGrid(id,a,click,redraw){
  const {a:from,i:j}=dragging;dragging=null;
  if(a===from&&i===j)return;
  const o=from[j],p=a[i];if(!o)return;
- if(p&&p.k===o.k&&o.life===p.life&&p.n<pieces(p)){const n=Math.min(o.n,pieces(p)-p.n);p.n+=n;o.n-=n;if(!o.n)from[j]=null}
- else [from[j],a[i]]=[p,o];
+ if(p&&!o.worn&&!p.worn&&p.k===o.k&&o.life===p.life&&p.n<pieces(p)){const n=Math.min(o.n,pieces(p)-p.n);p.n+=n;o.n-=n;if(!o.n)from[j]=null}
+ else {if(from!==a){delete o.worn;if(p)delete p.worn} [from[j],a[i]]=[p,o]}
  persist();redraw()}
  })
 }
 function chest(s){
- function move(a,i,b){const o=a[i];if(o&&!insert(b,o))a[i]=null}
+ function move(a,i,b){const o=a[i];if(o){const copy={...o,worn:false};if(!insert(b,copy))a[i]=null;else o.n=copy.n}}
  const view=()=>{persist();chest(s)};
  page(icon('chest')+' '+s.name,'<div class="split"><section><h3>Mochila</h3>'+grid(z.slots,'left')+'</section><section><h3>Cofre</h3>'+grid(s.slots,'right')+'</section></div><p>Clic o Mayús + clic para transferir. Arrastra para intercambiar.</p>'+
  B('Ordenar',()=>{sortBag(s.slots);view()})+B('Transferir materiales',()=>{z.slots.forEach((o,i)=>{if(o&&!tool(o)&&!foods[o.k]&&!stations.includes(o.k))move(z.slots,i,s.slots)});view()},'green')+
  B('Renombrar',()=>{let n=prompt('Nombre del cofre',s.name);if(n?.trim())s.name=n.replace(/[^\p{L}\d _-]/gu,'').slice(0,20)||'Cofre';view()})+B('Recoger',()=>take(s),'',s.slots.some(Boolean)));
  bindGrid('left',z.slots,i=>{move(z.slots,i,s.slots);view()},view);bindGrid('right',s.slots,i=>{move(s.slots,i,z.slots);view()},view)
 }
-function usage(k){if(ranchNames[k])return descriptions[k];if(descriptions[k]&&(tackle[k]||k.startsWith("grill")||k.startsWith("fish")))return descriptions[k];return ({stick:'Mangos y estructuras',board:'Carpintería y cofres',rope:'Uniones para herramientas',wax:'Resina de árbol para antorchas',seed:'Reserva para agricultura futura',blade:'Componente de piedra tallada',coal:'Combustible para antorchas',shovel:'Excava semillas en suelo libre con E',sickle:'Cuatro fibras y dos bayas por arbusto',knife:'Dos fibras por arbusto',hammer:'Úsalo para reparar desde cualquier lugar',torch:'Ilumina durante diez minutos',bench:'Construye cofres',fire:'Cocina y produce carbón',chest:'Guarda hasta 15 pilas',saxe:'Cinco maderas en dos golpes',spick:'Cinco piedras en dos golpes'})[k]||names[k]}
+function usage(k){if(extraGear[k])return descriptions[k];if(ranchNames[k])return descriptions[k];if(descriptions[k]&&(tackle[k]||k.startsWith("grill")||k.startsWith("fish")))return descriptions[k];return ({stick:'Mangos y estructuras',board:'Carpintería y cofres',rope:'Uniones para herramientas',wax:'Resina de árbol para antorchas',seed:'Reserva para agricultura futura',blade:'Componente de piedra tallada',coal:'Combustible para antorchas',shovel:'Excava semillas en suelo libre con E',sickle:'Cuatro fibras y dos bayas por arbusto',knife:'Dos fibras por arbusto',hammer:'Úsalo para reparar desde cualquier lugar',torch:'Ilumina durante diez minutos',bench:'Construye cofres',fire:'Cocina y produce carbón',chest:'Guarda hasta 15 pilas',saxe:'Cinco maderas en dos golpes',spick:'Cinco piedras en dos golpes'})[k]||names[k]}
 const near=k=>z.sites.find(s=>s.k===k&&reach(s)<=54);
 const canUse=k=>!k||(k==='fire'?fireDistance()<=70&&!burning():!!near(k));
 const known=n=>n<0||z.tech.includes(n);
@@ -589,7 +594,7 @@ function grant(items){
  for(const [k,n] of Object.entries(items))bag[k]+=n;
  sync();draw3();save(true)
 }
-function category(k){if(['bow','spear','sword','shield','armor','arrow'].includes(k))return 'Combate';if(foods[k])return 'Comida';return tackle[k]?'Pesca':k.startsWith('grill')||k==='roast'?'Comida':k==='torch'?'Luz':stations.includes(k)?'Obras':limits[k]?'Útiles':'Piezas'}
+function category(k){if(extraGear[k])return 'Combate';if(['bow','spear','sword','shield','armor','arrow'].includes(k))return 'Combate';if(foods[k])return 'Comida';return tackle[k]?'Pesca':k.startsWith('grill')||k==='roast'?'Comida':k==='torch'?'Luz':stations.includes(k)?'Obras':limits[k]?'Útiles':'Piezas'}
 function openCraft(k='stick',cat='Todo',n=1){if(frontMenu)return;
  if(!hp||run.cook||cast)return;
  if(!product[k])k='stick';
@@ -768,11 +773,12 @@ function interact(s){
 function wear(o){
  if(!o)return;
  o.life=Math.max(0,o.life-1);
- if(!o.life){notify(names[o.k]+' · Se rompió');tone(78,.5,'square');spark(0xff7955,'Rota')}
+ if(o.life<=limits[o.k]*.15&&o.life+1>limits[o.k]*.15)notify(names[o.k]+' · Reparar pronto');
+ if(!o.life){delete o.worn;notify(names[o.k]+' · Se rompió');tone(78,.5,'square');spark(0xff7955,'Rota')}
 }
 function chooseTool(r){
  const allowed={tree:['saxe','axe'],rock:['spick','pickaxe'],bush:['sickle','knife']}[r.type]||[];
- let current=hotItem();
+ let current=worn(z,4);if(!allowed.includes(current?.k))current=hotItem();
  if(current?.life&&allowed.includes(current.k))return current;
  return allowed.map(k=>z.slots.find(o=>o?.k===k&&o.life)).find(Boolean)
 }
@@ -1040,8 +1046,8 @@ let fx,attackKind='fists',recoil=0,recoilAngle=0;
 let heroAtlas,heroKey,handTool,battleFX,energy=100,guardTime=0,guarding=false,roll=0,rollLock=0,attackLock=0,swing=0,grace=0;
 let rollDir=[0,1],aim=0,shot=null;
 const special=new Map(),strikeSound=impactPlayer(()=>audioCtx,()=>z);
-const itemReady=k=>z.slots.find(o=>o?.k===k&&o.life>0);
-const currentWeapon=()=>itemReady(z.combat.weapon)?z.combat.weapon:'fists';
+const itemReady=k=>z.slots.find(o=>o?.worn&&o.k===k&&o.life>0)||z.slots.find(o=>o?.k===k&&o.life>0);
+const currentWeapon=()=>arsenal[worn(z,4)?.k]?worn(z,4).k:'fists';
 const fighters=()=>[...wildlife.live.values(),...special.values()].filter(a=>hostile(a,z.bonds)&&!a.down);
 const visibleFoes=()=>fighters().filter(a=>distanceTo(a)<365&&(!arenaInside(shrine,player)||a.id==='warden'));
 function pathClear(a,b){
@@ -1057,9 +1063,9 @@ function pathClear(a,b){
  return true;
 }
 function showGear(k=''){
- const key=[z.look,k,!!z.lit].join(':');
+ const kit=visualKit(kitKeys()),key=[z.look,k,!!z.lit,...kit].join(':');
  if(key!==heroKey){
-  heroAtlas=bakeHero(scene,z.look,k,z.lit,heroAtlas);heroKey=key;
+  heroAtlas=bakeHero(scene,z.look,k,z.lit,heroAtlas,false,kit);heroKey=key;
  }
 }
 function wardrobe(){
@@ -1073,22 +1079,113 @@ function wardrobe(){
    },'green',!mayIgnite(z));
   return '<section><canvas width="60" height="48"></canvas><b>'+name+'</b><small>'+(usable?'Desbloqueado':hint)+'</small>'+button+'</section>';
  }).join('');
- page('PERSONALIZACIÓN','<div class="closet">'+cards+'</div><p>La apariencia no cambia tus estadísticas ni la protección del equipo.</p>'+B('Volver al equipo',combatMenu));
+ page('PERSONALIZACIÓN','<div class="closet">'+cards+'</div><p>La apariencia no cambia tus estadísticas ni la protección del equipo.</p>'+B('Volver al equipo',()=>character()));
  card.querySelectorAll('.closet canvas').forEach((canvas,i)=>{
   const data=document.createElement('canvas');data.width=88;data.height=88;
   bakeHero({textures:{createCanvas:()=>({context:data.getContext('2d'),add(){},refresh(){}})}},i,'sword',false,null,true);
   canvas.getContext('2d').drawImage(data,16,12,60,48,0,0,60,48);
  });
 }
+let portraitTimer,turnHero=0,bootTime=0;
+const kitKeys=()=>parts.map((_,i)=>worn(z,i)?.k||'');
+const visualKit=keys=>keys.map((k,i)=>z.hidden[i]?(i===6?'hidden':''):k);
+function equipSlot(i,o){
+ if(o?.k==='torch'&&o.n>1){
+  const free=z.slots.indexOf(null);if(free<0)return 'Libera una casilla para separar la antorcha.';
+  o.n--;o=z.slots[free]={k:'torch',n:1,life:o.life};
+ }
+ if(!dress(z,i,o))return 'Pieza incompatible o rota.';
+ if(i===4&&o&&!arsenal[o.k])z.hot[selected]=o.k;
+ persist();return '';
+}
+function packMenu(message='',animated=false){
+ const current=sizes.indexOf(z.slots.length);
+ page('MOCHILAS · '+z.slots.filter(Boolean).length+' / '+z.slots.length,
+ '<div class="bags">'+packs.map(([name,c,h,l,cost],i)=>{
+ const ready=i<=z.packLevel,next=i===z.packLevel+1;
+ return '<section style="--trim:'+h+'" class="'+(current===i?'chosen':'')+'">'+icon('pack'+i)+'<b>'+name+'</b><small>'+sizes[i]+' espacios</small><div class="bagCells">'+('<i></i>'.repeat(sizes[i]))+'</div>'+
+ B(current===i?'En uso':ready?'Usar':next?'Mejorar':'Bloqueada',()=>{
+  if(next){
+   if(!pay(cost))return packMenu('Faltan materiales.');
+   z.packLevel=i;
+  }
+  if(!changePack(z,i))return packMenu('No caben todos los objetos. Libera '+(z.slots.filter(Boolean).length-sizes[i])+' casillas para usar esta mochila.');
+  persist();packMenu('Mochila '+name+' · '+sizes[i]+' espacios',next)
+ },current===i?'green':'',current===i||!ready&&!next)+'</section>'
+ }).join('')+'</div><div class="packCost">'+(z.packLevel<4?'Próxima mejora · '+packs[z.packLevel+1][0]+needs(packs[z.packLevel+1][4]):'Todas las mejoras disponibles')+'</div><strong role="status">'+message+'</strong><br>'+B('Mochila',()=>openInventory())+B('Personaje',()=>character()),'forge');
+ if(animated)card.querySelector('.chosen').classList.add('upgrade')
+}
+function statsFor(keys){
+ const a=gearStats(keys),weapon=arsenal[keys[4]]||arsenal.fists;
+ return [['Defensa',a.def,'%'],['Ataque',weapon[1],''],['Movimiento',Math.round(settings.walkSpeed*a.speed),' px/s'],['Vel. ataque',+(1/weapon[3]).toFixed(2),'/s'],['Crítico',a.crit,'%'],['Daño crítico',150,'%'],['Resist. fuego',a.fire,'%'],['Carga',z.slots.filter(Boolean).length,'/'+z.slots.length]]
+}
+function character(slot=-1,index=-1,msg=''){
+ if(!ready||!hp||frontMenu||cast||placing)return;
+ const keys=kitKeys(),trial=keys.slice(),pick=z.slots[index],existing=worn(z,slot);
+ if(pick&&partOf(pick.k)===slot&&slot>=0)trial[slot]=pick.k;
+ const item=pick||existing,preview=!!pick&&pick!==existing&&slot>=0;
+ const stats=statsFor(keys),after=statsFor(trial);
+ const cell=i=>'<button class="socket '+(slot===i?'chosen':'')+'" data-part="'+i+'" title="'+parts[i]+'">'+icon(keys[i]||['helm','armor','pants','boots','sword','shield','cape','ring','charm'][i])+'<small>'+parts[i]+'</small>'+(keys[i]?'':'<em>Vacía</em>')+'</button>';
+ let info='<h3>'+(preview?'Comparar':'Estadísticas')+'</h3>'+
+ ['Vida','Resistencia'].map((name,i)=>'<div class="vital">'+name+' <b>'+Math.ceil(i?energy:hp)+'/100</b><i style="width:'+(i?energy:hp)+'%;background:'+(i?'#6bd445':'#ed453b')+'"></i></div>').join('')+
+ stats.map(([name,v,unit],i)=>{const next=after[i][1],diff=next-v;return '<div class="statLine">'+name+'<b>'+v+unit+(preview?'<span style="color:'+(diff>0?'#a2ed6c':diff<0?'#ff8373':'#fff')+'"> → '+next+unit+'</span>':'')+'</b></div>'}).join('');
+ if(item){
+  info+='<div class="folioNote"><b>'+icon(item.k)+names[item.k]+'</b><br>'+(descriptions[item.k]||usage(item.k))+(tool(item)?'<br>Durabilidad · '+Math.ceil(item.life)+' / '+tool(item):'')+'</div>';
+  if(slot>=0)info+=B(preview?'Equipar':'Desequipar',()=>character(slot,-1,equipSlot(slot,preview?item:null)),'green',preview&&!item.life);
+  if(tool(item)&&item.k!=='torch')info+=B('Taller',()=>repair(z.slots.indexOf(item)));
+ }else if(slot>=0){
+  const k=['helm','armor','pants','boots','sword','shield','cape','ring','charm'][slot];
+  info+='<div class="folioNote">Elige una pieza de la mochila o fabrica '+names[k].toLowerCase()+'.</div>'+B('Ver receta',()=>openCraft(k))
+ }
+ const portrait='<div class="avatar"><div class="sparks"></div><canvas width="88" height="88"></canvas><div class="rotate"><button id="spinL" aria-label="Girar a la izquierda">◀</button><b>'+outfits[z.look]+'</b><button id="spinR" aria-label="Girar a la derecha">▶</button></div>'+cell(8)+'</div>';
+ page('PERSONAJE · '+outfits[z.look],'<div class="gearLayout"><div class="doll"><div>'+[0,1,2,3].map(cell).join('')+'</div>'+portrait+'<div>'+[4,5,6,7].map(cell).join('')+'</div></div><section class="readout">'+info+'</section><div class="kitBag"><b>'+icon('pack'+sizes.indexOf(z.slots.length))+' Mochila</b>'+grid(z.slots,'kitBag',index)+'<small>Arrastra o haz doble clic para equipar.</small></div></div>'+
+ '<div class="kitMsg" role="status">'+(msg||z.slots.filter(o=>o?.worn&&o.life<=limits[o.k]*.15).map(o=>names[o.k]+' · Reparar pronto').join(' · '))+'</div>'+
+ '<div class="hideKit">'+[[0,'Casco'],[1,'Armadura'],[6,'Capa']].map(([i,n])=>'<label><input data-hide="'+i+'" type="checkbox" '+(z.hidden[i]?'':'checked')+'> '+n+'</label>').join('')+'</div>'+
+ '<div class="kitNav">'+B('Equipo',()=>character(),'green')+B('Apariencia',wardrobe)+B('Mochila',()=>openInventory())+B('Mejoras',()=>packMenu())+B('Combate',combatMenu)+'</div>','forge');
+ const canvas=card.querySelector('.avatar canvas'),ctx=canvas.getContext('2d');
+ let frame=0;
+ function render(){
+  const kit=visualKit(trial);
+  bakeHero(null,z.look,kit[4],kit[5]==='torch',{context:ctx,add(){},refresh(){}},{dir:turnHero,frame:frame++%4},kit)
+ }
+ render();portraitTimer=setInterval(render,340);
+ ui('spinL').onclick=()=>{turnHero=(turnHero+3)%4;render()};
+ ui('spinR').onclick=()=>{turnHero=(turnHero+1)%4;render()};
+ card.querySelectorAll('[data-hide]').forEach(el=>el.onchange=()=>{z.hidden[el.dataset.hide]=!el.checked;save(true);render()});
+ function apply(i,j){
+  const o=z.slots[j];
+  if(!o||i<0||partOf(o.k)!==i)return character(slot,index,'Esta pieza no corresponde a la ranura.');
+  character(i,-1,equipSlot(i,o.worn?null:o))
+ }
+ let wait;
+ function clicks(b,one,two){
+  b.onclick=e=>{if(e.detail>1)return;clearTimeout(wait);wait=setTimeout(()=>{if(b.isConnected)one()},235)};
+  b.ondblclick=e=>{e.preventDefault();clearTimeout(wait);two()}
+ }
+ card.querySelectorAll('[data-part]').forEach(b=>{
+  const i=+b.dataset.part;
+  if(!keys[i])b.classList.add('vacant');
+  clicks(b,()=>character(i),()=>character(i,-1,equipSlot(i,null)));
+  b.ondragover=e=>{e.preventDefault();b.classList.add('hover')};
+  b.ondragleave=()=>b.classList.remove('hover');
+  b.ondrop=e=>{e.preventDefault();const value=e.dataTransfer.getData('application/x-zirion');if(value!=='')apply(i,+value)}
+ });
+ ui('kitBag').querySelectorAll('button').forEach((b,j)=>{
+  const o=z.slots[j];if(!o)return;
+  const i=partOf(o.k);
+  clicks(b,()=>character(i,j),()=>apply(i,j));
+  b.ondragstart=e=>{clearTimeout(wait);e.dataTransfer.setData('application/x-zirion',String(j))};
+ });
+}
 function combatMenu(){
  if(!ready||!hp||frontMenu||action||meal||cast||placing)return;
- const choose=k=>{equipped='auto';z.combat.weapon=k;save(true);combatMenu()};
+ const choose=k=>{equipSlot(4,k==='fists'?null:itemReady(k));combatMenu()};
  const list=['sword','spear','bow','arrow','shield','armor'].map(k=>{
   const o=itemReady(k),a=arsenal[k];
   return '<div class="kit">'+icon(k)+'<div><b>'+names[k]+'</b><br><small>'+(a?a[1]+' daño · '+a[2]+' px':descriptions[k])+'</small></div>'+
    (a&&o?B(currentWeapon()===k?'En uso':'Equipar',()=>choose(k),'green'):'')+B('Fabricar',()=>openCraft(k))+'</div>';
  }).join('');
- page('COMBATE · H','<div class="split"><section>'+list+B('Usar puños',()=>choose('fists'))+'</section><section>'+B('Personalizar · '+outfits[z.look],wardrobe,'green')+'<h3>'+arsenal[currentWeapon()][0]+' · '+Math.round(energy)+' de resistencia</h3><p>J · Ataca al hostil más cercano a tu alcance. El arco consume una flecha.</p><p>K · Mantén para bloquear con escudo. Pulsa justo antes del golpe para aturdir.</p><p>L + dirección · Esquiva la zona marcada. Sin dirección, retrocedes.</p><p>La armadura y el escudo se usan automáticamente si están en buen estado.</p><p>Flechas · '+bag.arrow+'<br>Escudo · '+(itemReady('shield')?.life||0)+' usos<br>Armadura · '+(itemReady('armor')?.life||0)+' usos</p><p>B · Consulta las amenazas. Santuario al este del pinar · Altar en X '+shrine.x+' / Y '+(shrine.y-115)+'. Pulsa E para invocar al Guardián. Tras abrir el cofre, vuelve a pulsar E para una revancha.</p></section></div>');
+ page('COMBATE · H','<div class="split"><section>'+list+B('Usar puños',()=>choose('fists'))+'</section><section>'+B('Personaje · U',()=>character(),'green')+B('Personalizar · '+outfits[z.look],wardrobe,'green')+'<h3>'+arsenal[currentWeapon()][0]+' · '+Math.round(energy)+' de resistencia</h3><p>J · Ataca al hostil más cercano a tu alcance. El arco consume una flecha.</p><p>K · Mantén para bloquear con escudo. Pulsa justo antes del golpe para aturdir.</p><p>L + dirección · Esquiva la zona marcada. Sin dirección, retrocedes.</p><p>Equipa la armadura y el escudo en Personaje (U).</p><p>Flechas · '+bag.arrow+'<br>Escudo · '+(itemReady('shield')?.life||0)+' usos<br>Armadura · '+(itemReady('armor')?.life||0)+' usos</p><p>B · Consulta las amenazas. Santuario al este del pinar · Altar en X '+shrine.x+' / Y '+(shrine.y-115)+'. Pulsa E para invocar al Guardián. Tras abrir el cofre, vuelve a pulsar E para una revancha.</p></section></div>');
 }
 function resetBattle(){
  if(player)player.getAt(0).setAngle(0);ui('combatBar').hidden=true;
@@ -1099,7 +1196,7 @@ function combatKey(code){
  if(!ready||!hp||frontMenu||cast||placing||inMenu()||meal||action||!ui('side').hidden)return;
  if(code==='KeyH')return combatMenu();
  if(code==='KeyK'&&!roll){
-  if(!itemReady('shield'))return say('Fabrica un escudo en H');
+  if(worn(z,5)?.k!=='shield')return say('Equipa un escudo en U');
   const threat=visibleFoes().sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
   if(threat)facing=direction(threat.x-player.x,threat.y-player.y);
   guarding=true;guardTime=0;return;
@@ -1113,14 +1210,15 @@ function combatKey(code){
   guarding=false;energy-=25;roll=.24;rollLock=.8;return;
  }
  if(code!=='KeyJ'||roll||attackLock||guarding)return;
- const weapon=currentWeapon(),[,damage,range,delay,cost]=arsenal[weapon];
+ const weapon=currentWeapon(),[,baseDamage,range,delay,cost]=arsenal[weapon];
+ const critical=!!worn(z,7)&&Math.random()<.05,damage=critical?Math.round(baseDamage*1.5):baseDamage;
  const target=visibleFoes().filter(a=>a.fight&&distanceTo(a)<=range&&pathClear(player,a)).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
  if(!target)return say('No hay un enemigo a tu alcance · H para equiparte');
  if(energy<cost)return say('Recupera resistencia');
  if(weapon==='bow'&&!pay({arrow:1}))return say('Necesitas flechas');
  equipped='auto';attackKind=weapon;shot=null;swing=.22;attackLock=delay;energy-=cost;
  aim=Math.atan2(target.y-player.y,target.x-player.x);facing=direction(target.x-player.x,target.y-player.y);
- if(weapon!=='fists')wear(itemReady(weapon));
+ if(weapon!=='fists')wear(itemReady(weapon));if(critical)wear(worn(z,7));
  if(weapon==='bow'){shot={x:player.x,y:player.y,tx:target.x,ty:target.y};strikeSound(3)}
  else strikeSound(0);
  const f=target.fight;z.combat.seen[target.id]=true;
@@ -1128,7 +1226,7 @@ function combatKey(code){
  target.kick=aim;
  fx.burst(target.x,target.y-20,weapon==='bow'?0x74ffff:elementColor(target.id));
  if(target.id==='warden'&&f.hp>0&&f.hp<=f.max/2&&f.hp+damage>f.max/2){fx.ignite(target);notify('Fase II · Furia de la Brasa')}
- const label=scene.add.text(target.x+14,target.y-(target.id==='warden'?94:64),'−'+damage,{fontFamily:'monospace',fontSize:'16px',color:weapon==='bow'?'#90ffff':'#ffe49b',stroke:'#221321',strokeThickness:4}).setDepth(780);
+ const label=scene.add.text(target.x+14,target.y-(target.id==='warden'?94:64),(critical?'¡Crítico! −':'−')+damage,{fontFamily:'monospace',fontSize:'16px',color:weapon==='bow'?'#90ffff':'#ffe49b',stroke:'#221321',strokeThickness:4}).setDepth(780);
  scene.tweens.add({targets:label,y:label.y-21,alpha:0,duration:560,onComplete:()=>label.destroy()});
  if(!f.hp){
   z.combat.fallen[target.uid]=target.id==='warden'?-1:clock+300;
@@ -1192,7 +1290,7 @@ function battleTick(dt){
   }
  }
  guardTime=guarding?guardTime+dt:0;
- if(guarding&&(!itemReady('shield')||energy<10))guarding=false;
+ if(guarding&&(worn(z,5)?.k!=='shield'||energy<10))guarding=false;
  rollLock=Math.max(0,rollLock-dt);attackLock=Math.max(0,attackLock-dt);
  roll=Math.max(0,roll-dt);swing=Math.max(0,swing-dt);grace=Math.max(0,grace-dt);
  if(!roll&&!attackLock&&!guarding)energy=Math.min(100,energy+dt*21);
@@ -1271,7 +1369,12 @@ function battleTick(dt){
   if(plan.action==='hit'||plan.damage){
    if(!guardian)strikeSound(extra?5:2);
    if((plan.connect||plan.damage)&&!grace&&!run.shield){
-    const armor=itemReady('armor'),res=defend(plan.damage||def[2],guarding,guardTime,roll,armor,energy);
+    const armor=worn(z,1),res=defend(plan.damage||def[2],guarding,guardTime,roll,armor,energy);
+    if(res.damage){
+     const stats=gearStats(kitKeys()),fire=guardian&&[5,15].includes(plan.damage);
+     res.damage=Math.max(1,Math.round((res.cost?res.damage/(armor?65:100):(plan.damage||def[2])/100)*(100-stats.def)*(fire?1-stats.fire/100:1)));
+     for(const i of fire?[0,2,6,8]:[0,2])wear(worn(z,i))
+    }
     energy-=res.cost;
     if(res.cost&&!res.damage)fx.perfect(player.x+(facing===3?-15:15),player.y-19);
     else if(res.cost)fx.burst(player.x,player.y-19,0xd9efff);
@@ -1319,6 +1422,7 @@ function start3(s){
  if(cast||!hp||inMenu()||e.repeat||placing)return;
  if(/^[1-8]$/.test(e.key))selectHot(+e.key-1);
  if(['KeyH','KeyJ','KeyK','KeyL'].includes(e.code))combatKey(e.code);
+ if(e.code==='KeyU')character();
  if(e.code==='KeyB')bestiary();
  if(e.code==='KeyG')farmMenu();
  if(e.code==='KeyV')petBook();
@@ -1348,7 +1452,7 @@ function tick3(dt){
  }
  if(st){st.left-=dt;msg='Investigando · '+research[st.i][0];if(st.left<=0){z.tech.push(st.i);z.study=null;notify('Investigación lista · '+research[st.i][0]);tone(990);save(true)}}
  if(ui('pending').textContent!==msg)ui('pending').textContent=msg;
- const torch=z.slots.find(a=>a?.k==='torch'&&a.life>0&&a.life<600)||z.slots.find(a=>a?.k==='torch'&&a.n===1&&a.life>0);
+ const torch=worn(z,5)?.k==='torch'?worn(z,5):null;
  halo.clear();
  if(z.lit&&torch){
  torch.life=Math.max(0,torch.life-dt);
@@ -2152,13 +2256,14 @@ function update(time,delta){
  }
  step(delta/1000,!!(vx||vy),mode===2);
  if(!hp)return;
- const speed=(hp<=20?.8:hp<=40?.9:1)*(mode===2?settings.runSpeed:settings.walkSpeed)/(Math.hypot(vx,vy)||1);
+ if((vx||vy)&&worn(z,3)&&(bootTime+=delta/1000)>=20){bootTime=0;wear(worn(z,3))}
+ const speed=(worn(z,3)?1.1:1)*(hp<=20?.8:hp<=40?.9:1)*(mode===2?settings.runSpeed:settings.walkSpeed)/(Math.hypot(vx,vy)||1);
  if(roll)player.body.setVelocity(rollDir[0]*330,rollDir[1]*330);
  else player.body.setVelocity(vx*speed*(guarding?.5:1),vy*speed*(guarding?.5:1));
  
  player.setDepth(depthFor(player.y+1));
- const visibleTool=equipped!=='auto'&&itemReady(equipped)&&equipped!=='armor'?equipped:'';
- const inHand=placing?'':action?handTool:guarding?'shield':swing?attackKind:visibleTool||currentWeapon();
+ const visibleTool=worn(z,4)?.k||(z.lit?'torch':'');
+ const inHand=placing||roll?'':action?handTool:guarding?'shield':swing?attackKind:visibleTool||currentWeapon();
  showGear(inHand==='fists'?'':inHand);
  const bodyArt=player.getAt(0);
  const spin=roll?Math.PI*2*(1-roll/.24)*(rollDir[0]<0?-1:1):0;

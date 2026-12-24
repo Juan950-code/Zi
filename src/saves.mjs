@@ -17,7 +17,7 @@ function validate(data) {
   const z=data.run?.v3;
   const located=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
   if(z?.farm!=null&&(!Array.isArray(z.farm)||z.farm.some(p=>!located(p)||!Object.hasOwn(builds,p.k))))throw Error('Corral dañado');
-  if(z && (!Array.isArray(z.slots)||z.slots.length!==15||!['sites','floor','hot','queue','tech'].every(k=>Array.isArray(z[k]))||
+  if(z && (!Array.isArray(z.slots)||![15,20,25,30,40].includes(z.slots.length)||!['sites','floor','hot','queue','tech'].every(k=>Array.isArray(z[k]))||
      !record(z.stats)||!record(z.seen)||z.sites.some(s=>!located(s)||!['bench','workbench','chest','fire'].includes(s?.k)))) throw Error('Mundo no reconocido');
 }
 function decode(raw) {
