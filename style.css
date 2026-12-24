@@ -399,3 +399,11 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
 .kit{display:flex;align-items:center;gap:6px;border-bottom:1px solid #885338;padding:5px 0}
 .kit div{flex:1}.kit small{font-size:12px}
 .kit .px{width:36px;height:36px;flex:none}
+#bossHud{position:absolute;top:1.8%;left:53%;transform:translateX(-50%);width:31%;background:#24182aef;color:#ffdf99;pointer-events:none;border:3px double #eca558;padding:.55cqw .8cqw;font:bold 1.35cqw monospace;box-shadow:0 0 0 2px #211424}
+#bossHud span{float:right;color:#fff2d1}
+#bossHud div{margin-top:.45cqw;background:#180e20;height:.95cqw;border:1px solid #844338;position:relative}
+#bossHud div:after{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #fff0be}
+#bossHud i{display:block;height:100%;background:linear-gradient(#ffcc79 20%,#da4930 21% 76%,#8c2626 77%)}
+#bossHud.rage{border-color:#ff783d;box-shadow:0 0 0 2px #371626,0 0 12px #ff6617}
+#bossHud.rage i{background:linear-gradient(#fff58d 25%,#ff8e1e 26% 70%,#ef3925 71%)}
+#quality{font:inherit;background:#342435;color:#ffdf99;border:2px solid #b17843;padding:5px}
