@@ -7,15 +7,15 @@ export const foes={
  boar:['Jabalí',75,17,69,65,.9,1.6,{hide:2}],
  shade:['Sombra del río',46,11,86,60,.78,1.4,{wax:2}],
  cinder:['Acechador de Ascua',98,21,89,76,.92,1.3,{cinderShard:2}],
- warden:['Guardián de la Brasa',280,29,66,104,1.2,1.65,{cinderShard:5,flameHeart:1}]
+ warden:['Guardián de la Brasa',280,29,66,104,1.2,1.65,{cinderShard:8,flameHeart:1}]
 };
 export const lairs=[
- {id:'shade',x:280,y:410},{id:'cinder',x:2820,y:315},{id:'warden',x:3220,y:268}
+ {id:'shade',x:280,y:410},{id:'cinder',x:2570,y:315},{id:'warden',x:3220,y:350}
 ];
 export const lore={
  shade:'Surge entre las 20:00 y las 05:00 al este del río. Esquiva su zarpazo y recoge resina.',
  cinder:'Vigila la entrada de la sierra oriental. Retrocede ante el círculo de fuego. Deja fragmentos de Ascua.',
- warden:'Minijefe de la sierra oriental. Por debajo de media vida encadena ataques más rápidos. Deja el Corazón de la Llama.'
+ warden:'Minijefe de la sierra oriental. Esquiva el golpe, cruza entre las púas y bloquea las brasas. A media vida encadena ataques y luego descansa. Deja el Corazón de la Llama.'
 };
 export function encounter(kind){
  return {hp:foes[kind][1],phase:'idle',timer:0};

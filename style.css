@@ -399,6 +399,7 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
 .kit{display:flex;align-items:center;gap:6px;border-bottom:1px solid #885338;padding:5px 0}
 .kit div{flex:1}.kit small{font-size:12px}
 .kit .px{width:36px;height:36px;flex:none}
+#wardenCue{position:absolute;top:18%;left:50%;transform:translateX(-50%);pointer-events:none;background:#23142ae8;color:#ffdc83;font:bold 1.4cqw monospace;border:2px solid #d89245;padding:3px 8px}
 #bossHud{position:absolute;top:1.8%;left:53%;transform:translateX(-50%);width:31%;background:#24182aef;color:#ffdf99;pointer-events:none;border:3px double #eca558;padding:.55cqw .8cqw;font:bold 1.35cqw monospace;box-shadow:0 0 0 2px #211424}
 #bossHud span{float:right;color:#fff2d1}
 #bossHud div{margin-top:.45cqw;background:#180e20;height:.95cqw;border:1px solid #844338;position:relative}
@@ -412,3 +413,7 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
 .closet canvas{width:min(100%,170px);image-rendering:pixelated;background:radial-gradient(ellipse,#686044,#261e30)}
 .closet small{flex:1;color:#ffdda5}
 @media(max-width:590px){.closet{grid-template-columns:1fr}.closet canvas{width:104px}}
+#game-wrap.duel #belt,#game-wrap.duel #message{visibility:hidden}
+#game-wrap.duel #notice{top:15%;font-size:1.25cqw}
+#game-wrap.duel #combatBar{top:11%;font-size:1.2cqw}
+#game-wrap.duel #wardenCue{top:16%}

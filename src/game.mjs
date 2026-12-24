@@ -1,3 +1,5 @@
+import { advanceWarden,attackNames } from './warden.mjs';
+import { drawWarden,shatterWarden } from './wardenArt.mjs';
 import { sanctuaryState,reserved,arenaInside,nearAltar,shrineWalls,changeStage } from './sanctuary.mjs';
 import { shrineArt } from './shrineArt.mjs';
 import { outfits,available,mayIgnite,igniteOutfit } from './wardrobe.mjs';
@@ -212,7 +214,7 @@ function surroundings(dt){
  player.getAt(0).setAlpha(run.shield>0?.65+.35*Math.cos(16*run.shield):1);
 }
 function outOfHealth(cause='Inanición'){
- if(['calling','battle'].includes(shrine.stage)){shrine.stage='quiet';chant=0}
+ if(['calling','battle'].includes(shrine.stage)){shrine.stage='quiet';delete z.combat.life.warden;chant=0}
  resetBattle();
  player.body.setVelocity(0,0);
  cast=null;run.cause=cause;run.deaths++;run.cook=0;
@@ -446,7 +448,7 @@ const research=[['Madera',5],['Fibras',5],['Piedra',10],['Herramientas básicas'
 const goals=[['Recolecta 5 maderas','wood',5],['Recolecta 5 piedras','stone',5],['Fabrica 4 palos','stick',4],['Fabrica una cuerda','rope'],['Fabrica un hacha','axe'],['Fabrica un pico','pickaxe'],['Coloca una mesa','+workbench'],['Fabrica una herramienta de piedra','stoneTool'],['Coloca un banco de carpintería','+bench'],['Coloca un cofre','+chest'],['Sobrevive tres días','days',3]];
 goals.push(['Fabrica una caña','rod'],['Captura cinco peces','fishing',5],['Cocina pescado','fishMeal'],['Descubre tres especies','species',3]);
 const emptySlots=()=>Array(15).fill(null);
-let shrine,ruins,blocks,chant=0;
+let wardenGround,shrine,ruins,blocks,chant=0;
 let z,scene,selected=0,hand,placing,ghost,hitBar,halo,sprites=[],artMap={},audioCtx,callbacks=[],ticks=0,hold=null;
 const {tone,soundscape}=createAudio(()=>audioCtx,()=>z,()=>clock,()=>player);
 const sum=(a,k)=>a.reduce((n,o)=>n+(o?.k===k?o.n:0),0);
@@ -1040,7 +1042,7 @@ const special=new Map(),strikeSound=impactPlayer(()=>audioCtx,()=>z);
 const itemReady=k=>z.slots.find(o=>o?.k===k&&o.life>0);
 const currentWeapon=()=>itemReady(z.combat.weapon)?z.combat.weapon:'fists';
 const fighters=()=>[...wildlife.live.values(),...special.values()].filter(a=>hostile(a,z.bonds)&&!a.down);
-const visibleFoes=()=>fighters().filter(a=>distanceTo(a)<365);
+const visibleFoes=()=>fighters().filter(a=>distanceTo(a)<365&&(!arenaInside(shrine,player)||a.id==='warden'));
 function pathClear(a,b){
  if((a.id==='warden'||b.id==='warden')&&(!arenaInside(shrine,player)||shrine.stage!=='battle'))return false;
  if(segmentBlocked(solidIndex,a,b,3))return false;
@@ -1085,12 +1087,12 @@ function combatMenu(){
   return '<div class="kit">'+icon(k)+'<div><b>'+names[k]+'</b><br><small>'+(a?a[1]+' daño · '+a[2]+' px':descriptions[k])+'</small></div>'+
    (a&&o?B(currentWeapon()===k?'En uso':'Equipar',()=>choose(k),'green'):'')+B('Fabricar',()=>openCraft(k))+'</div>';
  }).join('');
- page('COMBATE · H','<div class="split"><section>'+list+B('Usar puños',()=>choose('fists'))+'</section><section>'+B('Personalizar · '+outfits[z.look],wardrobe,'green')+'<h3>'+arsenal[currentWeapon()][0]+' · '+Math.round(energy)+' de resistencia</h3><p>J · Ataca al hostil más cercano a tu alcance. El arco consume una flecha.</p><p>K · Mantén para bloquear con escudo. Pulsa justo antes del golpe para aturdir.</p><p>L + dirección · Esquiva la zona marcada. Sin dirección, retrocedes.</p><p>La armadura y el escudo se usan automáticamente si están en buen estado.</p><p>Flechas · '+bag.arrow+'<br>Escudo · '+(itemReady('shield')?.life||0)+' usos<br>Armadura · '+(itemReady('armor')?.life||0)+' usos</p><p>B · Consulta las amenazas. Santuario al este del pinar · Altar en X '+shrine.x+' / Y '+(shrine.y-100)+'. Pulsa E para invocar al Guardián.</p></section></div>');
+ page('COMBATE · H','<div class="split"><section>'+list+B('Usar puños',()=>choose('fists'))+'</section><section>'+B('Personalizar · '+outfits[z.look],wardrobe,'green')+'<h3>'+arsenal[currentWeapon()][0]+' · '+Math.round(energy)+' de resistencia</h3><p>J · Ataca al hostil más cercano a tu alcance. El arco consume una flecha.</p><p>K · Mantén para bloquear con escudo. Pulsa justo antes del golpe para aturdir.</p><p>L + dirección · Esquiva la zona marcada. Sin dirección, retrocedes.</p><p>La armadura y el escudo se usan automáticamente si están en buen estado.</p><p>Flechas · '+bag.arrow+'<br>Escudo · '+(itemReady('shield')?.life||0)+' usos<br>Armadura · '+(itemReady('armor')?.life||0)+' usos</p><p>B · Consulta las amenazas. Santuario al este del pinar · Altar en X '+shrine.x+' / Y '+(shrine.y-115)+'. Pulsa E para invocar al Guardián.</p></section></div>');
 }
 function resetBattle(){
  if(player)player.getAt(0).setAngle(0);ui('combatBar').hidden=true;
  guarding=false;roll=swing=guardTime=attackLock=rollLock=grace=0;shot=null;energy=100;
- fx?.reset();recoil=0;ui('bossHud').hidden=true;player?.getAt(0).setPosition(0,0);battleFX?.clear();
+ wardenGround?.clear();fx?.reset();recoil=0;ui('bossHud').hidden=true;ui('wardenCue').hidden=true;player?.getAt(0).setPosition(0,0);battleFX?.clear();
 }
 function combatKey(code){
  if(!ready||!hp||frontMenu||cast||placing||inMenu()||meal||action||!ui('side').hidden)return;
@@ -1130,7 +1132,7 @@ function combatKey(code){
  if(!f.hp){
   z.combat.fallen[target.uid]=target.id==='warden'?-1:clock+300;
   z.combat.kills[target.id]=(z.combat.kills[target.id]||0)+1;
-  fx.defeat(target,special.has(target.id));target.down=true;target.graphic.setVisible(false);target.engaged=false;
+  if(target.id==='warden'){wardenGround.clear();shatterWarden(scene,target);fx.burst(target.x,target.y-30,0xff7413,30)}else fx.defeat(target,special.has(target.id));target.down=true;target.graphic.setVisible(false);target.engaged=false;
   const loot=foes[target.id][7];
   cullFoe(target);
   if(target.id==='warden'){
@@ -1173,17 +1175,17 @@ function battleTick(dt){
  fx.begin(dt,[0,1,2].includes(z.quality)?z.quality:1);
  const boss=ui('bossHud');let showBoss=false;
  recoil=Math.max(0,recoil-dt);
- const c=z.combat,g=battleFX;g.clear();
+ const c=z.combat,g=battleFX;g.clear();wardenGround.clear();
  const hour=(settings.startMinute+clock)%1440/60;
  for(const lair of lairs){
   const id=lair.id;
   if(id==='warden'&&shrine.stage!=='battle'){special.get(id)?.graphic.destroy();special.delete(id);continue}
   const x=id==='warden'?shrine.x:lair.x,y=id==='warden'?shrine.y:lair.y;
-  const active=Math.hypot(x-player.x,y-player.y)<590&&(id!=='shade'||hour>=20||hour<5);
+  const active=id==='warden'||Math.hypot(x-player.x,y-player.y)<590&&(id!=='shade'||hour>=20||hour<5);
   if(!active){special.get(id)?.graphic.destroy();special.delete(id);continue}
   if(!special.has(id)){
    const size=id==='warden'?74:44;
-   special.set(id,{id,uid:id,x,y,origin:{x,y},graphic:scene.add.image(x,y,'v3'+id).setOrigin(.5,1).setDisplaySize(size,size)});
+   special.set(id,{id,uid:id,x,y,origin:{x,y},graphic:id==='warden'?scene.add.graphics():scene.add.image(x,y,'v3'+id).setOrigin(.5,1).setDisplaySize(size,size)});
   }
  }
  guardTime=guarding?guardTime+dt:0;
@@ -1203,12 +1205,16 @@ function battleTick(dt){
   if(fallen){delete c.fallen[a.uid];delete c.life[a.uid];a.fight=null}
   const d=distanceTo(a);
   if(id!=='warden'&&arenaInside(shrine,player)){cullFoe(a);continue}
-  if(d>365){if(a.engaged)cullFoe(a);continue}
+  if(id!=='warden'&&d>365){if(a.engaged)cullFoe(a);continue}
   const f=a.fight??=encounter(id);
   if(c.life[a.uid]!==undefined&&f.hp===def[1])f.hp=c.life[a.uid];
   const safe=run.shield>0||!!pasture.at(player)||!!pasture.at(a)||!pathClear(a,player);
-  if(id==='warden'&&f.phase==='idle'&&!safe)f.phase='chase';
-  const plan=advanceCombat(f,a,player,dt,safe);
+  const guardian=id==='warden';
+  const plan=guardian?advanceWarden(f,a,player,dt,shrine):advanceCombat(f,a,player,dt,safe);
+  if(guardian){
+   drawWarden(a,f,wardenGround,shrine,plan.action==='walk');
+   if(plan.sound)strikeSound(5);
+  }
   a.engaged=plan.action!=='idle';
   if(plan.action==='chase'){
    const x=a.x+Math.cos(plan.dir)*plan.step,y=a.y+Math.sin(plan.dir)*plan.step;
@@ -1222,7 +1228,7 @@ function battleTick(dt){
   const warn=f.phase==='warn',lunge=a.impact>0,rage=id==='warden'&&f.hp<=140;
   if(extra)fx.aura(a,rage,clock);
   if(extra||a.engaged){
-   const bob=extra?Math.sin(clock*6)*3:plan.action==='chase'?Math.sin(clock*18)*2:0;
+   const bob=guardian?0:extra?Math.sin(clock*6)*3:plan.action==='chase'?Math.sin(clock*18)*2:0;
    if(!extra)a.graphic.setScale(Math.sign(player.x-a.x||1)*2,2);
    const rush=id==='boar'?23:id==='wolf'?16:9;
    const kick=(a.flash||0)*39;
@@ -1238,6 +1244,7 @@ function battleTick(dt){
    showBoss=true;
    boss.classList.toggle('rage',rage);
    boss.querySelector('b').textContent='Guardián de la Brasa · '+(rage?'II':'I');
+   ui('wardenCue').textContent=f.phase==='prepare'||f.phase==='release'?attackNames[f.kind]:f.phase==='rest'&&f.combo?'Agotado · ¡Ataca!':'';
    boss.querySelector('span').textContent=f.hp+' / '+def[1];
    boss.querySelector('i').style.width=(100*f.hp/def[1])+'%';
   }else{
@@ -1254,22 +1261,22 @@ function battleTick(dt){
    else if(id==='boar')g.lineBetween(a.x,a.y,f.tx,f.ty);
    else for(let j=-1;j<2;j++)g.lineBetween(f.tx-9+j*6,f.ty+1,f.tx+5+j*6,f.ty-20);
   }
-  if(plan.action==='hit'){
-   strikeSound(extra?5:2);
-   if(plan.connect&&!grace){
-    const armor=itemReady('armor'),res=defend(def[2],guarding,guardTime,roll,armor,energy);
+  if(plan.action==='hit'||plan.damage){
+   if(!guardian)strikeSound(extra?5:2);
+   if((plan.connect||plan.damage)&&!grace&&!run.shield){
+    const armor=itemReady('armor'),res=defend(plan.damage||def[2],guarding,guardTime,roll,armor,energy);
     energy-=res.cost;
     if(res.cost&&!res.damage)fx.perfect(player.x+(facing===3?-15:15),player.y-19);
     else if(res.cost)fx.burst(player.x,player.y-19,0xd9efff);
     if(res.damage){recoil=.22;recoilAngle=Math.atan2(player.y-a.y,player.x-a.x);if(!res.cost)fx.burst(player.x,player.y-20,0xff6947)}
-    if(res.cost){wear(itemReady('shield'));strikeSound(1);if(!res.damage)f.timer=2}
+    if(res.cost){wear(itemReady('shield'));strikeSound(1);if(!res.damage){f.timer=2;if(guardian){f.phase='rest';f.combo=true;f.balls=[]}}}
     if(res.damage&&armor)wear(armor);
     if(res.result!=='Impacto')notify(res.result);
     grace=.45;changeHP(-res.damage,def[0]);if(!hp)return;
    }
   }
  }
- boss.hidden=!showBoss;
+ boss.hidden=!showBoss;ui('wardenCue').hidden=!showBoss||!ui('wardenCue').textContent;
  const bar=ui('combatBar');bar.hidden=!danger&&energy>=100&&!guarding;
  if(!bar.hidden)bar.textContent=arsenal[currentWeapon()][0]+' · Resistencia '+Math.floor(energy)+' · J / K / L';
 }
@@ -1278,7 +1285,7 @@ function start3(s){
  scene=s;
  for(const k of [...Object.keys(names),...Object.keys(builds),'openGate'])if(itemArt[k])s.textures.addCanvas('v3'+k,itemArt[k]);
  for(const id of Object.keys(lore))s.textures.addCanvas('v3'+id,itemArt[id]);
- fx=combatVisuals(s);battleFX=s.add.graphics().setDepth(691);
+ wardenGround=s.add.graphics().setDepth(3);fx=combatVisuals(s);battleFX=s.add.graphics().setDepth(691);
  barriers=s.physics.add.staticGroup();
  s.physics.add.collider(player,barriers);
  preview=s.add.image(0,0,'v3workbench').setOrigin(.5,1).setDepth(799).setAlpha(.83).setVisible(false);
@@ -1579,7 +1586,7 @@ function updateMap(time){
  for(const s of localSites)stamp(itemArt[s.k],s.x,s.y,16);
  for(const p of run.lost)stamp(itemArt.bag,p.x,p.y,15);
  if(shrine.found){
-  const x=Math.max(9,Math.min(216,Math.round((shrine.x-X)/4))),y=Math.max(14,Math.min(132,Math.round((shrine.y-114-Y)/4)));
+  const x=Math.max(9,Math.min(216,Math.round((shrine.x-X)/4))),y=Math.max(14,Math.min(132,Math.round((shrine.y-145-Y)/4)));
   ctx.fillStyle='#321b2b';ctx.fillRect(x-8,y-10,16,17);
   ctx.strokeStyle='#f7bf5b';ctx.strokeRect(x-8,y-10,16,17);
   stamp(itemArt[shrine.stage==='reward'?'chest':'flameHeart'],X+4*x,Y+4*(y+5),13);
@@ -1651,7 +1658,9 @@ function streamWorld(s,plants,place,wildlife){
  const cam=s.cameras.main;
  let last='';
  return ()=>{
- const cx=Math.max(0,Math.round(player.x-450)),cy=Math.max(0,Math.round(player.y-280));
+ const focus=['calling','battle'].includes(shrine.stage)&&arenaInside(shrine,player);
+ ui('game-wrap').classList.toggle('duel',focus);
+ const cx=focus?shrine.x-450:Math.max(0,Math.round(player.x-450)),cy=focus?shrine.y-350:Math.max(0,Math.round(player.y-280));
  cam.setScroll(cx,cy);worldObjects(false);
  const bounds=[Math.floor(cx/450),Math.floor(cy/280),Math.floor((cx+899)/450),Math.floor((cy+559)/280)];
  const hash=bounds.join(':');if(hash===last)return;last=hash;
@@ -1957,7 +1966,7 @@ function shrineHint(){
 }
 function altar(){
  if(shrine.stage==='quiet'){
-  page('SANTUARIO DE LA PRIMERA LLAMA','<p>Al despertar al Guardián, las runas marcarán el inicio del combate. Puedes retirarte por el sur y regresar. El daño causado se conserva.</p>'+
+  page('SANTUARIO DE LA PRIMERA LLAMA','<p>Al despertar al Guardián, las runas marcarán el inicio del combate. Puedes retirarte por el sur y regresar. Al salir o caer, el Guardián recupera toda su vida.</p>'+
    B('Despertar al Guardián',()=>{if(changeStage(shrine,'quiet','calling')){chant=0;closeModal();save(true)}},'green')+B('Volver',closeModal));
  }else if(changeStage(shrine,'reward','claimed')){
   ruins?.open(clock);const loot=foes.warden[7];grant(loot);
@@ -1967,8 +1976,8 @@ function altar(){
 function shrineTick(dt){
  const s=shrine,cam=scene.cameras.main;
  if((s.stage==='battle'||s.stage==='calling')&&(!hp||!arenaInside(s,player))){
-  s.stage='quiet';chant=0;save(true);
-  if(hp)say('Invocación detenida · Vuelve al altar para continuar');
+  s.stage='quiet';delete z.combat.life.warden;chant=0;save(true);
+  if(hp)say('El Guardián recuperó su vida · Vuelve al altar');
  }
  if(!reserved(s,{x:cam.scrollX,y:cam.scrollY,w:900,h:560})){
   ruins?.destroy();ruins=null;return;
@@ -2083,8 +2092,8 @@ function update(time,delta){
    else player.body.reset(player.x,bank)
   }
   // Keep the foot anchor on the front edge even after a long physics step.
-  if(Math.abs(player.x-shrine.x)<80&&player.y>=shrine.y-120&&player.y<shrine.y-95){
-   player.body.reset(player.x,shrine.y-95);
+  if(Math.abs(player.x-shrine.x)<114&&player.y>=shrine.y-150&&player.y<shrine.y-120){
+   player.body.reset(player.x,shrine.y-120);
   }
   followWorld();updateMap(time)
  }

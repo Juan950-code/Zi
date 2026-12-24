@@ -5,11 +5,11 @@ export function shrineArt(scene,s){
   const texture=scene.textures.createCanvas(key,280,248);
   const g=texture.context;
   g.translate(140,136);
-  const sprite=scene.add.image(s.x,s.y-24,key).setScale(2).setDepth(depth);
+  const sprite=scene.add.image(s.x,s.y-30,key).setScale(3.56,2.5).setDepth(depth);
   objects.push({sprite,texture,key});
   return g;
  }
- const base=layer('sanctuaryStone',.3),gate=layer('sanctuaryGate',s.y+146),fire=layer('sanctuaryFire',.6);
+ const base=layer('sanctuaryStone',.3),gate=layer('sanctuaryGate',s.y+182),fire=layer('sanctuaryFire',.6);
  let g=base,seed=32,last='',opened=-5;
  const rand=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
  const ink='#241929',gold='#f3ac47',light='#ffe28c';

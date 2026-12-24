@@ -24,9 +24,9 @@ test('Entrada sur despejada, altar accesible y laterales sólidos',()=>{
  const s=sanctuaryState(world());
  const blocks=shrineWalls(s);
  const solid=(x,y)=>blocks.some(b=>Math.abs(x-b.x)<b.w/2+9&&Math.abs(y-b.y)<b.h/2+5);
- for(let y=220;y<510;y++)assert.ok(!solid(s.x,y));
- assert.ok(solid(s.x,160)&&solid(s.x-216,300)&&solid(s.x+216,300));
- const p={x:s.x,y:220};
+ for(let y=240;y<510;y++)assert.ok(!solid(s.x,y));
+ assert.ok(solid(s.x,160)&&solid(s.x-380,350)&&solid(s.x+380,350));
+ const p={x:s.x,y:240};
  assert.ok(nearAltar(s,p)&&arenaInside(s,p));
- assert.ok(!nearAltar(s,s)&&!arenaInside(s,{x:s.x,y:480}));
+ assert.ok(!nearAltar(s,s)&&!arenaInside(s,{x:s.x,y:555}));
 });

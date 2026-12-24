@@ -1,34 +1,35 @@
 // All positions use the same world coordinates as the player's feet.
 export function sanctuaryState(z){
- if(z.sanctuary)return z.sanctuary;
- let x=3220,y=300;
- const occupied=[...z.farm,...z.sites,...z.floor,...Object.values(z.bonds||{})];
- while(occupied.some(p=>Math.abs(p.x-x)<335&&Math.abs(p.y-y)<300))x+=2700;
+ if(z.sanctuary?.expanded)return z.sanctuary;
+ const old=z.sanctuary;
+ let x=old?.x||3220,y=350;
+ const occupied=[...z.farm,...z.sites,...(old?[]:z.floor)];
+ while(occupied.some(p=>Math.abs(p.x-x)<500&&Math.abs(p.y-y)<315))x+=2700;
  const cleared=z.combat.fallen.warden===-1||!!z.combat.kills.warden;
- return z.sanctuary={x,y,found:false,stage:cleared?'claimed':'quiet'};
+ return z.sanctuary={x,y,expanded:true,found:old?.found||false,stage:old?.stage||(cleared?'claimed':'quiet')};
 }
 export function reserved(s,b){
- return b.x<s.x+268&&b.x+b.w>s.x-268&&b.y<s.y+192&&b.y+b.h>s.y-250;
+ return b.x<s.x+450&&b.x+b.w>s.x-450&&b.y<s.y+210&&b.y+b.h>s.y-350;
 }
 export function arenaInside(s,p){
- return ((p.x-s.x)/208)**2+((p.y-s.y)/150)**2<1;
+ return ((p.x-s.x)/392)**2+((p.y-s.y)/193)**2<1;
 }
 export function nearAltar(s,p){
- return Math.abs(p.x-s.x)<57&&p.y>=s.y-100&&p.y<s.y-50;
+ return Math.abs(p.x-s.x)<57&&p.y>=s.y-129&&p.y<s.y-75;
 }
 export function shrineWalls(s){
  const out=[];
  function box(x,y,w,h){out.push({x:s.x+x-w/2,y:s.y+y-h/2,w,h})}
- box(0,-144,142,78);
- for(let i=0;i<64;i++){
-  const t=i*Math.PI/32,x=Math.round(213*Math.cos(t)),y=Math.round(149*Math.sin(t));
-  if(y>0&&Math.abs(x)<54)continue;
-  box(x,y,25,18);
+ box(0,-182,210,104);
+ for(let i=0;i<112;i++){
+  const t=i*Math.PI/56,x=Math.round(379*Math.cos(t)),y=Math.round(186*Math.sin(t));
+  if(y>0&&Math.abs(x)<82)continue;
+  box(x,y,29,22);
  }
  for(const sign of [-1,1]){
-  box(sign*228,0,36,138);
-  box(sign*87,-118,30,26);
-  box(sign*56,147,30,24);
+  box(sign*408,0,58,172);
+  box(sign*156,-147,55,34);
+  box(sign*98,184,48,28);
  }
  return out;
 }
