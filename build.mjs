@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
 const phaser='/*! '+read('PHASER-LICENSE.md')+' */\n'+readFileSync(process.argv[2]||'phaser.js','utf8');
-const modules=['config','art','animations','audio','entities','faunaArt','behavior','bonds','wildlife','ranch','ranchArt','debug','fieldGuide','combat','battleArt','calls','saves','spatial','combatVisuals','wardrobe','sanctuary','shrineArt','warden','wardenArt','kit','game'];
+const modules=['config','art','animations','audio','entities','faunaArt','behavior','bonds','wildlife','ranch','ranchArt','debug','fieldGuide','combat','battleArt','calls','saves','spatial','combatVisuals','wardrobe','sanctuary','shrineArt','warden','wardenArt','kit','mining','game'];
 const code=modules.map(name=>read('src/'+name+'.mjs').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n;\n');
 const html=read('index.html')
  .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
@@ -10,4 +10,4 @@ const html=read('index.html')
  .replace(/assets\/(?:dawn.webp|atlas.webp|icon.png)/g,path=>'data:image/'+path.split('.')[1]+';base64,'+readFileSync(new URL(path,import.meta.url)).toString('base64'))
  .replace('assets/calls.mp3',()=> 'data:audio/mpeg;base64,'+readFileSync(new URL('assets/calls.mp3',import.meta.url)).toString('base64'))
  .replace('assets/strike.mp3',()=> 'data:audio/mpeg;base64,'+readFileSync(new URL('assets/strike.mp3',import.meta.url)).toString('base64'))
-writeFileSync(process.argv[3]||'Zirion-T241.html',html);
+writeFileSync(process.argv[3]||'Zirion-T242a.html',html);

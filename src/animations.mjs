@@ -53,7 +53,8 @@ const arm=i=>{
  // The origin is the center of the fist. Fingers are painted last over the shaft.
  const held=fall?'':item;
  const movingHit=m>=3&&!striking;
- const two=held==='spear'||held==='bow';
+ const mining=m===5&&!striking&&(held==='spick'||held==='pickaxe');
+ const two=mining||held==='spear'||held==='bow';
  let angle=striking?Math.atan2(ay,ax):side?-.36:.68;
  if(held==='sword')angle=striking?angle+1.08-f*.43:side?.40:.47;
  if(held==='spear'&&!striking)angle=side?-.22:-.34;
@@ -61,15 +62,17 @@ const arm=i=>{
  if(held==='shield')angle=0;
  if(!two&&!['shield','sword','fists'].includes(held))angle=movingHit?[-1.4,-1.72,-1.93,-1.28,-.66,.1,.36,-.44][f]:-.99;
  if(held==='rod'||held==='rod2'||held==='net')angle=-.7;
+ if(mining)angle=[-1.37,-1.88,-2.12,-1.48,-.72,.12,.38,-.48][f]+(side?0:back?-.94:.88);
  const ux=Math.cos(angle),uy=Math.sin(angle);
  let gx=side?6:8,gy=-2;
  if(held==='shield'){gx=side?6:4;gy=-4}
  if(striking){gx=Math.round(ax*(6+reach));gy=Math.round(-4+ay*(6+reach))}
  else if(movingHit){gx=side?6+hit*.5:6;gy=-5+hit}
  else if(move){gx-=stride*1.5;gy-=Math.abs(stride)}
- if(two&&!striking){gx=held==='bow'?11:6;gy=held==='bow'?-2:-3}
+ if(two&&!striking&&!mining){gx=held==='bow'?11:6;gy=held==='bow'?-2:-3}
  if(held==='spear'&&striking){gx=ux*(6+reach);gy=-4+uy*(6+reach)}
  if(held==='bow'&&striking){gx=10*ux;gy=-4+10*uy}
+ if(mining){gx=side?5+hit:4+ux*3;gy=-6+hit+uy*4}
  const fist=(X,Y)=>{box(X-2,Y-2,5,5,kit[1]?shade:skin);r(X-1,Y+1,3,1,shade);r(X-1,Y-1,2,1,'#ffe0ac')};
  function sleeve(i,X,Y){
   const sx=side?0:i*5;
@@ -78,7 +81,7 @@ const arm=i=>{
   box(sx+(X-sx)*.74-2,-7+(Y+7)*.74-2,5,4,'#814322');
  }
  function grip(){
-  const k=held,dist=k==='bow'?(striking?[7,10,14,14,6,4][f]:8):11;
+  const k=held,dist=mining?6:k==='bow'?(striking?[7,10,14,14,6,4][f]:8):11;
   const bx=gx-dist*ux,by=gy-dist*uy;
   if(two)sleeve(-1,bx,by);
   sleeve(1,gx,gy);
@@ -103,7 +106,7 @@ const arm=i=>{
    box(-2,-2,5,5,gold);
   }else if(k&&k!=='fists'){
    const length=k==='rod'||k==='rod2'?20:13;
-   box(-4,-1,length+5,3,k==='rod2'?'#e0ab5a':wood);
+   box(mining?-8:-4,-1,length+(mining?9:5),3,k==='rod2'?'#e0ab5a':wood);
    if(k==='axe'||k==='saxe'){box(9,-4,6,10,k==='axe'?'#bf8953':steel);r(10,4,4,1,'#fcf4cc')}
    if(k==='pickaxe'||k==='spick'){box(10,-7,4,15,k==='spick'?steel:'#bd9260');r(9,-8,3,2,ink);r(9,7,3,2,ink)}
    if(k==='hammer')box(9,-5,7,11,steel);
@@ -118,7 +121,7 @@ const arm=i=>{
  }
 
 if(side&&!two)arm(-1);
-if(back&&held&&striking)grip();
+if(back&&held&&(striking||mining))grip();
 box(side?-5:-6,-11,side?10:12,12,blue);r(side?-4:-5,-2,side?8:10,2,navy);r(-3,-8,2,5,look?navy:'#52c5fa');if(!back)r(-2,-10,4,3,skin);
 r(-5,-3,11,3,ink);r(-5,-2,11,1,'#89432a');box(-1,-3,4,3,'#ffce74');
 if(ranger){
@@ -162,7 +165,7 @@ if(!fall){
  if(kit[5]==='shield'&&held!=='shield'&&(side||back)){const x=side?-10:-4;box(x,-11,side?4:10,12,'#e9a547');if(back){box(x+1,-10,8,9,'#773c27');box(x+3,-8,4,5,'#ffd35e')}}
  if(kit[5]==='torch'&&held!=='torch'){box(-10,-10,3,10,'#8d4622');if(lit){box(-11,-14,5,6,'#ff7418');r(-10,-14+f%2,2,4,'#fff87c')}}
 }
-if(!held)arm(1);else if(!(back&&striking))grip();
+if(!held)arm(1);else if(!(back&&(striking||mining)))grip();
 c.restore()
 }
 
