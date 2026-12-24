@@ -407,3 +407,8 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
 #bossHud.rage{border-color:#ff783d;box-shadow:0 0 0 2px #371626,0 0 12px #ff6617}
 #bossHud.rage i{background:linear-gradient(#fff58d 25%,#ff8e1e 26% 70%,#ef3925 71%)}
 #quality{font:inherit;background:#342435;color:#ffdf99;border:2px solid #b17843;padding:5px}
+.closet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.closet section{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;background:#302535;border:3px double #d79450;padding:8px;color:#ffe6ae}
+.closet canvas{width:min(100%,170px);image-rendering:pixelated;background:radial-gradient(ellipse,#686044,#261e30)}
+.closet small{flex:1;color:#ffdda5}
+@media(max-width:590px){.closet{grid-template-columns:1fr}.closet canvas{width:104px}}

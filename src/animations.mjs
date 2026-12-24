@@ -1,8 +1,13 @@
 export const counts=[4,6,8,6,8,8], duration=[360,120,69,130,105,100];
-export function bakeHero(scene){
- const tex=scene.textures.createCanvas('motion',32*48,9*48);
+export function bakeHero(scene,look=0,item='',lit=false,tex=null,portrait=false){
+ const size=88;
+ tex??=scene.textures.createCanvas('motion',32*size,9*size);
+ const ctx=tex.context;
+ ctx.clearRect(0,0,32*size,9*size);
+ const add=(id,x,y)=>{if(!tex.has?.(id))tex.add(id,0,x,y,size,size)};
+ const ranger=look===1,fire=look===2;
  let m,d,f,attack=-1;
-const ink='#211322',skin='#ffbd80',shade='#bc633d',blue='#1884ed',navy='#193f85',hair='#68311e';
+const ink='#211322',skin='#ffbd80',shade='#bc633d',blue=['#1884ed','#39703d','#383451'][look],navy=['#193f85','#1f402a','#221d38'][look],hair=fire?'#3f2734':'#68311e';
 function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
 function figure(c,x,y,fall=0){
 c.save();c.translate(x,y);if(d===3)c.scale(-1,1);
@@ -14,11 +19,26 @@ r(-8,-1,16,2,'#18353666');r(-6,-2,12,4,'#18353655');
 function limb(x,y,X,Y,w,color){
  for(let k=0;k<2;k++)for(let i=0;i<=16;i++)r(x+(X-x)*i/16-w/2+k,y+(Y-y)*i/16-w/2+k,w-2*k,w-2*k,k?color:ink)
 }
+if(look&&!fall){
+ const wave=move?stride*(run?4:2):Math.sin(a);
+ const trim=fire?'#edaa42':'#65923d';
+ for(let j=0;j<17;j++){
+  const tail=Math.round((side?-1:1)*(j/14)*(wave+(side?(run?11:5):0)));
+  const w=6+Math.floor(j/3);
+  r(tail-w,-18+bob+j,w*2,1,ink);r(tail-w+1,-18+bob+j,w*2-2,1,j===16?trim:navy);
+ }
+ if(fire){
+  for(let j=0;j<16;j++){
+   const sy=-19+bob+Math.sin(j*.36+a)*1.5+j*(run?-.17:.24);
+   r(-5-j,sy-1,2,6,ink);r(-5-j,sy,2,4,'#a01436');r(-5-j,sy,2,1,'#fa4250')
+  }
+ }
+}
 for(let i of [-1,1]){
  let z=i*stride,lift=move?Math.max(0,Math.cos(a)*i)*(run?4:2):0,X=side?z*(run?6:4):i*3,Y=-2-lift+(side?0:z*1.6);
  if(striking){X+=ax*reach*i*.45;Y+=ay*reach*i*.45}
  if(fall){X-=Math.round(11*fall);Y-=Math.round(fall*2)}
- limb(side?0:i*2,-8+bob+5*fall,X,Y-1,5,i===-1?navy:'#2763b4');box(X-2,Y-1,5,4,hair);r(X-1,Y,3,1,'#df8a38')
+ limb(side?0:i*2,-8+bob+5*fall,X,Y-1,5,i===-1?navy:look?'#383042':'#2763b4');box(X-2,Y-1,5,5,'#6c361e');r(X-1,Y,3,1,'#df8a38')
 }
 c.translate(side?(run?1:0)+Math.max(hit,0):0,-8+bob);
 if(striking)c.translate(Math.round(ax*reach*.55),Math.round(ay*reach*.45));
@@ -30,12 +50,88 @@ const arm=i=>{
  if(striking){X=i===1?ax*(6+reach):side?-3:-4;Y=i===1?-4+ay*(6+reach):-3}
  limb(side?0:i*5,-7,X,Y,4,skin);box((side?0:i*5)-2,-9,5,5,blue);box(X-2,Y-1,4,4,skin)
 };
-if(side)arm(-1);
-box(side?-5:-6,-11,side?10:12,12,blue);r(side?-4:-5,-2,side?8:10,2,navy);r(-3,-8,2,5,'#52c5fa');if(!back)r(-2,-10,4,3,skin);
-if(!side)arm(-1);
+ // The origin is the center of the fist. Fingers are painted last over the shaft.
+ const held=fall?'':item;
+ const movingHit=m>=3&&!striking;
+ const two=held==='spear'||held==='bow';
+ let angle=striking?Math.atan2(ay,ax):side?-.36:.68;
+ if(held==='sword')angle=striking?angle+1.08-f*.43:side?.40:.47;
+ if(held==='spear'&&!striking)angle=side?-.22:-.34;
+ if(held==='bow'&&!striking)angle=-.65;
+ if(held==='shield')angle=0;
+ if(!two&&!['shield','sword','fists'].includes(held))angle=movingHit?[-1.4,-1.72,-1.93,-1.28,-.66,.1,.36,-.44][f]:-.99;
+ if(held==='rod'||held==='rod2'||held==='net')angle=-.7;
+ const ux=Math.cos(angle),uy=Math.sin(angle);
+ let gx=side?6:8,gy=-2;
+ if(held==='shield'){gx=side?6:4;gy=-4}
+ if(striking){gx=Math.round(ax*(6+reach));gy=Math.round(-4+ay*(6+reach))}
+ else if(movingHit){gx=side?6+hit*.5:6;gy=-5+hit}
+ else if(move){gx-=stride*1.5;gy-=Math.abs(stride)}
+ if(two&&!striking){gx=held==='bow'?11:6;gy=held==='bow'?-2:-3}
+ if(held==='spear'&&striking){gx=ux*(6+reach);gy=-4+uy*(6+reach)}
+ if(held==='bow'&&striking){gx=10*ux;gy=-4+10*uy}
+ const fist=(X,Y)=>{box(X-2,Y-2,5,5,skin);r(X-1,Y+1,3,1,shade);r(X-1,Y-1,2,1,'#ffe0ac')};
+ function sleeve(i,X,Y){
+  const sx=side?0:i*5;
+  limb(sx,-7,X,Y,4,skin);
+  limb(sx,-7,sx+(X-sx)*.45,-7+(Y+7)*.45,5,blue);
+  box(sx+(X-sx)*.74-2,-7+(Y+7)*.74-2,5,4,'#814322');
+ }
+ function grip(){
+  const k=held,dist=k==='bow'?(striking?[7,10,14,14,6,4][f]:8):11;
+  const bx=gx-dist*ux,by=gy-dist*uy;
+  if(two)sleeve(-1,bx,by);
+  sleeve(1,gx,gy);
+  c.save();c.translate(Math.round(gx),Math.round(gy));c.rotate(angle);
+  const steel='#bbcadd',gold='#f4a53b',wood='#ad5c28';
+  if(k==='sword'||k==='knife'){
+   const n=k==='knife'?9:17;
+   box(-5,-2,10,4,wood);box(3,-5,3,11,gold);
+   box(6,-2,n,5,steel);r(7,-1,n-2,1,'#f8ffff');r(n+6,-1,2,3,ink);r(n+6,0,1,1,steel);
+  }else if(k==='spear'){
+   box(-17,-1,35,3,wood);box(13,-2,4,5,gold);
+   for(let i=0;i<8;i++){const h=3-Math.floor(i/2);r(17+i,-h,1,h*2+1,ink);if(h)r(17+i,1-h,1,h*2-1,steel)}
+  }else if(k==='bow'){
+   for(let i=-13;i<=13;i++){
+    const X=-Math.round(i*i/24);
+    r(X-1,i,3,2,ink);r(X,i,1,1,gold);
+    r(-dist+(dist-7)*Math.abs(i)/13,i,1,1,'#fff4cf');
+   }
+   if(striking&&f<4){r(-dist,0,dist+8,1,wood);r(6,-1,2,3,steel)}
+  }else if(k==='shield'){
+   for(let i=-9;i<=9;i++){let w=7-Math.floor(Math.abs(i)**2/16);r(-w,i,2*w+1,1,ink);r(1-w,i,2*w-1,1,steel);if(w>3)r(2-w,i,2*w-3,1,'#4e5173')}
+   box(-2,-2,5,5,gold);
+  }else if(k&&k!=='fists'){
+   const length=k==='rod'||k==='rod2'?20:13;
+   box(-4,-1,length+5,3,k==='rod2'?'#e0ab5a':wood);
+   if(k==='axe'||k==='saxe'){box(9,-4,6,10,k==='axe'?'#bf8953':steel);r(10,4,4,1,'#fcf4cc')}
+   if(k==='pickaxe'||k==='spick'){box(10,-7,4,15,k==='spick'?steel:'#bd9260');r(9,-8,3,2,ink);r(9,7,3,2,ink)}
+   if(k==='hammer')box(9,-5,7,11,steel);
+   if(k==='shovel'){box(11,-3,8,7,steel);r(19,-2,1,5,ink)}
+   if(k==='sickle'){box(11,-5,4,7,steel);r(7,-6,6,2,steel)}
+   if(k==='torch'){box(10,-3,5,7,wood);if(lit){r(14,-3,5,6,'#f35216');r(16,-1,5,2,'#ffff7b')}}
+   if(k==='net'){box(12,-6,11,13,'#795d46');for(let j=13;j<23;j+=3)r(j,-5,1,11,steel);for(let j=-5;j<6;j+=3)r(13,j,9,1,steel)}
+  }
+  c.restore();
+  if(two)fist(bx,by);
+  if(k!=='shield')fist(gx,gy);
+ }
+
+if(side&&!two)arm(-1);
+if(back&&held&&striking)grip();
+box(side?-5:-6,-11,side?10:12,12,blue);r(side?-4:-5,-2,side?8:10,2,navy);r(-3,-8,2,5,look?navy:'#52c5fa');if(!back)r(-2,-10,4,3,skin);
+r(-5,-3,11,3,ink);r(-5,-2,11,1,'#89432a');box(-1,-3,4,3,'#ffce74');
+if(ranger){
+ for(let i=0;i<9;i++)r(-4+i,i-10,2,2,'#8b4a22');
+ box(2,-4,6,6,'#b86d30');r(4,-2,2,1,'#ffe291');
+}
+if(look){box(-7,-11,14,5,fire?'#b41639':'#527935');box(2,-10,4,4,'#ffc044');if(fire)box(4,-9,5,5,'#ed9931')}
+if(!side&&!two)arm(-1);
+r(-6,-25,8,4,ink);r(-4,-26,3,2,ink);r(-5,-24,6,3,hair);
+r(1,-26,3,4,ink);r(3,-27,2,4,ink);r(1,-25,3,3,hair);
 const rows=[
 '....########....','..##hhhhhhhh##..','. #hhlllhhlhhhh#.','.#hllhhhhhhdhh#.','#hhhhhhhdhhhhhd#','#hdhhhdhhhdhhdd#','#dhhhddhhdddddd#','#ddhdssddssdhdd#','.#dssssspssssd#.','.#ss#sssss#sss#.','.#ps#sssss#ssp#.','..#pssssssssp#..','...#pss##ssp#...','....##pppp##....','......####......'];
-const palette={g:'#5bb435',r:'#ff3435',o:'#b91c30','#':ink,h:hair,l:'#a85125',d:'#421e19',s:skin,p:shade};
+const palette={g:'#5bb435',r:'#ff3435',o:'#b91c30','#':ink,h:hair,l:fire?'#74515a':'#ad5c2e',d:fire?'#251c2b':'#421e19',s:skin,p:shade};
 rows.forEach((row,j)=>[...row.replace(' ','')].forEach((v,k)=>{
  if(!palette[v])return;
  if(back&&j>=6&&v!=='#')v=j>10?'d':(k+j)%5?'h':'d';
@@ -47,37 +143,35 @@ rows.forEach((row,j)=>[...row.replace(' ','')].forEach((v,k)=>{
  r(k-8,j-24,1,1,palette[v])
 }));
 if(side){r(-5,-15,3,3,skin);r(6,-14,2,2,skin)}
-arm(1);
-if(m>=4){
- const angle=[-1,-1.4,-1.65,-.45,.86,1.38,1,.1][f]+(side?0:.36);
- c.save();c.translate(side?5+hit*.5:4,-5+hit*1.5);c.rotate(angle);
- box(-1,-13,3,17,'#ce7930');
- if(m===4){box(-3,-14,8,6,'#8294b0');r(3,-14,3,7,ink);r(3,-13,2,5,'#e3f4ff')}
- else{box(-5,-14,12,4,'#cbdcec');for(let i of [-1,1]){r(i*6,-13,2,5,ink);r(i*6,-12,1,3,'#8da3b9')}}
- c.restore()
+if(!back&&fall<.25){
+ if(side){r(4,-15,2,3,ink);r(3,-17,3,1,hair)}
+ else for(const sign of [-1,1]){r(sign*4-1,-15,2,3,ink);r(sign*4-1,-17,3,1,hair)}
 }
+if(fire){box(-7,-8,5,4,'#ef9939');r(-6,-7,3,1,'#ffe07e');r(-4,-6,1,4,'#e3a438')}
+if(!held)arm(1);else if(!(back&&striking))grip();
 c.restore()
 }
 
+ if(portrait){m=d=f=0;figure(ctx,44,50);return tex}
  for(m=0;m<counts.length;m++)for(d=0;d<4;d++)for(f=0;f<counts[m];f++){
-  const x=(8*d+f)*48,y=m*48;
-  figure(tex.context,x+24,y+40);
-  tex.add(m*32+d*8+f,0,x,y,48,48)
+  const x=(8*d+f)*size,y=m*size;
+  figure(tex.context,x+44,y+50);
+  add(m*32+d*8+f,x,y)
  }
  m=0;d=0;f=0;
  for(let n=0;n<10;n++){
-  const x=n*48,y=6*48;
-  figure(tex.context,x+24,y+40,[0,.03,.08,.16,.28,.45,.67,.86,1,.98][n]);
-  tex.add(192+n,0,x,y,48,48)
+  const x=n*size,y=6*size;
+  figure(tex.context,x+44,y+50,[0,.03,.08,.16,.28,.45,.67,.86,1,.98][n]);
+  add(192+n,x,y)
  }
  m=3;
  for(attack=0;attack<8;attack++){
   d=[1,1,0,3,3,3,2,1][attack];
   for(f=0;f<6;f++){
-   const x=((attack%4)*8+f)*48,y=(7+Math.floor(attack/4))*48;
-   figure(tex.context,x+24,y+40);
-   tex.add(224+attack*8+f,0,x,y,48,48);
+   const x=((attack%4)*8+f)*size,y=(7+Math.floor(attack/4))*size;
+   figure(tex.context,x+44,y+50);
+   add(224+attack*8+f,x,y);
   }
  }
- tex.refresh()
+ tex.refresh();return tex
 }
