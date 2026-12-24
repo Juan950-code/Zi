@@ -38,3 +38,26 @@ export function changeStage(s,from,to){
  if(s.stage!==from||next[from]!==to)return false;
  s.stage=to;return true;
 }
+
+// A claimed chest is the permanent checkpoint for all subsequent challenges.
+export function recall(z){
+ const s=z.sanctuary,c=z.combat;
+ if(s.stage!=='claimed')return false;
+ c.kills.warden=Math.max(1,c.kills.warden||0);
+ delete c.fallen.warden;
+ delete c.life.warden;
+ s.rematch=true;
+ s.stage='calling';
+ return true;
+}
+export function retreat(z){
+ const s=z.sanctuary;
+ if(!['battle','calling'].includes(s.stage))return false;
+ s.stage=s.rematch?'claimed':'quiet';
+ if(s.rematch)z.combat.fallen.warden=-1;
+ delete z.combat.life.warden;
+ return true;
+}
+export function altarLoot(s,first){
+ return s.rematch?{cinderShard:first.cinderShard}:first;
+}

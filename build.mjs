@@ -10,4 +10,4 @@ const html=read('index.html')
  .replace(/assets\/(?:dawn.webp|atlas.webp|icon.png)/g,path=>'data:image/'+path.split('.')[1]+';base64,'+readFileSync(new URL(path,import.meta.url)).toString('base64'))
  .replace('assets/calls.mp3',()=> 'data:audio/mpeg;base64,'+readFileSync(new URL('assets/calls.mp3',import.meta.url)).toString('base64'))
  .replace('assets/strike.mp3',()=> 'data:audio/mpeg;base64,'+readFileSync(new URL('assets/strike.mp3',import.meta.url)).toString('base64'))
-writeFileSync(process.argv[3]||'Zirion-T23.html',html);
+writeFileSync(process.argv[3]||'Zirion-T23a.html',html);
