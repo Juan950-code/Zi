@@ -1,3 +1,4 @@
+import {isLamp} from './lighting.mjs';
 import {infoTool} from './implements.mjs';
 export const counts=[4,6,8,6,8,8], duration=[360,120,69,130,105,100];
 export function bakeHero(scene,look=0,item='',lit=false,tex=null,portrait=false,kit=[],chipped=false){
@@ -55,7 +56,8 @@ const arm=i=>{
  const meta=infoTool(item),held=fall?'':meta?.f||item;
  const movingHit=m>=3&&!striking;
  const mining=m===5&&!striking&&(held==='spick'||held==='pickaxe');
- const two=mining||held==='spear'||held==='bow';
+ const lightHand=isLamp(kit[5])&&!fall;
+ const two=(mining||held==='spear'||held==='bow')&&!lightHand;
  let angle=striking?Math.atan2(ay,ax):side?-.36:.68;
  if(held==='sword')angle=striking?angle+1.08-f*.43:side?.40:.47;
  if(held==='spear'&&!striking)angle=side?-.22:-.34;
@@ -134,7 +136,7 @@ const arm=i=>{
   if(k!=='shield')fist(gx,gy);
  }
 
-if(side&&!two)arm(-1);
+if(side&&!two&&!lightHand)arm(-1);
 if(back&&held&&(striking||mining))grip();
 box(side?-5:-6,-11,side?10:12,12,blue);r(side?-4:-5,-2,side?8:10,2,navy);r(-3,-8,2,5,look?navy:'#52c5fa');if(!back)r(-2,-10,4,3,skin);
 r(-5,-3,11,3,ink);r(-5,-2,11,1,'#89432a');box(-1,-3,4,3,'#ffce74');
@@ -143,7 +145,7 @@ if(ranger){
  box(2,-4,6,6,'#b86d30');r(4,-2,2,1,'#ffe291');
 }
 if((look||kit[6]==='cape')&&kit[6]!=='hidden'){box(-7,-11,14,5,fire?'#b41639':'#527935');box(2,-10,4,4,'#ffc044');if(fire)box(4,-9,5,5,'#ed9931')}
-if(!side&&!two)arm(-1);
+if(!side&&!two&&!lightHand)arm(-1);
 r(-6,-25,8,4,ink);r(-4,-26,3,2,ink);r(-5,-24,6,3,hair);
 r(1,-26,3,4,ink);r(3,-27,2,4,ink);r(1,-25,3,3,hair);
 const rows=[
@@ -177,7 +179,19 @@ if(!fall){
  if(kit[4]==='bow'&&(side||back)){box(-9,-11,5,12,'#94411d');for(let i of [-9,-6]){r(i,-16,1,7,'#dfab71');r(i,-16,2,3,'#f4edde')}}
  if(kit[4]==='sword'&&held!=='sword'){limb(-4,-6,-10,3,3,'#925333');box(-6,-8,5,4,'#ffc162')}
  if(kit[5]==='shield'&&held!=='shield'&&(side||back)){const x=side?-10:-4;box(x,-11,side?4:10,12,'#e9a547');if(back){box(x+1,-10,8,9,'#773c27');box(x+3,-8,4,5,'#ffd35e')}}
- if(kit[5]==='torch'&&held!=='torch'){box(-10,-10,3,10,'#8d4622');if(lit){box(-11,-14,5,6,'#ff7418');r(-10,-14+f%2,2,4,'#fff87c')}}
+ if(lightHand){
+ const Y=-5+Math.round(stride),ember=kit[5]==='emberLamp';
+ sleeve(-1,-9,Y);
+ if(kit[5].endsWith('Lamp')){
+ box(-11,Y-2,5,5,'#716169');box(-13,Y+1,9,9,ember?'#ffb03c':'#a3afc2');
+ r(-11,Y+3,5,5,lit?(ember?'#fa4b14':'#ffad24'):'#342337');
+ if(lit)r(-10,Y+4,3,3,'#fff89a')
+ }else{
+ box(-10,Y-7,3,11,'#8d4622');
+ if(lit){box(-11,Y-12,5,6,'#ff6518');r(-10,Y-13+f%2,3,5,kit[5]==='torch'?'#ffb12b':'#ffed50');r(-9,Y-10,1,3,'#ffffb7')}
+ }
+ fist(-9,Y)
+ }
 }
 if(!held)arm(1);else if(!(back&&(striking||mining)))grip();
 c.restore()

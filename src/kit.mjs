@@ -1,3 +1,4 @@
+import {isLamp} from './lighting.mjs';
 import {infoTool} from './implements.mjs';
 export const sizes=[15,20,25,30,40];
 export const packs=[
@@ -22,7 +23,7 @@ export function partOf(k){
  if(k==='silverRing')return 7;
  if(extraGear[k])return extraGear[k][1];
  if(k==='armor')return 1;
- if(k==='shield'||k==='torch')return 5;
+ if(k==='shield'||isLamp(k))return 5;
  return ['sword','spear','bow','axe','pickaxe','saxe','spick','hammer','shovel','knife','sickle','rod','rod2','net','bucket','shears'].includes(k)?4:-1;
 }
 export function changePack(z,i){
@@ -44,7 +45,7 @@ export function dress(z,i,o){
  for(const a of z.slots)if(a&&partOf(a.k)===i)delete a.worn;
  if(o)o.worn=true;
  if(i===4)z.combat.weapon=['bow','spear','sword'].includes(o?.k)?o.k:'fists';
- if(i===5)z.lit=o?.k==='torch';
+ if(i===5)z.lit=isLamp(o?.k);
  return true;
 }
 export function loadKit(z,old){

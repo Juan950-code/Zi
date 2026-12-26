@@ -64,9 +64,9 @@ function mineralCanvas(i,icon){
   poly(bright,x-w+lean+1,y-h+5,x+lean,y-h+2,x+w+lean-1,y-h+5,x+lean,y-h+7);
   poly(i===7?bright:mid,x-w+1,y-4,x+lean,y-h+9,x+2,y-3,x,y-1)
  }
- if(!icon&&i!==2){
+ if(!icon){
   const stone=['#353044','#625f74','#aba8ae'];
-  lump(19,30,15,i===0||i===3?26:19,...stone);lump(9,32,8,13,...stone);lump(31,31,8,12,...stone)
+  lump(19,30,15,i<=5?26:19,...stone);lump(9,32,8,13,...stone);lump(31,31,8,12,...stone)
  }
  if(i===0&&!icon){
   for(const [x,y,u,v] of [[6,24,16,18],[16,18,19,9],[16,18,26,21],[26,21,32,12],[26,21,23,29],[13,6,19,10]]){
@@ -76,6 +76,19 @@ function mineralCanvas(i,icon){
    }
   }
   g.fillStyle='#68b19d';g.fillRect(9,12,4,2);g.fillRect(29,24,3,2)
+ }else if(!icon&&i===4){
+ for(const [x,y,w,h] of [[5,23,10,5],[14,18,9,9],[17,24,14,8],[23,16,7,6],[10,13,6,4]]){
+ poly(dark,x-1,y,x+w,y-h-2,x+w+2,y-h+2,x,y+4);
+ poly(mid,x,y,x+w,y-h,x+w,y-h+2,x,y+3);
+ poly(bright,x,y,x+w,y-h,x+w-2,y-h+3,x,y+1)
+ }
+ }else if(!icon&&[1,2,5].includes(i)){
+ for(const [x,y] of [[10,23],[19,15],[24,27],[30,19],[12,30],[27,11]]){
+ const w=i===2?6:i===1?4:5;
+ lump(x,y,w,w+4,dark,mid,bright);
+ g.fillStyle=bright;g.fillRect(x-2,y-w-2,3,2);
+ g.fillStyle=i===2?'#414255':'#fff4c9';g.fillRect(x-2,y-w-2,2,1)
+ }
  }else if(i===4||i>=6){
   const w=i===4?4:7;
   shard(12,28,w,21,-5);shard(27,29,w,20,5);shard(19,31,w,31,i===6?5:0);
@@ -95,6 +108,11 @@ function mineralCanvas(i,icon){
  }else{
   lump(20,23,11,i===2?22:18,dark,mid,bright);lump(10,31,9,15,dark,mid,bright);lump(29,30,9,i===2?20:14,dark,mid,bright)
  }
+ if(i===7){
+ poly('#ff7222',15,28,19,10,24,26,20,31);
+ poly('#ffed6c',17,26,20,18,22,28,19,30)
+ }
+ if(i===6)poly('#b381fc',17,20,24,3,21,17);
  return c
 }
 export function oreArt(art){
