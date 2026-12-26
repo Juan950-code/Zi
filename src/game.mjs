@@ -1,3 +1,4 @@
+import {caverns,portalAt,cavePlan,cavernArt} from './caves.mjs';
 import {grades,infoTool,implementsByKey,requiredPick,bestTool,toolArt,toolId,salvageTool,pickDrops} from './implements.mjs';
 import {works,fuels,metalJobs,hotWork,heatLevels,smithState,stockCount,workState,advanceWork,refundOrder,fuelDemand,autoFuel} from './smith.mjs';
 import {smithArt} from './smithArt.mjs';
@@ -72,7 +73,8 @@ function save(quiet=false){
  for(const e of impacts)for(const [k,n] of Object.entries(e.items))stored[k]+=n;
  try{
  if(storageError)throw Error(storageError);
- saves.save({run,bag:stored,hp,food,preferred,equipped,timer,hurt,starve,clock,x:player.x,y:player.y,remaining:resources.slice(0,baseCount).map(r=>r.left),fauna:entities.snapshot('wildlife')});
+ if(cave){z.underground.x=player.x;z.underground.y=player.y}
+ saves.save({run,bag:stored,hp,food,preferred,equipped,timer,hurt,starve,clock,x:cave?.d.x??player.x,y:cave?cave.d.y+26:player.y,remaining:(cave?.surface||resources).slice(0,baseCount).map(r=>r.left),fauna:entities.snapshot('wildlife')});
  if(quiet!==true)ui('status').textContent='Partida guardada en este navegador.';
  return true;
  }catch(e){ui('status').textContent='Error al guardar · '+e.message;notify('No se pudo guardar');return false}
@@ -224,6 +226,7 @@ function surroundings(dt){
  player.getAt(0).setAlpha(run.shield>0?.65+.35*Math.cos(16*run.shield):1);
 }
 function outOfHealth(cause='Inanición'){
+ if(cave)caveTravel(null);
  if(['calling','battle'].includes(shrine.stage)){retreat(z);chant=0}
  resetBattle();
  player.body.setVelocity(0,0);
@@ -346,13 +349,14 @@ function seasons(dt){
  }
  if(fireDistance()<=66)txt=burning()?'Fuego · −5 de vida/s':'Fogata · E para cocinar';
  if(nearestPack()>=0)txt='Mochila · E para recuperar';
- if(riverNear()&&!cast)txt='P · Pescar o abrir el álbum';const station=nearestSite(),pickup=z.floor.find(a=>distanceTo(a)<52);
+ if(riverNear()&&!cast)txt='P · Pescar o abrir el álbum';const station=nearestSite(),pickup=z.floor.find(a=>a.caveId===cave?.id&&distanceTo(a)<52);
  if(station)txt='E · '+names[station.k];
  if(pickup)txt='E · Recoger '+names[pickup.o.k];
  if(nearestPack()>=0)txt='Mochila · E para recuperar';
  const animal=wildlife&&nearbyPets()[0];
  if(animal&&!cast&&!placing&&!miningHint)txt='V · '+favorites[animal.id][0]+(closest<65?' · E para recolectar':' · Animales');
  const farmPiece=nearestFarm();if(farmPiece&&!placing&&!miningHint)txt='G · '+builds[farmPiece.k][0]+(closest<65?' · E para recolectar':' · Gestionar');
+ const gate=!cave&&atDoor();if(gate)txt='E · Entrar · '+caverns[gate.level][0];
  if(ui('near').textContent!==txt)ui('near').textContent=txt
 }
 function renderBag(){sync();draw3()}
@@ -499,7 +503,7 @@ function insert(a,o){
  while(o.n&&a.includes(null)){let n=Math.min(o.n,pieces(o));a[a.indexOf(null)]={...o,n};o.n-=n}
  return o.n
 }
-function drop(o,x=player?.x||restored.x||450,y=player?.y||restored.y||280){if(o.n){z.floor.push({x,y,o:{...o}});if(scene)worldObjects()}}
+function drop(o,x=player?.x||restored.x||450,y=player?.y||restored.y||280){if(o.n){const obj={x,y,o:{...o}};if(cave){obj.caveId=cave.id;caveBag(obj)}z.floor.push(obj);if(scene)worldObjects()}}
 function sync(){
  for(let k in names){
  let n=(bag[k]||0)-sum(z.slots,k);
@@ -743,7 +747,7 @@ function guide(k='wood'){
  const details=uses.map(id=>B(icon(id)+names[id],()=>guide(id),'useCard')).join('')+results.map(id=>B('<span class="sample">'+icon(id)+'</span><span>'+names[id]+'<small>'+product[id][1][k]+' × '+names[k]+'</small></span>',()=>openCraft(id),'useCard')).join('');
  page(icon('board')+' GUÍA DE CAMPO','<div class="folio"><section class="matList">'+tabs+'</section><section><div class="heroArt"><div class="sample">'+icon(k)+'</div><div><h3>'+names[k]+'</h3>'+sources[materials.indexOf(k)]+'</div></div><h4>'+(details?'Qué puedes fabricar':'Uso futuro')+'</h4><div class="uses">'+details+'</div>'+(details?'<small>Selecciona una receta.</small>':'<p>Reserva este material para próximas mejoras.</p>')+'</section></div>','book')
 }
-function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??settings.hearing.effects)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??settings.hearing.ambient)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:settings.hearing.volume;tone();save();controls()})+'<p><label>Efectos visuales <select id="quality"><option>Baja</option><option>Media</option><option>Alta</option></select></label></p><p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>H · Equipo / J · Atacar / K · Bloquear / L · Esquivar<br>B · Bestiario<br>G · Ganadería<br>V · Animales y vínculos<br>P · Pesca en la orilla / Espacio · Parar el carrete<p>Esc · Cancelar o pausar</p><p>El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');ui('quality').selectedIndex=z.quality??1;ui('quality').onchange=e=>{z.quality=e.target.selectedIndex;save(true)};for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
+function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??settings.hearing.effects)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??settings.hearing.ambient)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:settings.hearing.volume;tone();save();controls()})+'<p><label>Efectos visuales <select id="quality"><option>Baja</option><option>Media</option><option>Alta</option></select></label></p><p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>H · Equipo / J · Atacar / K · Bloquear / L · Esquivar<br>B · Bestiario<br>G · Ganadería<br>V · Animales y vínculos<br>P · Pesca en la orilla / Espacio · Parar el carrete<p>Esc · Cancelar o pausar</p><p>Cuevas · E entrar o usar escaleras · M marcar · N colocar una antorcha de reserva. Dorado indica salida y azul descenso.</p><p>Busca la primera gruta al este de la fogata. El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');ui('quality').selectedIndex=z.quality??1;ui('quality').onchange=e=>{z.quality=e.target.selectedIndex;save(true)};for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
 let barriers,preview;
 function footprint(o){
  const d=siteSize[o.k];
@@ -778,6 +782,7 @@ function worldObjects(edit=true){
  const cam=scene.cameras.main;
  const x=Math.floor(cam.scrollX/160)*160,y=Math.floor(cam.scrollY/160)*160;
  const key=x+','+y;
+ if(cave)return;
  if(!edit&&viewKey===key)return;
  viewKey=key;
  const bounds=[x-128,y-128,x+cam.width+288,y+cam.height+288];
@@ -804,6 +809,7 @@ function locationAt(p){
  const b=footprint({k,x,y});
  let reason='';
  if(b.x<16||b.y<68||x+d.width/2>scene.physics.world.bounds.right||y>scene.physics.world.bounds.bottom)reason='Fuera del terreno';
+ else if(cave||protectedDoor(b))reason='Acceso de cueva';
  else if(reserved(shrine,b))reason='Santuario protegido';
  else if(b.x<211&&y>=449+b.x*.48&&b.y<562)reason='Orilla del río';
  else if(intersects(b,{x:519,y:66,w:218,h:26},3)||intersects(b,{x:626,y:115,w:54,h:28},4))reason='Campamento';
@@ -820,6 +826,7 @@ function locationAt(p){
  return {x,y,b,reason,ok:!reason}
 }
 function beginPlace(i){
+ if(cave)return say('Disponible en la superficie');
  if(!hp||!stations.includes(z.slots[i]?.k))return;
  if(inMenu())closeModal();
  drawer(false);placing={i,k:z.slots[i].k};
@@ -1206,6 +1213,7 @@ function farmCheck(parts){
  for(const p of parts){
   const b=farmBox(p);
   if(b.x<Math.max(16,cam.scrollX)||b.y<Math.max(68,cam.scrollY)||b.x+b.w>cam.scrollX+900||b.y+b.h>cam.scrollY+560)return 'Fuera del terreno visible';
+  if(cave||protectedDoor(b))return 'Acceso de cueva';
   if(reserved(shrine,b))return 'Santuario protegido';
   if(b.x<211&&b.y+b.h>449+b.x*.48&&b.y<562)return 'Orilla del río';
   if([{x:519,y:66,w:218,h:26},{x:626,y:112,w:54,h:32},{x:432,y:263,w:36,h:28}].some(r=>intersects(b,r,3)))return 'Zona reservada';
@@ -1218,6 +1226,7 @@ function farmCheck(parts){
  return '';
 }
 function beginFarm(k){
+ if(cave)return say('Disponible en la superficie');
  closeModal();drawer(false);placing={farm:true,k};preview.setVisible(false)
 }
 function planFarm(pointer){
@@ -1256,6 +1265,7 @@ function confirmFarm(pointer){
  B('Construir',()=>build(false),'green')+B('Construir y seguir',()=>build(true))+B('Redibujar',()=>beginFarm(k))+B('Cancelar',closeModal)+'</section>')
 }
 function farmMenu(msg='',selectedPart){
+ if(cave)return say('Disponible en la superficie');
  if(!ready||!hp||cast||frontMenu||meal||action)return;
  const nearby=localFarm.filter(p=>distanceTo(p)<76).sort((a,b)=>distanceTo(a)-distanceTo(b));
  const p=selectedPart||nearby[0];
@@ -1457,6 +1467,7 @@ function resetBattle(){
  wardenGround?.clear();fx?.reset();recoil=0;ui('bossHud').hidden=true;ui('wardenCue').hidden=true;player?.getAt(0).setPosition(0,0);battleFX?.clear();
 }
 function combatKey(code){
+ if(cave&&code!=='KeyH')return;
  if(!ready||!hp||frontMenu||cast||placing||inMenu()||meal||action||!ui('side').hidden)return;
  if(code==='KeyH')return combatMenu();
  if(code==='KeyK'&&!roll){
@@ -1690,6 +1701,7 @@ function start3(s){
  s.input.on('wheel',(_,o,dx,dy)=>{if(!placing)selectHot((selected+(dy>0?1:7))%8)});
  window.addEventListener('keydown',e=>{
  if(cast||!hp||inMenu()||e.repeat||placing)return;
+ if(cave&&['KeyM','KeyN'].includes(e.code))return caveMark(e.code==='KeyN');
  if(/^[1-8]$/.test(e.key))selectHot(+e.key-1);
  if(['KeyH','KeyJ','KeyK','KeyL'].includes(e.code))combatKey(e.code);
  if(e.code==='KeyU')character();
@@ -1728,6 +1740,7 @@ function tick3(dt){
  if(z.lit&&torch){
  torch.life=Math.max(0,torch.life-dt);
  for(let i=1;i<=6;i++)halo.fillStyle(0xff9a30,.065).fillCircle(player.x,player.y-29,i*18);
+ if(cave&&torch.life<=60&&torch.life+dt>60)notify('Queda un minuto de luz');
  if(!torch.life){z.lit=false;z.slots[z.slots.indexOf(torch)]=null;persist()}
  }else z.lit=false;
  if(lastTick!==Math.floor(clock)){
@@ -1787,6 +1800,7 @@ function landFish(i,n){
  return name+' × '+n+' · '+cm+' cm · '+kg+' kg'+(prev<z.floor.length?' · Recógelo con E al liberar espacio':'')
 }
 function beginCast(target){
+ if(cave)return say('Disponible en la superficie');
  if(!hp||cast||inMenu()||placing||meal||action||run.cook||!ui('side').hidden)return;
  const gear=gearForFishing();
  if(!riverNear()||!gear)return fishingPage();
@@ -1964,6 +1978,7 @@ function updateMap(time){
  const tree=r.type==='tree'||r.type==='fruit';
  stamp(tree?textures.get('tree').getSourceImage():r.type==='bush'?textures.get('bush').getSourceImage():itemArt[r.type==="vein"?ores[r.ore][0]:r.type],r.x,r.y,tree?18:11,tree?21:10)
  }
+ for(const d of doors.values())stamp(textures.get('gateC'+caverns[d.level][1]).getSourceImage(),d.x,d.y+5,33,25);
  stamp(textures.get('campfire').getSourceImage(),653,141,15);
  for(const s of localSites)stamp(itemArt[s.k],s.x,s.y,16);
  for(const p of run.lost)stamp(itemArt.bag,p.x,p.y,15);
@@ -2037,7 +2052,7 @@ function addVein(s,place,a,b,kind,members,fixed){
  if(z.oreSpots[uid])spots.unshift(z.oreSpots[uid]);
  for(const [x,y] of spots){
   const box={x:x-width/2,y:y-width*.8,w:width,h:width*.8+6};
-  if(intersects(veinBox({x,y,tier}),{x:435,y:261,w:30,h:27})||reserved(shrine,box)||x<255&&y>420&&y<665||intersects(box,{x:500,y:38,w:260,h:118})||
+  if(protectedDoor(box)||intersects(veinBox({x,y,tier}),{x:435,y:261,w:30,h:27})||reserved(shrine,box)||x<255&&y>420&&y<665||intersects(box,{x:500,y:38,w:260,h:118})||
     resources.some(o=>Math.abs(x-o.x)<width/2+26&&Math.abs(y-o.y)<(y>o.y?width*.7+9:42))||
     siteIndex(x-160,y-160,x+160,y+160).some(o=>intersects(box,footprint(o),15))||farmIndex(x-160,y-160,x+160,y+160).some(o=>intersects(box,farmBox(o),10)))continue;
   if(fixed)z.oreSpots[uid]=[x,y];
@@ -2148,12 +2163,221 @@ function strikeVein(r){
 
 let followWorld,baseCount=0,skyTick,windMix;
 
+let cave=null,placeInCave,doors=new Map(),doorWalls,changeLock=0;
+const oxC=-4000,oyC=100000;
+const pointC=p=>({x:oxC+32*p.x+16,y:oyC+32*p.y+16});
+const atDoor=()=>[...doors.values()].find(d=>Math.abs(player.x-d.x)<53&&player.y>d.y-6&&player.y<d.y+58);
+const protectedDoor=b=>[...doors.values()].some(d=>intersects(b,{x:d.x-83,y:d.y-94,w:166,h:152}));
+function surfaceDoors(s,a,b){
+ const d=portalAt(a,b,q=>reserved(shrine,q)||z.sites.some(o=>intersects(q,footprint(o)))||z.farm.some(o=>intersects(q,farmBox(o)))||Object.entries(z.oreSpots).some(([k,[x,y]])=>!k.startsWith('deep:')&&intersects(q,{x:x-52,y:y-85,w:104,h:90})));
+ if(!d)return;
+ if(Math.abs(player.x-d.x)<76&&player.y<d.y+10&&player.y>d.y-60)player.body.reset(d.x,d.y+26);
+ d.image=s.add.image(d.x,d.y,'gateC'+caverns[d.level][1]).setOrigin(.5,.82).setScale(2).setDepth(depthFor(d.y));
+ d.wall=s.add.zone(d.x,d.y-28,134,56);doorWalls.add(d.wall);
+ doors.set(a+','+b,d)
+}
+function caveBag(obj){
+ const img=scene.add.image(obj.x,obj.y,'lostBag').setDisplaySize(32,28).setOrigin(.5,1).setDepth(556);
+ cave.objects.push(img);cave.drops.set(obj,img)
+}
+function pickupAtGate(){
+ const n=nearestPack();if(n>=0)return recover(n);
+ const j=z.floor.findIndex(a=>a.caveId===cave?.id&&distanceTo(a)<52);
+ if(!insert(z.slots,z.floor[j].o)){cave?.drops.get(z.floor[j])?.setVisible(false);z.floor.splice(j,1)}else say('Mochila llena');
+ worldObjects();persist()
+}
+function nearC(){
+ if(!cave)return;
+ return cave.points.find(p=>!cave.data[p.code]&&distanceTo(p)<=55)
+}
+function caveTravel(d,floor=0,resume=null,back=false){
+ if(run.cook&&hp)return say('Termina de cocinar antes de entrar');
+ if(impacts.length&&hp)return say('Espera a recoger el botín');
+ changeLock=performance.now()+450;
+ player.body.setVelocity(0,0);hold=null;mode=0;elapsed=0;action=null;resetBattle();halo.clear();mineFx.clear();workFX.clear();
+ if(cave){
+  const old=cave;
+  for(const r of resources){r.wall.destroy();r.container.destroy()}
+  for(const o of old.objects)o.destroy();
+  scene.textures.remove('deepMap');
+  resources=old.surface;cave=null;
+  scene.physics.world.setBounds(16,68,9000000,5600000);
+  player.body.reset(old.d.x,old.d.y+26);
+  old.weather?.setVisible(true);
+  z.underground=null;
+  if(!d){
+   facing=0;run.shield=3;worldObjects();followWorld();skyTick(true);nextMap=0;updateMap(0);
+   scene.cameras.main.fadeIn(280,12,8,21);say('De vuelta a la superficie');if(hp)save(true);tone(475);return
+  }
+ }
+ const [title,kind,,pick]=caverns[d.level],plan=cavePlan(d.seed,d.level,floor),id=d.id+'-'+floor;
+ const data=(z.caves??={})[id]??={seen:[],pins:[],flames:[]};
+ const discarded=z.floor.filter(o=>o.caveId===id);
+ const objects=[],keep=o=>(objects.push(o),o);
+ const weather=scene.children.list.find(o=>o.texture?.key==='weather');
+ weather?.setVisible(false);
+ const points=[],state=cave={d,floor,plan,id,data,objects,drops:new Map(),surface:resources,weather,points,seen:new Set(data.seen),last:-1};
+ resources=[];for(const obj of discarded)caveBag(obj);
+ const width=plan.w*32,height=plan.h*32;
+ scene.physics.world.setBounds(oxC,oyC,width,height);
+ const bg=cavernArt(kind,plan,d.seed+floor);scene.textures.addCanvas('deepMap',bg);
+ keep(scene.add.image(oxC,oyC,'deepMap').setOrigin(0).setScale(2).setDepth(0));
+ for(let y=0;y<plan.h;y++){
+  for(let x=0;x<plan.w;){
+   if(plan.grid[y][x]){x++;continue}
+   let j=x;while(x<plan.w&&!plan.grid[y][x])x++;
+   mineWalls.add(keep(scene.add.zone(oxC+(j+x)*16,oyC+y*32+16,(x-j)*32,32)))
+  }
+ }
+ const dest=pointC(back?plan.down:plan.up);
+ const open=(x,y)=>plan.grid[Math.floor((y-oyC)/32)]?.[Math.floor((x-oxC)/32)];
+ if(resume&&[-10,10].every(i=>open(resume.x+i,resume.y)&&open(resume.x+i,resume.y-10)))player.body.reset(resume.x,resume.y);
+ else player.body.reset(dest.x+44,dest.y+14);
+ const sign=(tile,label,code)=>{
+ const p={...pointC(tile),label,code};points.push(p);
+ if(code==='cache'||code==='seal'){
+ p.img=keep(scene.add.image(p.x,p.y,code==='seal'?'rock':'v3chest').setOrigin(.5,1).setDisplaySize(54,42).setDepth(555));
+ if(data[code])p.img.setVisible(false)
+ }else{
+ const g=keep(scene.add.graphics().setDepth(3));
+ g.fillStyle(0x130f1e).fillRect(p.x-28,p.y-25,56,42);
+ for(let i=0;i<5;i++)g.fillStyle(0x7c685f+i*0x100e0b).fillRect(p.x-24,p.y-21+i*7,48,4);
+ const a=code==='down'?1:-1;
+ g.fillStyle(0x281322).fillCircle(p.x,p.y-34,14).fillStyle(0xffd56b).fillTriangle(p.x,p.y-34+a*9,p.x-9,p.y-34-a*5,p.x+9,p.y-34-a*5)
+ }
+ };
+ sign(plan.up,floor?'Subir al primer piso':'Salir a la superficie','up');
+ if(plan.down)sign(plan.down,'Bajar al segundo piso','down');
+ sign(plan.cache,'Abrir cofre','cache');
+ if(floor)sign(plan.secret,'Romper roca agrietada','seal');
+ for(const [i,v] of plan.veins.entries()){
+ const {x,y}=pointC(v),uid='deep:'+id+':'+i,old=z.veins[uid];
+ placeInCave('vein'+v.ore,x,y,deposits[v.tier][3]/40,'vein');
+ const r=resources.at(-1);Object.assign(r,{uid,ore:v.ore,tier:v.tier,damage:old?.damage||0,bonus:old?.bonus||0,progress:old?.progress||0,start:Infinity});
+ const b=veinBox(r);r.wall=scene.add.zone(b.x+b.w/2,b.y+b.h/2,b.w,b.h);mineWalls.add(r.wall);
+ r.lines=scene.add.graphics();r.container.add(r.lines);if(r.damage)drawCracks(r);
+ r.left=Math.max(0,(z.recovery[uid]||0)-clock);r.active=!r.left;grow(r)
+ }
+ state.fx=keep(scene.add.graphics().setDepth(571));
+ const mask=scene.textures.createCanvas('darkC',450,280);state.mask=mask;
+ state.layer=keep(scene.add.image(0,0,'darkC').setOrigin(0).setScrollFactor(0).setScale(2).setDepth(585));
+ state.layer.once('destroy',()=>scene.textures.remove('darkC'));
+ z.underground={d:{x:d.x,y:d.y,id:d.id,seed:d.seed,level:d.level},floor,x:player.x,y:player.y};run.shield=3;
+ ui('biome').textContent=title+' · Piso '+(floor+1);
+ ui('radar').title='Salida dorada · Escaleras azules · M para marcar · N para colocar luz';
+ ui('game-wrap').classList.remove('duel','lower','upper','corner');
+ if(windMix){windMix(null);windMix.paused=true}
+ caveFrame(true);tone(230);say(title+' · Pico de '+pick+' · M marcar · N antorcha');
+ scene.cameras.main.fadeIn(280,12,8,21);if(!resume)save(true)
+}
+function caveAct(p){
+ if(performance.now()<changeLock)return;
+ const {d,floor,data}=cave;
+ if(p.code==='up')return caveTravel(floor?d:null,0,null,true);
+ if(p.code==='down')return caveTravel(d,1);
+ if(data[p.code])return;
+ let opener;
+ if(p.code==='seal'){
+ const pick=bestTool(z.slots,['pickaxe'],requiredPick[caverns[d.level][2][0]]);
+ if(!pick)return say('Necesitas un pico de '+caverns[d.level][3]);
+ opener=pick
+ }
+ const prize=p.code==='seal'?{[ores[caverns[d.level][2][0]][0]]:3}:
+ [{wood:3,berries:2},{coal:3,iron:2},{silver:2,ironBar:1},{obsidian:2,coal:3},{obsidian:2,emberGem:1}][d.level];
+ const temp=z.slots.map(o=>o?{...o}:null);
+ if(Object.entries(prize).some(([k,n])=>insert(temp,{k,n,life:0})))return say('Libera espacio en la mochila');
+ if(opener){wear(opener);tone(165)}
+ data[p.code]=true;p.img.setVisible(false);grant(prize);say('Hallazgo · '+farmCost(prize));tone(860)
+}
+function caveMark(light){
+ const {data,plan}=cave,x=Math.floor((player.x-oxC)/32),y=Math.floor((player.y-oyC)/32),k=y*plan.w+x;
+ const list=light?data.flames:data.pins;
+ if(list.includes(k)){
+ if(light)return say('Aquí ya hay luz');
+ list.splice(list.indexOf(k),1);say('Marca retirada')
+ }else{
+ if(light){
+ const i=z.slots.findIndex(o=>o?.k==='torch'&&o.life&&!o.worn&&!o.favorite);
+ if(i<0)return say('Necesitas una antorcha de reserva sin equipar');
+ z.slots[i]=null;recount();draw3()
+ }
+ list.push(k);say(light?'Antorcha colocada':'Ubicación marcada')
+ }
+ save(true)
+}
+function caveFrame(force=false){
+ const {plan,seen,data,mask,fx:g,points,d}=cave;
+ const x=player.x-oxC,y=player.y-oyC;
+ const X=Math.max(0,Math.min(plan.w*32-900,Math.round(x-450))),Y=Math.max(0,Math.min(plan.h*32-560,Math.round(y-280)));
+ scene.cameras.main.setScroll(oxC+X,oyC+Y);
+ z.underground.x=player.x;z.underground.y=player.y;
+ if(!force&&clock-cave.last<.045)return;
+ cave.last=clock;
+ const c=mask.context,t=clock*4;
+ c.globalCompositeOperation='source-over';c.fillStyle='#11112c';c.clearRect(0,0,450,280);c.globalAlpha=.75;c.fillRect(0,0,450,280);c.globalAlpha=1;
+ g.clear();
+ const light=(u,v,r,color)=>{
+ u=(u-X)/2;v=(v-Y)/2;
+ if(u<-r||v<-r||u>450+r||v>280+r)return;
+ const grad=c.createRadialGradient(u,v,0,u,v,r);grad.addColorStop(0,'#ffffff');grad.addColorStop(1,'transparent');
+ c.globalCompositeOperation='destination-out';c.fillStyle=grad;c.fillRect(u-r,v-r,r*2,r*2);
+ if(color){const glow=c.createRadialGradient(u,v,0,u,v,r);glow.addColorStop(0,color);glow.addColorStop(1,'transparent');c.globalCompositeOperation='source-over';c.fillStyle=glow;c.fillRect(u-r,v-r,r*2,r*2)}
+ };
+ light(x,y-20,z.lit?138+Math.sin(t)*4:65,z.lit?'#ff9d283c':null);
+ for(const p of plan.lights)light(p.x*32+16,p.y*32,49+Math.sin(t+p.y)*3,d.level>2?'#ff48215a':'#11d6f846');
+ for(const k of data.flames){
+ const a=k%plan.w*32+16,b=Math.floor(k/plan.w)*32+16;
+ g.fillStyle(0x944420).fillRect(oxC+a-3,oyC+b-24,6,24).fillStyle(0xff9220).fillCircle(oxC+a,oyC+b-26,7).fillStyle(0xffef66).fillCircle(oxC+a,oyC+b-26+Math.sin(t),4);
+ light(a,b-26,107,'#ff9d2844')
+ }
+ for(const p of points)if(!data[p.code]){
+ light(p.x-oxC,p.y-oyC-18,56,'#ffac2926');
+ if(p.code==='seal')g.lineStyle(3,0xffcb6c).lineBetween(p.x-10,p.y-38,p.x,p.y-22).lineBetween(p.x,p.y-22,p.x-7,p.y-12)
+ }
+ // Gotas, murciélagos y partículas de polvo en el área visible.
+ for(const [n,r] of plan.rooms.entries()){
+ const a=oxC+r.x*32,b=oyC+r.y*32;
+ if(a<oxC+X-130||a>oxC+X+1030||b<oyC+Y-140||b>oyC+Y+700)continue;
+ const f=(clock+n*.6)%2;
+ if(d.level<3){
+ if(f<.65)g.fillStyle(0x9bcaff,.85).fillRect(a-48,b-96+Math.floor(f*130),3,6);
+ else if(f<1)g.lineStyle(1,0x98baff,1-f).strokeEllipse(a-48,b-10,32*(f-.65),14*(f-.65));
+ }else for(let i=0;i<5;i++)g.fillStyle(0xff8729,.7).fillRect(a+i*28-54+Math.sin(t+i)*6,b-((clock*25+i*37)%130),3,3);
+ if(n%2&&z.quality!==0){
+ const u=a+Math.sin(clock*1.6+n)*94,v=b-77+Math.sin(t)*15;
+ g.fillStyle(0x120e20).fillRect(u-4,v,9,8);
+ for(const side of [-1,1])g.fillTriangle(u,v+6,u+side*16,v+Math.sin(t*3)*10,u+side*8,v+8);
+ }
+ }
+ if(mode===1||mode===2)g.fillStyle(0xd4b290,.37).fillRect(player.x+Math.sin(t*5)*7,player.y-2,4,3);
+ if(!cave.echo||clock>cave.echo){cave.echo=clock+6+Math.random()*7;tone(d.level<3?760:98,.09,'sine',true)}
+ mask.refresh();
+ const m=ui('forestMap').getContext('2d'),i=Math.floor(x/32),j=Math.floor(y/32);
+ m.fillStyle='#110f1d';m.fillRect(0,0,225,140);
+ const mx=a=>Math.floor(a*4),my=b=>Math.floor(b*3.86);
+ for(let v=j-5;v<=j+5;v++)for(let u=i-5;u<=i+5;u++){
+ const k=v*plan.w+u;if(!plan.grid[v]?.[u]||seen.has(k)||Math.hypot(i-u,j-v)>(z.lit?5:3.5))continue;
+ seen.add(k);data.seen.push(k)
+ }
+ m.fillStyle='#82664f';for(const k of seen)m.fillRect(mx(k%plan.w),my(Math.floor(k/plan.w)),4,4);
+ for(const p of points){
+ const a=Math.floor((p.x-oxC)/32),b=Math.floor((p.y-oyC)/32);
+ if(data[p.code]||p.code!=='up'&&!seen.has(b*plan.w+a))continue;
+ m.fillStyle=p.code==='up'?'#ffce45':p.code==='down'?'#45befa':'#fa843a';m.fillRect(mx(a)-2,my(b)-2,8,8)
+ }
+ m.fillStyle='#ff70bc';for(const k of data.pins)m.fillRect(mx(k%plan.w)-1,my(Math.floor(k/plan.w))-1,6,6);
+ m.fillStyle='#fff';m.fillRect(mx(i)-1,my(j)-1,6,6);
+ const p=nearC();
+ if(p&&!data[p.code])ui('near').textContent='E · '+p.label;
+ if(performance.now()>messageUntil||p&&!data[p.code])ui('message').textContent=ui('near').textContent.startsWith('Acércate')?'M · Marcar    N · Colocar antorcha    Dorado · Salida':ui('near').textContent
+}
+
 function biome(x,y){
  if(x<900&&y<560)return 0;
  return 1+(Math.floor(x/900)+2*Math.floor(y/560)+2)%3
 }
 function streamWorld(s,plants,place,wildlife){
- baseCount=resources.length;
+ baseCount=resources.length;placeInCave=place;doorWalls=s.physics.add.staticGroup();s.physics.add.collider(player,doorWalls);for(let j=0;j<3;j++)s.textures.addCanvas('gateC'+j,cavernArt(j));
  z.recovery??={};z.veins??={};z.oreSpots??={};
  mineFx=s.add.graphics().setDepth(702);
  mineWalls=s.physics.add.staticGroup();s.physics.add.collider(player,mineWalls);
@@ -2195,12 +2419,13 @@ function streamWorld(s,plants,place,wildlife){
  if(!(i%31))ctx.drawImage(s.textures.get(kind===1&&i%2?'flowers':'grass').getSourceImage(),u,v,20,14)
  }
  land.refresh();const ground=s.add.image(x,y,key).setOrigin(0).setDepth(-3);
- const members=[];
+ const members=[];surfaceDoors(s,a,b);
  const choices=['', ['fruit','bush','bush','tree','rock'],['tree','tree','mushroom','tree','bush'],['rock','tree','rock','rock','bush']];
  for(let i=0;i<12;i++){
  const px=x+31+i%4*112+Math.floor(rand()*54),py=y+38+Math.floor(i/4)*92+Math.floor(rand()*53);
  const type=choices[kind][Math.floor(rand()*5)],scale=.46+rand()*.14;
  if(kind===1&&rand()<.24||px<210&&py>426+px*.42&&py<625)continue;
+ if(protectedDoor({x:px-28,y:py-78,w:56,h:86}))continue;
  if(reserved(shrine,{x:px-35,y:py-85,w:70,h:95}))continue;
  place(type==='fruit'?'oak':type==='mushroom'?'loot-mushroom':type,px,py,type==='mushroom'?2.6:scale,type);
  const r=resources.at(-1);r.uid=id+':'+i;members.push(r);
@@ -2217,6 +2442,7 @@ function streamWorld(s,plants,place,wildlife){
  const i=plants.findIndex(p=>p.obj===r.container);if(i>=0)plants.splice(i,1);
  r.wall?.destroy();resources.splice(resources.indexOf(r),1);r.container.destroy()
  }
+ const gate=doors.get(id);if(gate){gate.image.destroy();gate.wall.destroy();doors.delete(id)}
  wildlife.leave(id);q.ground.destroy();s.textures.remove(q.key);zones.delete(id);last=''
  }
  for(const k in z.recovery)if(z.recovery[k]<=clock)delete z.recovery[k]
@@ -2464,6 +2690,7 @@ function create(){
  keys=s.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,C,ESC,SHIFT');
  s.input.keyboard.on('keydown-E',e=>{if(!e.repeat&&!oreCue())gather()});s.input.keyboard.on('keydown-I',openInventory);s.input.keyboard.on('keydown-C',openCraft);s.input.keyboard.on('keydown-ESC',()=>frontMenu?undefined:cast?(cast=null,say('Lance retirado')):!ui('side').hidden?drawer(false):ui('radar').classList.contains('large')?ui('radar').classList.remove('large'):placing?cancelPlace():document.getElementById('modal').style.display==='flex'?closeModal():openPause());
  waterFX=s.add.graphics().setDepth(570);start3(s);setupSurvival();setupDebug(s,()=>({player,entities,sites:localSites,farm:localFarm,farmBox,footprint,zones,slot:saves?.id}));if(hp)clearSavedPosition();followWorld();skyTick(true);lastHUD="";paint();updateMap(0);if(hp){
+ if(z.underground){const u=z.underground,d=[...doors.values()].find(o=>o.id===u.d?.id);if(d)caveTravel(d,u.floor===1?1:0,u);else z.underground=null}
  let fresh=false;try{fresh=sessionStorage.getItem('zirionNew')==='1';sessionStorage.removeItem('zirionNew')}catch{}
  if(!fresh||storageError)titleScreen();else started=true
  }else started=true;say('E · Interactuar   I · Mochila   F · Comer');
@@ -2512,17 +2739,18 @@ function shrineTick(dt){
 }
 function gather(force=null,perfect=false){
  if(cast||action||meal||placing||inMenu()||!hp||swing||guarding||roll)return;
- const idx=nearestPack();if(idx>=0){recover(idx);return}
- const floor=z.floor.findIndex(a=>distanceTo(a)<52);
- if(floor>=0){let o=z.floor[floor].o;if(!insert(z.slots,o))z.floor.splice(floor,1);else say('Mochila llena');worldObjects();persist();return}
+ const portal=cave?nearC():atDoor();
+ if(!force&&(nearestPack()>=0||z.floor.some(a=>a.caveId===cave?.id&&distanceTo(a)<52)))return pickupAtGate();
+ if(portal&&!force&&!cave?.data[portal.code]){if(cave)return caveAct(portal);if(performance.now()>=changeLock){const {x,y,seed,id,level}=portal;return caveTravel({x,y,seed,id,level})}return}
  if(nearAltar(shrine,player))return altar();
  const site=nearestSite();
  if(site){interact(site);return}
  if(fireDistance()<=66){interact({k:'fire',fixed:true});return}
- let target=null,dist=60;resources.forEach(r=>{if(!r.active)return;const d=veinDistance(r);if(d<dist){dist=d;target=r}});if(force?.active&&veinDistance(force)<60)target=force;if(!target){
+ let target=null,dist=60;resources.forEach(r=>{if(!r.active)return;const d=veinDistance(r);if(d<dist){dist=d;target=r}});if(force?.active&&veinDistance(force)<60)target=force;if(!target&&!cave){
  const shovel=[worn(z,4),hotItem()].find(o=>o?.life&&infoTool(o.k)?.f==='shovel');
  if(shovel)target={type:'dig',x:player.x,y:player.y,active:true,shovel}
  }
+ if(!target&&cave)return say('Acércate a una veta, cofre o escalera');
  if(!target){say('No hay recursos cerca. Acércate a un árbol, roca o arbusto.');return}
  facing=direction(target.x-player.x,target.y-player.y);
  const pick=target.shovel||chooseTool(target),k=pick?.k;target.using=pick;
@@ -2624,7 +2852,8 @@ function animateHarvest(delta){
  }
 }
 function update(time,delta){
- if(player&&ready){
+ if(player&&ready&&cave)caveFrame();
+ if(player&&ready&&!cave){
   const bank=450+player.x*.51;
   if(player.x<210&&player.y>bank&&player.y<565){
    if(player.body.prev.y+10>=565)player.body.reset(player.x,565);
@@ -2651,14 +2880,15 @@ function update(time,delta){
  }
  if(placing?.farm&&!inMenu()&&hp){player.body.setVelocity(0,0);placeTime();return}
  if(!ui('side').hidden||inMenu()||document.hidden||!hp){player.body.setVelocity(0,0);if(windMix&&!windMix.paused){windMix(null);windMix.paused=true}return}
+ if(!cave){
  farmTimer+=Math.min(delta,80)/1000;
  if(farmTimer>=1){ranchTick(pasture,Object.values(z.bonds).filter(a=>stage(a,clock)===2),1);farmTimer-=1}
  wildlife.environment({resources,player,time:clock,penAt:pasture.at,blockedPath:(a,b)=>segmentBlocked(solidIndex,a,b,4),hour:(clock+settings.startMinute)%1440/60,
   storm:weatherAt(clock)===3,running:mode===2,noise:impactNoise?.until>clock?impactNoise:null},Math.min(delta,80)/1000);
  shrineTick(Math.min(delta,80)/1000);battleTick(Math.min(delta,80)/1000);if(!hp)return;
  fieldTick(Math.min(delta,100)/1000);
- entities.tick(delta,player.scene.cameras.main,player);skyTick();delta=Math.min(delta,100);tick3(delta/1000);
- mineVisuals();natureTick(delta);animateHarvest(delta);seasons(delta/1000);surroundings(delta/1000);if(!hp)return;
+ entities.tick(delta,player.scene.cameras.main,player);skyTick()}delta=Math.min(delta,100);tick3(delta/1000);
+ mineVisuals();if(!cave)natureTick(delta);animateHarvest(delta);seasons(delta/1000);surroundings(delta/1000);if(!hp)return;
  tickFishing(delta/1000);if(cast||inMenu()){player.body.setVelocity(0,0);step(delta/1000,false,false);return}
  if(meal){showGear();chew(delta);step(delta/1000,false,false);return}
  elapsed+=delta*(action?1+(infoTool(handTool)?.speed||0)/100:1);
