@@ -486,3 +486,36 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
 .forge .hideKit,.forge .kitNav{margin-top:2px}
 }
 @media(prefers-reduced-motion:reduce){.forge *,.avatar:after{animation:none!important}}
+
+#modal.smith .modal-card{background:#371e30;width:min(920px,98vw);box-shadow:inset 0 0 0 3px #eeac55}
+.smith .modal-inner{background:linear-gradient(#392439,#191422);padding:10px;font:14px/1.35 monospace;color:#ffebc2}
+.smith .modal-head{margin-bottom:6px;color:#ffcf7e}
+.workHero,.workGrid,.fuelLine,.workQueue,.workRow{display:grid;align-items:center;gap:6px;margin-bottom:6px}
+.workHero{grid-template-columns:80px 1fr 36%;background:#211829;border:2px solid #9e5a3b;padding:6px}
+.machine .px{width:72px;height:72px}
+.running .px{animation:flamePulse .6s steps(3) infinite alternate}
+@keyframes flamePulse{to{filter:drop-shadow(0 0 6px #ff6d11) brightness(1.3)}}
+.workTrack{height:12px;background:#100c18;border:1px solid #df974b;margin:4px 0}
+.workTrack i{display:block;height:100%;background:linear-gradient(#ffe565,#f66c18)}
+.outbox{text-align:center;color:#ffd986}
+.workGrid{grid-template-columns:36% 1fr;align-items:stretch}
+.smith .workGrid section{padding:7px}
+.smith .workOptions{max-height:210px;overflow:auto}
+#modal.smith button:not(.cell){font:bold 14px monospace;margin:2px;padding:5px 8px}
+.smith .workOptions button{width:96%;text-align:left}
+.workQueue{grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}
+.workTicket{border:2px solid #8f563c;background:#291e31;box-shadow:inset 0 0 0 3px #171220;min-height:54px;display:flex;align-items:center;justify-content:center}
+.workTicket[draggable=true]{cursor:grab}
+.workTicket[draggable=true]:first-child{border-color:#ffca49}
+.workTicket .px,.workHero b .px,.fuelLine .px,.spec h3 .px{width:38px;height:38px}
+.fuelLine{grid-template-columns:44px 1fr 32% 48px 74px;padding:5px;background:#251a28}
+.fuelLine meter{width:100%;accent-color:orange}
+.workRow{grid-template-columns:auto 1fr auto;border-bottom:1px solid #8d5134}
+.alloyBook{text-align:center}
+.alloyBook .px{width:70px;height:70px}
+@media(max-width:600px){.workGrid{display:block}.smith .workOptions{max-height:105px}.workHero{grid-template-columns:55px 1fr}.machine .px{width:52px;height:52px}.outbox{grid-column:1/-1}.fuelLine{grid-template-columns:32px 1fr 14% 36px 60px}}
+.machine{position:relative}
+.heatGauge{position:absolute;left:95%;top:10%;height:74%;width:9px;border:2px solid #c59961;background:#231326}
+.heatGauge u{position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(#ffc833,#f43812)}
+.running .px-furnace:after,.running .px-ironKiln:after,.running .px-fireKiln:after,.running .px-emberForge:after{content:"";position:absolute;bottom:12%;left:40%;width:20%;height:25%;background:linear-gradient(#ff592a,#fff369);box-shadow:0 0 8px #ff6027;clip-path:polygon(0 100%,0 45%,27% 57%,58% 0,68% 49%,100% 37%,100% 100%)}
+.machine .px{position:relative}

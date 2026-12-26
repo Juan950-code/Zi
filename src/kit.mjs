@@ -17,6 +17,7 @@ export const extraGear={
 };
 export function partOf(k){
  if(!k)return -1;
+ if(k==='silverRing')return 7;
  if(extraGear[k])return extraGear[k][1];
  if(k==='armor')return 1;
  if(k==='shield'||k==='torch')return 5;
@@ -56,7 +57,7 @@ export function loadKit(z,old){
  }
 }
 export function gearStats(a){
- return {def:(a[0]?5:0)+(a[1]?35:0)+(a[2]?8:0),speed:a[3]?1.1:1,crit:a[7]?5:0,fire:(a[6]==='cape'?10:0)+(a[8]?15:0)};
+ return {def:(a[0]?5:0)+(a[1]?35:0)+(a[2]?8:0),speed:a[3]?1.1:1,crit:a[7]==='silverRing'?8:a[7]?5:0,fire:(a[6]==='cape'?10:0)+(a[8]?15:0)};
 }
 export function kitArt(art){
  const style=document.createElement('style');document.head.append(style);
