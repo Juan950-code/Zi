@@ -1,3 +1,4 @@
+import {infoTool} from './implements.mjs';
 export const sizes=[15,20,25,30,40];
 export const packs=[
  ['Inicial','#bd925e','#f1c88d','#774629',{}],
@@ -16,6 +17,7 @@ export const extraGear={
  charm:['Amuleto de Ascua',8,{cinderShard:2,rope:1},'Reduce el daño de fuego un 15 %.']
 };
 export function partOf(k){
+ if(infoTool(k))return 4;
  if(!k)return -1;
  if(k==='silverRing')return 7;
  if(extraGear[k])return extraGear[k][1];

@@ -1,5 +1,6 @@
+import {infoTool} from './implements.mjs';
 export const counts=[4,6,8,6,8,8], duration=[360,120,69,130,105,100];
-export function bakeHero(scene,look=0,item='',lit=false,tex=null,portrait=false,kit=[]){
+export function bakeHero(scene,look=0,item='',lit=false,tex=null,portrait=false,kit=[],chipped=false){
  const size=88;
  tex??=scene.textures.createCanvas('motion',32*size,9*size);
  const ctx=tex.context;
@@ -51,7 +52,7 @@ const arm=i=>{
  limb(side?0:i*5,-7,X,Y,4,skin);box((side?0:i*5)-2,-9,5,5,blue);box(X-2,Y-1,4,4,kit[1]?shade:skin)
 };
  // The origin is the center of the fist. Fingers are painted last over the shaft.
- const held=fall?'':item;
+ const meta=infoTool(item),held=fall?'':meta?.f||item;
  const movingHit=m>=3&&!striking;
  const mining=m===5&&!striking&&(held==='spick'||held==='pickaxe');
  const two=mining||held==='spear'||held==='bow';
@@ -63,6 +64,12 @@ const arm=i=>{
  if(!two&&!['shield','sword','fists'].includes(held))angle=movingHit?[-1.4,-1.72,-1.93,-1.28,-.66,.1,.36,-.44][f]:-.99;
  if(held==='rod'||held==='rod2'||held==='net')angle=-.7;
  if(mining)angle=[-1.37,-1.88,-2.12,-1.48,-.72,.12,.38,-.48][f]+(side?0:back?-.94:.88);
+ if(movingHit&&meta){
+  if(held==='knife')angle=side?-.2:.48;
+  if(held==='sickle')angle+=.65;
+  if(held==='shovel')angle+=.8;
+  if(held==='hammer')angle-=.18
+ }
  const ux=Math.cos(angle),uy=Math.sin(angle);
  let gx=side?6:8,gy=-2;
  if(held==='shield'){gx=side?6:4;gy=-4}
@@ -86,7 +93,7 @@ const arm=i=>{
   if(two)sleeve(-1,bx,by);
   sleeve(1,gx,gy);
   c.save();c.translate(Math.round(gx),Math.round(gy));c.rotate(angle);
-  const steel='#bbcadd',gold='#f4a53b',wood='#ad5c28';
+  const steel=meta?.color||'#bbcadd',gold=meta?.edge||'#f4a53b',wood=meta?.t>=6?'#532741':'#ad5c28';
   if(k==='sword'||k==='knife'){
    const n=k==='knife'?9:17;
    box(-5,-2,10,4,wood);box(3,-5,3,11,gold);
@@ -107,13 +114,20 @@ const arm=i=>{
   }else if(k&&k!=='fists'){
    const length=k==='rod'||k==='rod2'?20:13;
    box(mining?-8:-4,-1,length+(mining?9:5),3,k==='rod2'?'#e0ab5a':wood);
-   if(k==='axe'||k==='saxe'){box(9,-4,6,10,k==='axe'?'#bf8953':steel);r(10,4,4,1,'#fcf4cc')}
-   if(k==='pickaxe'||k==='spick'){box(10,-7,4,15,k==='spick'?steel:'#bd9260');r(9,-8,3,2,ink);r(9,7,3,2,ink)}
+   if(k==='axe'||k==='saxe'){box(9,-4,6,10,steel);r(10,4,4,1,'#fcf4cc')}
+   if(k==='pickaxe'||k==='spick'){box(10,-7,4,15,steel);r(9,-8,3,2,ink);r(9,7,3,2,ink)}
    if(k==='hammer')box(9,-5,7,11,steel);
    if(k==='shovel'){box(11,-3,8,7,steel);r(19,-2,1,5,ink)}
-   if(k==='sickle'){box(11,-5,4,7,steel);r(7,-6,6,2,steel)}
+   if(k==='sickle'){for(let i=0;i<15;i++)r(9+5*Math.cos(i*.24),-4+5*Math.sin(i*.24),2,2,steel)}
+   if(k==='rod'){box(2,-4,5,5,steel);r(4,-3,1,2,gold);r(18,0,2,8,gold);r(18,7,3,3,'#e53120')}
    if(k==='torch'){box(10,-3,5,7,wood);if(lit){r(14,-3,5,6,'#f35216');r(16,-1,5,2,'#ffff7b')}}
    if(k==='net'){box(12,-6,11,13,'#795d46');for(let j=13;j<23;j+=3)r(j,-5,1,11,steel);for(let j=-5;j<6;j+=3)r(13,j,9,1,steel)}
+  }
+  if(meta){
+   r(4,-1,3,2,meta.t===5?'#1b9491':gold);
+   r(11,-1,2,2,gold);
+   if(meta.t>=6){r(9,-2,2,3,meta.edge);r(10,-1,2,1,meta.t===7?'#ff4216':'#ba57ff')}
+   if(chipped){r(12,0,1,3,ink);r(13,-1,1,2,ink)}
   }
   c.restore();
   if(two)fist(bx,by);

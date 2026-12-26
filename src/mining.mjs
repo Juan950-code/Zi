@@ -26,10 +26,10 @@ export function veinBox(r){
  const w=Math.round(deposits[r.tier][3]*.83),h=Math.round(w*.36);
  return {x:r.x-w/2,y:r.y-h,w,h}
 }
-export function oreStrike(r,perfect,rand=Math.random){
+export function oreStrike(r,perfect,rand=Math.random,power=2,obsidian=false){
  const [,min,max,,hits]=deposits[r.tier],total=hits+Math.max(0,r.ore-2);
- const damage=Math.min(total,(r.damage||0)+(perfect?2:1));
- const bonus=(r.bonus||0)+(perfect&&rand()<.35?1:0);
+ const damage=Math.min(total,(r.damage||0)+(perfect?2:1)*Math.max(1,power/2));
+ const bonus=(r.bonus||0)+(perfect&&rand()<(obsidian?.6:.35)?1:0);
  return {damage,bonus,progress:damage/total,amount:damage===total?min+Math.floor(rand()*(max-min+1))+bonus:0}
 }
 export function cueState(r,now){

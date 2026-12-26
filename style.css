@@ -519,3 +519,18 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
 .heatGauge u{position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(#ffc833,#f43812)}
 .running .px-furnace:after,.running .px-ironKiln:after,.running .px-fireKiln:after,.running .px-emberForge:after{content:"";position:absolute;bottom:12%;left:40%;width:20%;height:25%;background:linear-gradient(#ff592a,#fff369);box-shadow:0 0 8px #ff6027;clip-path:polygon(0 100%,0 45%,27% 57%,58% 0,68% 49%,100% 37%,100% 100%)}
 .machine .px{position:relative}
+.toolRoom .modal-inner{background:linear-gradient(#36213c,#1b1524);color:#fff2cb;font:14px/1.4 monospace}
+.toolRoom .modal-head{color:#ffdb91}
+.toolRoom .repairNote{background:#efcc91;color:#38201d;border:4px double #94502e}
+.toolRoom .repairNote .ingredient{color:#46251c}
+.toolRoom .repairNote .lack{color:#8d231d}
+.toolHero{display:flex;justify-content:space-evenly;align-items:center;gap:6px;padding:6px;margin:6px 0;background:radial-gradient(#513147,#211626);border:2px solid #b06138;color:#ffc655;font-size:17px}
+.toolHero .px{width:min(8vw,75px);height:min(8vw,75px)}
+.toolHero>.px:last-child{filter:drop-shadow(0 0 5px #ffab40)}
+.toolRoom button.danger{background:#99291e}
+.lifeTrack{position:relative;isolation:isolate;text-align:center;background:#221729;color:white;margin:6px 0;border:2px solid #75371e;text-shadow:1px 1px 2px #000}
+.lifeTrack i{position:absolute;inset:0;z-index:-1}
+.cell.favTool:before{content:"";position:absolute;right:4px;top:3px;background:#ffda55;width:24%;aspect-ratio:1;clip-path:polygon(50% 0,63% 35%,100% 35%,69% 60%,82% 100%,50% 75%,18% 100%,31% 60%,0 35%,37% 35%)}
+.chipped .px{clip-path:polygon(0 0,66% 0,46% 45%,74% 0,100% 0,100% 100%,0 100%)}
+.forged{animation:toolSpark .6s ease-out}
+@keyframes toolSpark{30%{filter:brightness(2.2);box-shadow:0 0 20px gold;transform:translateY(3px)}}
