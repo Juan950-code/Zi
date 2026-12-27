@@ -1,4 +1,6 @@
-# Referencia de talleres · T.2.4.2d.2a
+# Referencia de talleres · T.2.4.2d.2a.1
+
+Las recetas trasladadas desde la cola manual conservan sus ingredientes. La mesa tarda 2,5 s por operación (24 por minuto sin pausas), la cocción de hongos 3 s y las reparaciones 3 o 4 s. Las mejoras tardan 6 s. El depósito admite 128 unidades de producción. La falta de espacio pausa el pedido. Pruebas en tests/queues.test.mjs.
 
 Fuente de verdad en src/smith.mjs. metalJobs define nombre, estación, reserva, rendimiento, segundos y paleta. Con horno de Piedra y suministro suficiente, dos unidades de copper producen un copperBar cada seis segundos, diez por minuto sin pausas.
 

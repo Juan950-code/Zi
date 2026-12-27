@@ -1,5 +1,8 @@
 # Historial
 
+## T.2.4.2d.2a.1
+Base 56dbe43. Pedidos por estación y recogida diferida. Los pedidos antiguos se asignan a la estación compatible más próxima a la posición guardada. Si no existe, se reembolsan los ingredientes. La cola anterior no identificaba la mesa de origen. Validación de ZS.1 y 97 pruebas superadas.
+
 ## ZS.1
 Diez perfiles, instrucciones de coordinación, límite de concurrencia, guía, memoria, validación local y auditoría inicial. Sin cambios de mecánicas. Revisión base 783c07b.
 

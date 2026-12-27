@@ -3,7 +3,7 @@
 La entrada modular index.html carga Phaser y src/game.mjs. style.css controla la presentación. Revisa src/config.mjs para datos y src/saves.mjs junto al controlador principal para persistencia.
 
 - Mundo y exploración en caves, mining, spatial y lighting dentro de src. Consulta ../CUEVAS.md para controles y rutas.
-- Los talleres de metal usan smith.mjs. advanceWork procesa orders y acumula stock. La cola general de game.mjs requiere revisión por separado.
+- Las estaciones usan smith.mjs. registerJobs incorpora recetas con estación. advanceWork procesa orders y guarda artículos en stock y piezas individuales en finished. z.queue queda para trabajos manuales. Ver ../ESTACIONES.md.
 - Combate, fauna y granja se distribuyen entre combat, behavior, wildlife y ranch. Los módulos de arte y animations suministran los gráficos.
 - build.mjs concatena módulos en orden y elimina importaciones y exportaciones simples. Al añadir un módulo revisa orden, colisiones de nombres, recursos y licencia.
 

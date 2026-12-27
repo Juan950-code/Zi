@@ -27,25 +27,47 @@ export const metalJobs={
  rivets:['Remaches','smithy',{ironBar:1},6,8,'#c2bacc'],
  emberCore:['Núcleo de Ascua','emberForge',{emberGem:1,obsidian:2},1,24,'#ff6225']
 };
+// All station recipes, including future crafting stations, share this queue.
+export const stationJobs={...metalJobs};
+export function registerJobs(product,names){
+ for(const [k,[count,cost,tech,station]] of Object.entries(product)){
+  if(!station)continue;
+  const speed=heatLevels[station==='emberForge'?2:station==='furnace'?0:1][1];
+  stationJobs[k]=[names[k],station,cost,count,(k==='roast'?3:2.5)*speed,null,tech]
+ }
+}
+export const orderTime=q=>q.duration??stationJobs[q.k][4];
+export const pendingTime=w=>w.orders.reduce((n,q)=>n+q.left+(q.n-1)*orderTime(q),0)/heatLevels[w.level][1];
+export function reserveService(s,item,cost,result,seconds,label){
+ const w=smithState(s),[,speed,limit]=heatLevels[w.level];
+ if(w.orders.length>=limit)return false;
+ const duration=seconds*speed;
+ w.orders.push({k:result.k,n:1,left:duration,duration,item:{...item},cost,result:{...result},label});
+ return true
+}
 export const hotWork=k=>['furnace','smithy','emberForge'].includes(k);
 export function smithState(s){
  return s.work??={level:s.k==='emberForge'?2:s.k==='furnace'?0:1,orders:[],stock:{},heat:0,automatic:false}
 }
-export function stockCount(w){return Object.values(w.stock).reduce((n,x)=>n+x,0)}
+export function stockCount(w){return (w.finished?.length||0)+Object.values(w.stock).reduce((n,x)=>n+x,0)}
 export function workState(s){
  const w=smithState(s),q=w.orders[0];
- if(q&&stockCount(w)+metalJobs[q.k][3]>128)return 'Depósito lleno';
+ if(q&&stockCount(w)+(q.item?1:stationJobs[q.k][3])>128)return 'Depósito lleno';
  if(q&&hotWork(s.k)&&w.heat<=0)return 'Sin combustible';
  return q?'Trabajando':stockCount(w)?'Listo':w.heat?'Encendido':'Apagado'
 }
 export function advanceWork(s,dt){
  const w=smithState(s),[,speed,,cost]=heatLevels[w.level],done=[];
  while(dt>0&&workState(s)==='Trabajando'){
-  const q=w.orders[0],job=metalJobs[q.k],fire=hotWork(s.k);
+  const q=w.orders[0],job=stationJobs[q.k],fire=hotWork(s.k);
   const step=Math.min(dt,q.left/speed,fire?w.heat/cost:Infinity);
   q.left-=step*speed;dt-=step;
   if(fire){w.heat-=step*cost;if(w.heat<1e-7)w.heat=0}
   if(q.left>1e-7)break;
+  if(q.item){
+   (w.finished??=[]).push({item:q.result,original:q.item.k,equipped:q.item.worn});
+   done.push([q.k,1,q.label]);w.orders.shift();continue
+  }
   w.stock[q.k]=(w.stock[q.k]||0)+job[3];done.push([q.k,job[3]]);
   if(--q.n===0)w.orders.shift();else q.left=job[4]
  }
@@ -54,11 +76,11 @@ export function advanceWork(s,dt){
 export function refundOrder(w,i){
  const [q]=w.orders.splice(i,1);
  if(!q)return {};
- return Object.fromEntries(Object.entries(metalJobs[q.k][2]).map(([k,v])=>[k,v*q.n]))
+ return Object.fromEntries(Object.entries(q.cost??stationJobs[q.k][2]).map(([k,v])=>[k,v*q.n]))
 }
 export function fuelDemand(w){
  const [,speed,,cost]=heatLevels[w.level];
- return Math.max(0,w.orders.reduce((n,q)=>n+q.left+(q.n-1)*metalJobs[q.k][4],0)*cost/speed-w.heat)
+ return Math.max(0,pendingTime(w)*cost-w.heat)
 }
 export function autoFuel(w,bag){
  // Only draw fuel on explicit load or when reserving a new batch.
