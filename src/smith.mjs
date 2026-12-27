@@ -25,6 +25,8 @@ export const metalJobs={
  leather:['Cuero','tannery',{hide:1},1,8,'#ba6230'],
  plate:['Placa de hierro','anvil',{ironBar:1},1,6,'#9791a9'],
  rivets:['Remaches','smithy',{ironBar:1},6,8,'#c2bacc'],
+ ironKey:['Llave de hierro','smithy',{ironBar:1,rivets:1},1,12,'#ccc3ce'],
+ emberKey:['Llave de Ascua','emberForge',{steelBar:1,obsidian:1},1,20,'#ff6225'],
  emberCore:['Núcleo de Ascua','emberForge',{emberGem:1,obsidian:2},1,24,'#ff6225']
 };
 // All station recipes, including future crafting stations, share this queue.

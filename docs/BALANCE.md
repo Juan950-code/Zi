@@ -11,3 +11,6 @@ Fuente de verdad en src/smith.mjs. metalJobs define nombre, estación, reserva, 
 | Ascua | 2 | 8 | 0,65 |
 
 Valores de combustible de fuels en la base actual. stick 5, wood 15, board 20, coal 45 y minCoal 90. Para cada cambio anota coste, producción por minuto, pausas, combustible, nivel y prueba. No extrapoles estas reglas a mesas sin revisar la receta.
+
+## Cofres
+Pesos por tirada de común a ancestral en porcentaje por orden de rareza — 50 / 27 / 14 / 6 / 2,5 / 0,5. Conservar la mejor de 1 + índice de piso + parte entera de índice de tipo / 2 tiradas. Primer objeto con rareza mínima I, II, III, III, IV, IV respectivamente. Añadir una unidad desde raro y dos desde legendario salvo herramientas, llaves y planos. Los materiales de cada nivel se limitan a su tabla. El cofre maldito contiene una llave adicional para recuperar acceso si las primeras minas ya se saquearon.

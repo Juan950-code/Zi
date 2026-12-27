@@ -6,3 +6,6 @@
 - Preservar partidas anteriores y evitar pérdidas o duplicación de objetos. Documentar cualquier migración y probar con una copia.
 - ZS.1.1 · Antes de publicar una actualización, el integrador ejecuta `python tools/calidad.py`, revisa el informe y registra las pruebas pendientes. Distingue la validación de los archivos de perfil, la ejecución con instrucciones explícitas y la activación nativa. El informe no sustituye la autorización del usuario.
 - Registrar cada nueva decisión con bloque, alcance, estado y evidencia de prueba.
+
+## T.2.4.2d.2b.1
+El estado del cofre pertenece a la cueva y al piso. Mantener la marca cache de cofres vacíos anteriores. Guardar aceptación, consumo de llave y saldo tras cada operación. Las rarezas distinguen la recompensa en el cofre y ajustan cantidad o probabilidad. Los materiales se apilan en la mochila según su tipo habitual.

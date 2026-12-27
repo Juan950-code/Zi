@@ -2,6 +2,7 @@ import {works,metalJobs} from './smith.mjs';
 export function smithArt(art){
  const css=document.createElement('style');
  for(const k of [...Object.keys(works),'ironKiln','fireKiln',...Object.keys(metalJobs)]){
+  if(k==='ironKey'||k==='emberKey')continue; // Dibujadas en treasureArt.
   const c=document.createElement('canvas');c.width=c.height=40;
   const g=c.getContext('2d'),ink='#1a1121',gold='#ffc458',wood='#93502c',oak='#e39247',iron='#615568',light='#ccc3ce';
   const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};

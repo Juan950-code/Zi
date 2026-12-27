@@ -1,5 +1,9 @@
 # Historial
 
+## T.2.4.2d.2b.1
+
+Versión de prueba. Seis cofres, tres llaves, rarezas, recogida por cantidades, indicadores del minimapa y maldiciones temporales. Consulta CUEVAS.md.
+
 ## ZS.1.1
 
 Base `e078315` de `JSupervivencia`. Se mantiene la versión jugable T.2.4.2d.2a.1. El control de calidad incorpora pruebas gráficas y mediciones del juego en navegador. Pasaron las cuatro regresiones de iluminación en contexto simulado. El informe del integrador distingue los resultados en navegador y el estado de la carga nativa de perfiles.

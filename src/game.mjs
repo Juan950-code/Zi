@@ -1,3 +1,6 @@
+import {treasureArt} from './treasureArt.mjs';
+import {treasureUI} from './treasureUI.mjs';
+import {vaultNames,vaultRanks,vaultColors,vaultKeys,vaultCurses,vaultCreate,vaultTransfer} from './treasures.mjs';
 import {lamps,isLamp,lampTime,burnLamp,takeLamp,replacement,lampMount,migrateLamps,clipLamp,lampArt} from './lighting.mjs';
 import {caverns,portalAt,cavePlan,cavernArt} from './caves.mjs';
 import {grades,infoTool,implementsByKey,requiredPick,bestTool,toolArt,toolId,salvageTool,pickDrops} from './implements.mjs';
@@ -45,12 +48,14 @@ species.forEach(([name],i)=>{names['fish'+i]=name;names['grill'+i]=name+' a la b
 for(const [k,name] of ores)names[k]=name;
 for(const [k,[name]] of Object.entries({...works,...metalJobs}))names[k]=name;
 names.coal='Carbón vegetal';
+names.minePlan='Plano de minería';
+names.ancientKey='Llave antigua';
 for(const m of Object.values(implementsByKey))names[m.k]=m.name;
 for(const k in lamps)names[k]=lamps[k].name;
 for(const k in names)defaults[k]??=0;
 bag={...defaults};
 const icons=Object.fromEntries(Object.keys(names).map(k=>[k,icon(k)]));
-sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);battleArt(itemArt);kitArt(itemArt);oreArt(itemArt);smithArt(itemArt);toolArt(itemArt);lampArt(itemArt);new Phaser.Game(config)};
+sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);battleArt(itemArt);kitArt(itemArt);oreArt(itemArt);smithArt(itemArt);toolArt(itemArt);lampArt(itemArt);treasureArt(itemArt);new Phaser.Game(config)};
 const ui=id=>document.getElementById(id);
 let night=0,hp=100,food=100,preferred='berries',equipped='auto',timer=0,hurt=0,starve=0,clock=0,auto=0,restored={},meal=null,ready=false,lastHUD='',faunaState=[];
 
@@ -133,6 +138,7 @@ function paint(){
  const state=hp<=0?'Sin vida':hp<=20?'Crítico':hp<=40?'Grave':hp<=60?'Herido':hp<=80?'Herido leve':'Saludable';
  const fed=food===0?'Inanición':food<=20?'Sin carrera':food<=40?'Hambriento':food<=60?'Hambre leve':food<=80?'Alimentado':'Saciado';
  ui('condition').textContent=state+' · '+fed;
+ if(z?.curse?.until>clock)h.innerHTML+='<div class="hud-box" style="color:#ffacde">'+vaultCurses[z.curse.id]+' · '+Math.ceil(z.curse.until-clock)+' s</div>';
  ui('quick').innerHTML=icon(preferred)+' F · '+names[preferred]+' × '+bag[preferred];
  ui('tool').textContent='Herramientas · '+(equipped==='auto'?'Automáticas':names[equipped]);
 }
@@ -150,7 +156,7 @@ function changeHP(n,cause='Inanición'){
 function spend(n){food=Math.max(0,food-n);paint()}
 function step(dt,moving,running){
  clock+=dt;auto+=dt;
- spend(dt/(running?(food<=40?6:8):moving?20:60));
+ spend(dt*(vaultAffliction(0)?2:1)/(running?(food<=40?6:8):moving?20:60));
  hurt=Math.max(0,hurt-dt);
  if(food===0){
   starve+=dt;
@@ -477,6 +483,10 @@ for(const [k,[name,cost,width,height,depth]] of Object.entries(works)){
  descriptions[k]='Coloca desde la mochila y pulsa E para gestionar pedidos.'
 }
 for(const [k,[name,site,cost,num,time]] of Object.entries(metalJobs))descriptions[k]=names[site]+' · '+time+' s · '+Object.entries(cost).map(([m,n])=>n+' '+names[m]).join(' + ')+' → '+num+' '+name;
+descriptions.minePlan='Estúdialo en la mochila para obtener 25 puntos de conocimiento.';
+descriptions.ancientKey='Botín de cueva. Abre un cofre antiguo.';
+descriptions.ironKey='Abre un cofre reforzado. Forja · 8 s · 1 lingote de hierro y 1 remache.';
+descriptions.emberKey='Abre un cofre de Ascua. Forja de Ascua · 10 s · 1 lingote de acero y 1 obsidiana.';
 limits.silverRing=100;descriptions.silverRing+=' · 8 % de crítico.';
 for(const m of Object.values(implementsByKey)){
  const {k,t}=m;
@@ -598,6 +608,11 @@ function openInventory(i=0){if(frontMenu)return;
  },'green',!can({coal:1,wax:1}));
  if(cave&&o.life&&!o.worn&&!o.favorite)side+=B('Instalar aquí',()=>{installLamp(o);closeModal()})
  }else if(tool(o))side+='<p>'+Math.ceil(o.life)+' / '+tool(o)+' usos</p>';
+ if(k==='minePlan')side+=B('Estudiar · +25 PC',()=>{
+ if(z.slots[i]!==o||o.n<1)return;
+ if(!--o.n)z.slots[i]=null;
+ award(25,'Plano de minería');persist();openInventory(i)
+ },'green');
  if(foods[k])side+=B('Comer',()=>eat(k),'green',food>99)+B('Asignar a F',()=>{preferred=k;persist();closeModal()});
  if(tool(o))side+=B(o.worn?'Desequipar':'Equipar',()=>{const err=equipSlot(partOf(k),o.worn?null:o);if(err)character(partOf(k),i,err);else closeModal()},'green',!o.life)+B('Comparar',()=>character(partOf(k),i))+(isLamp(k)?'':B('Taller',()=>repair(i)));
  if(stations.includes(k))side+=B('Colocar',()=>beginPlace(i),'green');
@@ -633,7 +648,7 @@ function chest(s){
  B('Renombrar',()=>{let n=prompt('Nombre del cofre',s.name);if(n?.trim())s.name=n.replace(/[^\p{L}\d _-]/gu,'').slice(0,20)||'Cofre';view()})+B('Recoger',()=>take(s),'',s.slots.some(Boolean)));
  bindGrid('left',z.slots,i=>{move(z.slots,i,s.slots);view()},view);bindGrid('right',s.slots,i=>{move(s.slots,i,z.slots);view()},view)
 }
-function usage(k){if(isLamp(k)||infoTool(k))return descriptions[k];if(works[k]||metalJobs[k])return descriptions[k];if(extraGear[k])return descriptions[k];if(ranchNames[k])return descriptions[k];if(descriptions[k]&&(tackle[k]||k.startsWith("grill")||k.startsWith("fish")))return descriptions[k];return ({stick:'Mangos y estructuras',board:'Carpintería y cofres',rope:'Uniones para herramientas',wax:'Resina de árbol para antorchas',seed:'Reserva para agricultura futura',blade:'Componente de piedra tallada',coal:'Combustible para antorchas',shovel:'Excava semillas en suelo libre con E',sickle:'Cuatro fibras y dos bayas por arbusto',knife:'Dos fibras por arbusto',hammer:'Úsalo para reparar desde cualquier lugar',torch:'Ilumina durante diez minutos',bench:'Construye cofres',fire:'Cocina y produce carbón',chest:'Guarda hasta 15 pilas',saxe:'Cinco maderas en dos golpes',spick:'Cinco piedras en dos golpes'})[k]||names[k]}
+function usage(k){if(k==='ancientKey'||k==='minePlan')return descriptions[k];if(isLamp(k)||infoTool(k))return descriptions[k];if(works[k]||metalJobs[k])return descriptions[k];if(extraGear[k])return descriptions[k];if(ranchNames[k])return descriptions[k];if(descriptions[k]&&(tackle[k]||k.startsWith("grill")||k.startsWith("fish")))return descriptions[k];return ({stick:'Mangos y estructuras',board:'Carpintería y cofres',rope:'Uniones para herramientas',wax:'Resina de árbol para antorchas',seed:'Reserva para agricultura futura',blade:'Componente de piedra tallada',coal:'Combustible para antorchas',shovel:'Excava semillas en suelo libre con E',sickle:'Cuatro fibras y dos bayas por arbusto',knife:'Dos fibras por arbusto',hammer:'Úsalo para reparar desde cualquier lugar',torch:'Ilumina durante diez minutos',bench:'Construye cofres',fire:'Cocina y produce carbón',chest:'Guarda hasta 15 pilas',saxe:'Cinco maderas en dos golpes',spick:'Cinco piedras en dos golpes'})[k]||names[k]}
 const near=k=>z.sites.filter(s=>s.k===k&&reach(s)<=54).sort((a,b)=>reach(a)-reach(b)||distanceTo(a)-distanceTo(b))[0];
 function jobSite(k){
  if(!k)return null;
@@ -787,12 +802,12 @@ function guide(k='wood'){
  const materials=['wood','stone','fiber','stick','board','rope','wax','coal','blade','seed','mushroom'];
  const sources=['Tala árboles.','Extrae piedra de las rocas.','Recoge arbustos.','Procesa madera.','Procesa madera.','Trenza tres fibras.','Puede aparecer al talar árboles.','Procesa madera en una fogata.','Afila dos piedras.','Recoge arbustos o usa la pala.','Busca hongos en el bosque.'];
  for(const id of ['berries','worm',...species.map((_,i)=>'fish'+i).filter(id=>z.stats[id])]){materials.push(id);sources.push(descriptions[id])}
- for(const id of [...ores.map(o=>o[0]),...Object.keys(metalJobs)]){materials.push(id);sources.push(descriptions[id])}
+ for(const id of [...ores.map(o=>o[0]),...Object.keys(metalJobs),'ancientKey','minePlan']){materials.push(id);sources.push(descriptions[id])}
  const results=Object.keys(product).filter(id=>product[id][1][k]);
  const uses=Object.keys(metalJobs).filter(id=>metalJobs[id][2][k]);
  const tabs=materials.map(id=>B(icon(id)+'<span>'+names[id]+'</span>',()=>guide(id),'matTab '+(k===id?'current':''))).join('');
  const details=uses.map(id=>B(icon(id)+names[id],()=>guide(id),'useCard')).join('')+results.map(id=>B('<span class="sample">'+icon(id)+'</span><span>'+names[id]+'<small>'+product[id][1][k]+' × '+names[k]+'</small></span>',()=>openCraft(id),'useCard')).join('');
- page(icon('board')+' GUÍA DE CAMPO','<div class="folio"><section class="matList">'+tabs+'</section><section><div class="heroArt"><div class="sample">'+icon(k)+'</div><div><h3>'+names[k]+'</h3>'+sources[materials.indexOf(k)]+'</div></div><h4>'+(details?'Qué puedes fabricar':'Uso futuro')+'</h4><div class="uses">'+details+'</div>'+(details?'<small>Selecciona una receta.</small>':'<p>Reserva este material para próximas mejoras.</p>')+'</section></div>','book')
+ page(icon('board')+' GUÍA DE CAMPO','<div class="folio"><section class="matList">'+tabs+'</section><section><div class="heroArt"><div class="sample">'+icon(k)+'</div><div><h3>'+names[k]+'</h3>'+sources[materials.indexOf(k)]+'</div></div><h4>'+(details?'Qué puedes fabricar':k.endsWith('Key')?'Cerradura':'Uso futuro')+'</h4><div class="uses">'+details+'</div>'+(details?'<small>Selecciona una receta.</small>':k.endsWith('Key')?'<p>Usa E junto al cofre. Se consume una llave por cerradura.</p>':'<p>Reserva este material para próximas mejoras.</p>')+'</section></div>','book')
 }
 function controls(){page('CUADERNO DE CONTROLES','<div class="split"><section><h3>Sonido</h3>General<p><input id="volume" type="range" value="'+z.vol+'"></p>Efectos<p><input id="effects" type="range" value="'+(z.effects??settings.hearing.effects)+'"></p>Ambiente<p><input id="ambient" type="range" value="'+(z.ambient??settings.hearing.ambient)+'"></p>'+B(z.vol?'Silenciar':'Activar',()=>{z.vol=z.vol?0:settings.hearing.volume;tone();save();controls()})+'<p><label>Efectos visuales <select id="quality"><option>Baja</option><option>Media</option><option>Alta</option></select></label></p><p>Se guarda automáticamente.</p></section><section>WASD · Mover / Shift · Correr<p>E · Mantener para golpear</p>I · Mochila / C · Recetas<p>T · Investigar / R · Reparar</p>F · Comer / Q · Soltar<p>1–8 o rueda · Cinturón</p>H · Equipo / J · Atacar / K · Bloquear / L · Esquivar<br>B · Bestiario<br>G · Ganadería<br>V · Animales y vínculos<br>P · Pesca en la orilla / Espacio · Parar el carrete<p>Esc · Cancelar o pausar</p><p>Cuevas · E entrar o usar escaleras · M marcar · N instalar o recoger una luz de reserva. Dorado indica salida y azul descenso.</p><p>Busca la primera gruta al este de la fogata. El mundo crece hacia el este y el sur. La flecha dorada del minimapa indica cómo volver a la fogata.</p></section></div>','book');ui('quality').selectedIndex=z.quality??1;ui('quality').onchange=e=>{z.quality=e.target.selectedIndex;save(true)};for(const k of ['effects','ambient'])ui(k).oninput=e=>{z[k]=+e.target.value;tone(350,.2,'triangle',k==='ambient');save(true)};ui('volume').oninput=e=>{z.vol=+e.target.value;tone();save(true)}}
 let barriers,preview;
@@ -1083,6 +1098,7 @@ function interact(s){
  workshop(s.fixed?z.camp:s)
 }
 function wear(o,loss=1){
+ if(vaultAffliction(3))loss*=2;
  if(!o)return;
  const m=infoTool(o.k);
  if(m?.t===3&&Math.random()<.1)return;
@@ -2363,7 +2379,10 @@ function caveTravel(d,floor=0,resume=null,back=false){
  const p={...pointC(tile),label,code};points.push(p);
  if(code==='cache'||code==='seal'){
  p.img=keep(scene.add.image(p.x,p.y,code==='seal'?'rock':'v3chest').setOrigin(.5,1).setDisplaySize(54,42).setDepth(555));
- if(data[code])p.img.setVisible(false)
+ if(code==='cache'){
+ p.vault=data.vault??=vaultCreate(d,floor,!!data.cache);
+ p.img.setScale(2);vaultRefresh(p)
+ }else if(data[code])p.img.setVisible(false)
  }else{
  const g=keep(scene.add.graphics().setDepth(3));
  g.fillStyle(0x130f1e).fillRect(p.x-28,p.y-25,56,42);
@@ -2390,11 +2409,72 @@ function caveTravel(d,floor=0,resume=null,back=false){
  state.layer.once('destroy',()=>scene.textures.remove('darkC'));
  z.underground={d:{x:d.x,y:d.y,id:d.id,seed:d.seed,level:d.level},floor,x:player.x,y:player.y};run.shield=3;
  ui('biome').textContent=title+' · Piso '+(floor+1);
- ui('radar').title='Salida dorada · Escaleras azules · M para marcar · N para colocar luz';
+ ui('radar').title='Cofres · naranja cerrado, celeste con botín, gris vacío. Salida dorada · Escaleras azules · M para marcar · N para colocar luz';
  ui('game-wrap').classList.remove('duel','lower','upper','corner');
  if(windMix){windMix(null);windMix.paused=true}
  caveFrame(true);tone(230);say(title+' · Pico de '+pick+' · M marcar · N antorcha');
  scene.cameras.main.fadeIn(280,12,8,21);if(!resume)save(true)
+}
+function vaultAffliction(i){return z?.curse?.until>clock&&z.curse.id===i}
+function vaultRefresh(p){
+ const v=p.vault,empty=cave.data.cache;
+ p.label=vaultNames[v.kind]+(empty?' · Vacío':v.opened?' · Recoger':'');
+ p.img.setTexture('vault'+v.kind+'_'+(empty?4:v.opened?3:0))
+}
+function vaultOpen(p){
+ const state=cave,v=p.vault,key=vaultKeys[v.kind],title=vaultNames[v.kind];
+ if(p.busy||state.data.cache)return;
+ const rank=()=>Math.max(0,...v.items.filter(o=>o.n).map(o=>o.r));
+ function inspect(){
+ if(cave!==state||!hp||state.data.cache)return;
+ treasureUI({kind:v.kind,title,items:v.items,bag,slots:()=>z.slots,capacity:()=>z.slots.filter(Boolean).length+'/'+z.slots.length+' espacios',
+ icon,name:id=>names[id],close:closeModal,modal,rarities:vaultRanks,colors:vaultColors,
+ take(index,count){
+ if(state!==cave||state.data.cache)return 0;
+ let best=-1,bestId;
+ const total=vaultTransfer(v.items,index,count,(id,n)=>{
+ const got=n-insert(z.slots,{k:id,n,life:limits[id]||0});
+ if(got){track(id,got);const r=v.items.find(o=>o.id===id).r;if(r>best){best=r;bestId=id}}
+ return got
+ });
+ if(total){
+ state.data.cache=!v.items.some(o=>o.n);
+ vaultRefresh(p);persist();tone(460+best*105,.13);
+ if(best>=4)notify('¡Hallazgo '+vaultRanks[best].toLowerCase()+'! · '+names[bestId])
+ }
+ return total
+ }})
+ }
+ if(v.opened)return inspect();
+ function unlock(){
+ if(cave!==state||p.busy||v.opened||!hp)return;
+ if(key&&(!sum(z.slots,key)||!pay({[key]:1})))return;
+ if(v.kind===5){z.curse={id:v.curse,until:clock+60};lastHUD=''}
+ v.opened=true;p.busy=true;hold=null;persist();
+ player.body.setVelocity(0,0);
+ const start=performance.now();
+ tone([185,230,440,620,110,76][v.kind],.2,v.kind===5?'sawtooth':'triangle');
+ function animate(now){
+ if(cave!==state||!hp)return;
+ const ms=now-start;
+ if(ms<400){
+ p.img.setTexture('vault'+v.kind+'_'+Math.min(3,Math.floor(ms/80)));
+ requestAnimationFrame(animate);return
+ }
+ p.busy=false;vaultRefresh(p);tone(500+rank()*110,.22);
+ if(!inMenu()&&distanceTo(p)<=70)inspect()
+ }
+ requestAnimationFrame(animate)
+ }
+ if(v.kind===5){
+ if(z.curse?.until>clock)return say('Espera a que termine la maldición');
+ return page(title,'<section><h3>¿Aceptar la maldición?</h3><p>'+vaultCurses[v.curse]+' durante 60 segundos de juego.</p><p>Contiene al menos un objeto épico o superior.</p>'+B('Rechazar',closeModal)+B('Aceptar y abrir',()=>{closeModal();unlock()})+'</section>')
+ }
+ if(key){
+ const has=sum(z.slots,key)>0;
+ return page(title,'<section><h3>'+icon(key)+' '+names[key]+'</h3><p>'+descriptions[key]+'</p><p>'+(has?'Se consumirá una llave.':'Te falta esta llave.')+'</p>'+B('Volver',closeModal)+B('Usar llave',()=>{closeModal();unlock()},'green',!has)+'</section>')
+ }
+ unlock()
 }
 function caveAct(p){
  if(performance.now()<changeLock)return;
@@ -2402,14 +2482,14 @@ function caveAct(p){
  if(p.code==='up')return caveTravel(floor?d:null,0,null,true);
  if(p.code==='down')return caveTravel(d,1);
  if(data[p.code])return;
+ if(p.code==='cache')return vaultOpen(p);
  let opener;
  if(p.code==='seal'){
  const pick=bestTool(z.slots,['pickaxe'],requiredPick[caverns[d.level][2][0]]);
  if(!pick)return say('Necesitas un pico de '+caverns[d.level][3]);
  opener=pick
  }
- const prize=p.code==='seal'?{[ores[caverns[d.level][2][0]][0]]:3}:
- [{wood:3,berries:2},{coal:3,iron:2},{silver:2,ironBar:1},{obsidian:2,coal:3},{obsidian:2,emberGem:1}][d.level];
+ const prize={[ores[caverns[d.level][2][0]][0]]:3};
  const temp=z.slots.map(o=>o?{...o}:null);
  if(Object.entries(prize).some(([k,n])=>insert(temp,{k,n,life:0})))return say('Libera espacio en la mochila');
  if(opener){wear(opener);tone(165)}
@@ -2448,7 +2528,7 @@ function caveFrame(force=false){
  cave.ramp=Math.max(0,Math.min(1,(cave.ramp??0)+(lamp?.r?1:-1)*.19));
  const radius=lamp?.r||cave.lastRadius||118;
  if(lamp)cave.lastRadius=lamp.r;
- light(x,y-10,57+cave.ramp*(radius-57+Math.sin(t*2)*3),lamp?.glow);
+ light(x,y-10,(vaultAffliction(2)?.65:1)*(57+cave.ramp*(radius-57+Math.sin(t*2)*3)),lamp?.glow);
  for(const p of plan.lights)light(p.x*32+16,p.y*32,49+Math.sin(t+p.y)*3,d.level>2?'#ff48215a':'#11d6f846');
  for(const r of resources)if(r.active&&r.ore===7)light(r.x-oxC,r.y-oyC-16,63+5*Math.sin(t),'#ff601050');
  for(const o of data.flames){
@@ -2458,7 +2538,15 @@ function caveFrame(force=false){
  light(a,b,l.r*.88+Math.sin(a+t)*3,l.glow)
  }
  for(const p of points)if(!data[p.code]){
- light(p.x-oxC,p.y-oyC-18,56,'#ffac2926');
+ if(p.vault&&p.vault.opened){
+ if(p.x<oxC+X-40||p.x>oxC+X+940||p.y<oyC+Y||p.y>oyC+Y+640)continue;
+ const rank=Math.max(...p.vault.items.filter(o=>o.n).map(o=>o.r)),color=vaultColors[rank];
+ light(p.x-oxC,p.y-oyC-24,61+5*Math.sin(t),color+'78');
+ if(z.quality!==0)for(let i=0;i<3+rank;i++){
+ const h=(clock*26+i*17)%46;
+ g.fillStyle(parseInt(color.slice(1),16),1-h/50).fillRect(p.x+Math.sin(i*14+t*.4)*19,p.y-23-h,3,4)
+ }
+ }else light(p.x-oxC,p.y-oyC-18,56,'#ffac2926');
  if(p.code==='seal')g.lineStyle(3,0xffcb6c).lineBetween(p.x-10,p.y-38,p.x,p.y-22).lineBetween(p.x,p.y-22,p.x-7,p.y-12)
  }
  // Gotas, murciélagos y partículas de polvo en el área visible.
@@ -2483,12 +2571,21 @@ function caveFrame(force=false){
  m.fillStyle='#110f1d';m.fillRect(0,0,225,140);
  const mx=a=>Math.floor(a*4),my=b=>Math.floor(b*3.86);
  for(let v=j-5;v<=j+5;v++)for(let u=i-5;u<=i+5;u++){
- const k=v*plan.w+u;if(!plan.grid[v]?.[u]||seen.has(k)||Math.hypot(i-u,j-v)>(lamp?lamp.r/32+1:3.5))continue;
+ const k=v*plan.w+u;if(!plan.grid[v]?.[u]||seen.has(k)||Math.hypot(i-u,j-v)>(vaultAffliction(2)?.65:1)*(lamp?lamp.r/32+1:3.5))continue;
  seen.add(k);data.seen.push(k)
  }
  m.fillStyle='#82664f';for(const k of seen)m.fillRect(mx(k%plan.w),my(Math.floor(k/plan.w)),4,4);
  for(const p of points){
  const a=Math.floor((p.x-oxC)/32),b=Math.floor((p.y-oyC)/32);
+ if(p.vault&&seen.has(b*plan.w+a)){
+ const x=mx(a)-3,y=my(b)-2;
+ m.fillStyle=data.cache?'#aaa4b2':p.vault.opened?'#7cefff':'#ffba44';
+ m.fillRect(x,y,10,8);m.fillStyle='#1b1427';
+ m.fillRect(x+1,y+2,8,data.cache?5:1);
+ if(!data.cache)m.fillRect(x+4,y+2,2,3);
+ if(p.vault.opened&&!data.cache){m.fillStyle='white';m.fillRect(x+4,y-4,2,3)}
+ continue
+ }
  if(data[p.code]||p.code!=='up'&&!seen.has(b*plan.w+a))continue;
  m.fillStyle=p.code==='up'?'#ffce45':p.code==='down'?'#45befa':'#fa843a';m.fillRect(mx(a)-2,my(b)-2,8,8)
  }
@@ -2497,7 +2594,7 @@ function caveFrame(force=false){
  m.fillStyle='#fff';m.fillRect(mx(i)-1,my(j)-1,6,6);
  const p=nearC();
  if(p&&!data[p.code])ui('near').textContent='E · '+p.label;
- if(performance.now()>messageUntil||p&&!data[p.code])ui('message').textContent=ui('near').textContent.startsWith('Acércate')?'M · Marcar    N · Colocar antorcha    Dorado · Salida':ui('near').textContent
+ if(performance.now()>messageUntil)ui('message').textContent=ui('near').textContent.startsWith('Acércate')?'M · Marcar    N · Colocar antorcha    Dorado · Salida':ui('near').textContent
 }
 
 function biome(x,y){
@@ -2505,6 +2602,7 @@ function biome(x,y){
  return 1+(Math.floor(x/900)+2*Math.floor(y/560)+2)%3
 }
 function streamWorld(s,plants,place,wildlife){
+ for(const k in itemArt)if(/^vault[0-5]_/.test(k))s.textures.addCanvas(k,itemArt[k]);
  baseCount=resources.length;placeInCave=place;doorWalls=s.physics.add.staticGroup();s.physics.add.collider(player,doorWalls);for(let j=0;j<3;j++)s.textures.addCanvas('gateC'+j,cavernArt(j));
  z.recovery??={};z.veins??={};z.oreSpots??={};
  mineFx=s.add.graphics().setDepth(702);
@@ -3038,7 +3136,7 @@ function update(time,delta){
  step(delta/1000,!!(vx||vy),mode===2);
  if(!hp)return;
  if((vx||vy)&&worn(z,3)&&(bootTime+=delta/1000)>=20){bootTime=0;wear(worn(z,3))}
- const speed=(worn(z,3)?1.1:1)*(hp<=20?.8:hp<=40?.9:1)*(mode===2?settings.runSpeed:settings.walkSpeed)/(Math.hypot(vx,vy)||1);
+ const speed=(vaultAffliction(1)?.75:1)*(worn(z,3)?1.1:1)*(hp<=20?.8:hp<=40?.9:1)*(mode===2?settings.runSpeed:settings.walkSpeed)/(Math.hypot(vx,vy)||1);
  if(roll)player.body.setVelocity(rollDir[0]*330,rollDir[1]*330);
  else player.body.setVelocity(vx*speed*(guarding?.5:1),vy*speed*(guarding?.5:1));
  

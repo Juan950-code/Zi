@@ -6,3 +6,6 @@
 4. T.2.4.2d.2b — siguiente bloque propuesto. Cofres, recompensas, habitaciones y paredes secretas quedan fuera de esta entrega de Studio.
 
 Cada entrada futura debe indicar responsable, dependencias, criterio de aceptación y estado de publicación.
+
+5. T.2.4.2d.2b.1 · Versión de prueba sobre 616a6ec. Arte, interfaz y mecánicas integradas por coordinación. Comprobar seis cofres, transferencias y recarga en Chromium. Pendiente de publicación.
+6. T.2.4.2d.2b.2 · Habitaciones y pasadizos. Depende de validar los cofres y su persistencia. Diseño pendiente de aprobación.
