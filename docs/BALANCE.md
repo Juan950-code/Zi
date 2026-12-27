@@ -1,0 +1,11 @@
+# Referencia de talleres · T.2.4.2d.2a
+
+Fuente de verdad en src/smith.mjs. metalJobs define nombre, estación, reserva, rendimiento, segundos y paleta. Con horno de Piedra y suministro suficiente, dos unidades de copper producen un copperBar cada seis segundos, diez por minuto sin pausas.
+
+| Nivel | Velocidad | Capacidad indicada en heatLevels | Factor de consumo |
+| --- | ---: | ---: | ---: |
+| Piedra | 1 | 3 | 1 |
+| Hierro | 1,5 | 5 | 0,8 |
+| Ascua | 2 | 8 | 0,65 |
+
+Valores de combustible de fuels en la base actual. stick 5, wood 15, board 20, coal 45 y minCoal 90. Para cada cambio anota coste, producción por minuto, pausas, combustible, nivel y prueba. No extrapoles estas reglas a mesas sin revisar la receta.
