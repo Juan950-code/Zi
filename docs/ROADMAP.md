@@ -2,6 +2,7 @@
 
 1. ZS.1 — perfiles, coordinación, memoria, validador y auditoría inicial. Comprobar la carga real en el cliente local.
 2. T.2.4.2d.2a.1 — parche de estaciones aprobado e integrado sobre ZS.1. El integrador verifica la producción independiente, el guardado y la recogida diferida.
-3. Siguiente bloque jugable — por decidir con el director creativo tras la prueba de mesas.
+3. ZS.1.1 — consolidación aprobada sobre `e078315`. El integrador reúne evidencia de pruebas gráficas, rendimiento y activación de perfiles antes de publicar. Ver el informe de calidad para el resultado de cada comprobación.
+4. T.2.4.2d.2b — siguiente bloque propuesto. Cofres, recompensas, habitaciones y paredes secretas quedan fuera de esta entrega de Studio.
 
 Cada entrada futura debe indicar responsable, dependencias, criterio de aceptación y estado de publicación.

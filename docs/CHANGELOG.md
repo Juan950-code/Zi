@@ -1,5 +1,9 @@
 # Historial
 
+## ZS.1.1
+
+Base `e078315` de `JSupervivencia`. Se mantiene la versión jugable T.2.4.2d.2a.1. El control de calidad incorpora pruebas gráficas y mediciones del juego en navegador. Pasaron las cuatro regresiones de iluminación en contexto simulado. El informe del integrador distingue los resultados en navegador y el estado de la carga nativa de perfiles.
+
 ## T.2.4.2d.2a.1
 Base 56dbe43. Pedidos por estación y recogida diferida. Los pedidos antiguos se asignan a la estación compatible más próxima a la posición guardada. Si no existe, se reembolsan los ingredientes. La cola anterior no identificaba la mesa de origen. Validación de ZS.1 y 97 pruebas superadas.
 

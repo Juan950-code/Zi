@@ -1,6 +1,6 @@
 # Auditoría inicial ZS.1 · 783c07b
 
-Revisión focalizada en estaciones e iluminación. Pasaron 6 pruebas de tests/smith.test.mjs y 5 de tests/lighting.test.mjs en copias aisladas. La suite completa y la prueba visual quedan pendientes. Estas pruebas corresponden a la rama base.
+Revisión focalizada en estaciones e iluminación. Pasaron 6 pruebas de tests/smith.test.mjs y 5 de tests/lighting.test.mjs en copias aisladas. La auditoría inicial dejó pendientes la suite completa y la prueba visual. Estas pruebas corresponden a la rama base.
 
 ## ZS-01 · Mesas · corregido en T.2.4.2d.2a.1
 
@@ -15,6 +15,8 @@ El paquete coincide con el código entregado. Se verificaron avance paralelo, mi
 - [x] Cancelar un lote parcialmente terminado y verificar que solo se devuelve lo no procesado. Probar reparación y fabricación.
 - [x] Cargar una copia de partida anterior con cola activa. Verificar que no hay pérdida ni doble entrega y repetir pruebas de forja.
 
-## ZS-02 · Cobertura visual · pendiente
+## ZS-02 · Cobertura visual de la iluminación
 
-Faltan pruebas específicas de clipLamp y lampArt en src/lighting.mjs. Simular el contexto de dibujo, comprobar los rayos de cada calidad y revisar los iconos en navegador. Registrar resolución, pasos y captura si falla.
+En ZS.1.1 pasaron las cuatro pruebas de `node --test tests/lighting-visual.test.mjs`. Comprueban que `clipLamp` limita la luz ante una pared con 24, 48 y 84 rayos y que `lampArt` genera cuatro iconos distintos de 32 × 32 píxeles con sus clases CSS.
+
+El contexto simulado comprueba las operaciones de dibujo. Para verificar el resultado en navegador, consultar el informe de `python tools/calidad.py`. Si falla, registrar resolución, pasos y captura.

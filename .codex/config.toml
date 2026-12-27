@@ -1,2 +1,42 @@
 [agents]
 max_concurrent_threads_per_session = 3
+
+[agents.archivista]
+description = "Mantiene decisiones, hoja de ruta, versiones y fallos."
+config_file = "agents/archivista.toml"
+
+[agents.arquitecto]
+description = "Revisa módulos, guardado y empaquetado de Zirion."
+config_file = "agents/arquitecto.toml"
+
+[agents.artist]
+description = "Prepara pixel art, sprites y animaciones originales."
+config_file = "agents/artist.toml"
+
+[agents.balance]
+description = "Calcula costes, recompensas y progresión."
+config_file = "agents/balance.toml"
+
+[agents.director]
+description = "Planifica bloques, dependencias, revisiones y entregas."
+config_file = "agents/director.toml"
+
+[agents.gameplay]
+description = "Implementa fabricación, combate y supervivencia."
+config_file = "agents/gameplay.toml"
+
+[agents.interface]
+description = "Diseña controles, inventario y paneles accesibles."
+config_file = "agents/interface.toml"
+
+[agents.performance]
+description = "Mide rendimiento de iluminación, simulación y renderizado."
+config_file = "agents/performance.toml"
+
+[agents.tester]
+description = "Prueba regresiones, partidas y casos límite."
+config_file = "agents/tester.toml"
+
+[agents.world]
+description = "Diseña cuevas, biomas, recursos y generación procedural."
+config_file = "agents/world.toml"

@@ -1,4 +1,4 @@
-# Zirion · T.2.4.2d.2a
+# Zirion · T.2.4.2d.2a.1
 
 Desde la fogata cruza hacia el este, cerca de la misma altura. La primera entrada suele estar en (1125, 150). Si hay construcciones, se busca otro espacio. No hay entrada en el sector inicial ni dentro del santuario.
 
@@ -12,7 +12,7 @@ El exterior volcánico, la temperatura y la lava peligrosa corresponden a la eta
 
 ## Desarrollo
 
-Desde la raíz del proyecto, ejecuta `node --test tests/*.test.mjs`. Con `node build.mjs` se genera el HTML que incluye Phaser y los recursos. Abre el HTML o sirve la raíz mediante un servidor HTTP. Usa el mismo origen y perfil del navegador para mantener las partidas de la versión web. Un HTML descargado puede tener almacenamiento separado.
+Desde la raíz del proyecto, ejecuta `node --test tests/*.test.mjs`. Con `node build.mjs ruta/a/phaser.js prueba-zirion.html` se genera el HTML que incluye Phaser y los recursos. Usa la versión de Phaser indicada en `index.html`. Abre el HTML o sirve la raíz mediante un servidor HTTP. Usa el mismo origen y perfil del navegador para mantener las partidas de la versión web. Un HTML descargado puede tener almacenamiento separado.
 
 ## Iluminación
 

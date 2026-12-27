@@ -1,4 +1,4 @@
-# Zirion Studio · ZS.1
+# Zirion Studio · ZS.1.1
 
 El usuario dirige la parte creativa. Responde en español. Al empezar confirma rama y revisión, lee docs/DECISIONES.md y docs/ROADMAP.md y consulta los documentos del área. Para operar el equipo usa docs/ZIRION_STUDIO.md.
 
@@ -15,3 +15,6 @@ El usuario dirige la parte creativa. Responde en español. Al empezar confirma r
 2. Para cambios de juego comprueba la versión modular y la empaquetada siguiendo docs/ARQUITECTURA.md. Verifica partida anterior de prueba, nueva, guardado y recarga. Revisa consola y controles afectados. Para estaciones aplica docs/ERRORES.md.
 3. Revisa el diff y actualiza decisiones, balance, errores, hoja de ruta y cambios según corresponda. Si una comprobación falla o falta, identifica el bloqueo y no declares la versión lista para jugar.
 4. Resume por perfil lo ejecutado, archivos, pruebas, riesgos y pasos de prueba del usuario. Distingue siempre versión de Studio y versión jugable.
+
+## ZS.1.1
+Antes de cerrar un bloque ejecuta `python tools/calidad.py` y sigue docs/PREPUBLICACION.md. Para confirmar activación nativa exige además `--exigir-catalogo` y comprueba la delegación real de cada perfil. Documenta cualquier limitación.

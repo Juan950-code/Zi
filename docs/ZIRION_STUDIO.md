@@ -30,3 +30,15 @@ Para probar los diez pide una ronda de lectura por grupo y espera entre grupos. 
 - [archivista](../.codex/agents/archivista.toml) — Mantiene decisiones, hoja de ruta, versiones y fallos.
 
 Los perfiles se usan por tarea y heredan permisos. El límite configurado es de tres subagentes simultáneos, sujeto al entorno. Si un perfil falta, comprueba carpeta, rama, confianza, configuración de administración y compatibilidad de Codex. Abre otro hilo y repite la prueba. No hace falta iniciar diez ventanas.
+
+## Validación ZS.1.1
+Desde la raíz del paquete usa Node 24, Python 3.11 o posterior y Codex CLI con app-server. Instala Chromium en un entorno Python con estos comandos.
+
+```
+python -m pip install playwright
+python -m playwright install chromium
+python tools/calidad.py
+python tools/calidad.py --exigir-catalogo
+```
+
+El ZIP incluye phaser.js para las pruebas. En otra copia puedes indicar su ruta con --phaser. Los informes y capturas quedan en resultados-zs. La primera ejecución verifica el registro en un entorno temporal, las pruebas y el juego en Chromium. La segunda exige además que Codex vea los diez perfiles en el proyecto. Ninguna cambia la confianza del proyecto. Comprueba las respuestas de los diez especialistas en grupos de hasta tres desde un hilo nuevo y completa PREPUBLICACION.md.
