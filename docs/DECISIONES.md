@@ -18,3 +18,9 @@ La colección, las lecturas y las tres ranuras se guardan por partida fuera de l
 
 ## T.2.4.2d.2b.3b.1
 Los planos se archivan fuera de las casillas por partida en run.v3.plans. Una entrega por mina, piso y origen. Los cofres exigen apertura previa. Las partidas antiguas recuperan pergaminos en cofres vacíos. El diario podrá consultar learned, counts y sources. Los índices del catálogo son persistentes.
+
+## T.2.4.2d.2b.3b.2a
+Guantes en ranura 9 sin desplazar índices anteriores. Las recetas de pergaminos se registran exclusivamente en stationJobs y se filtran según el aprendizaje por partida. La forja consume combustible adicional.
+
+## T.2.4.2d.2b.3b.2a.1
+Los objetos equipados se guardan en run.v3.equipment por índice de parte. La mochila y bag solo contabilizan la carga. No se permite quitar piezas sin espacio. Las reparaciones usan ambas listas y restituyen la ranura si sigue libre.

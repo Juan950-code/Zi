@@ -1,5 +1,13 @@
 # Historial
 
+## T.2.4.2d.2b.3b.2a.1
+
+Diez ranuras de equipo separadas de la mochila. Migración al cargar, intercambio directo y protección si falta espacio. Recarga del farol equipado desde Personaje.
+
+## T.2.4.2d.2b.3b.2a
+
+Farol de mina, botas de explorador y guantes de excavación. Fichas de estación y décima ranura.
+
 ## T.2.4.2d.2b.3b.1
 
 Colección de nueve planos con filtros, pistas, favoritos, seguimiento y canje de copias.

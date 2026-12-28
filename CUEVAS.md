@@ -1,4 +1,4 @@
-# Zirion · T.2.4.2d.2b.3a
+# Zirion · T.2.4.2d.2b.3b.2a.1
 
 Desde la fogata cruza hacia el este, cerca de la misma altura. La primera entrada suele estar en (1125, 150). Si hay construcciones, se busca otro espacio. No hay entrada en el sector inicial ni dentro del santuario.
 
@@ -68,3 +68,6 @@ Al reunir siete piezas, abre la octava casilla para consultar el Mapa de la Prim
 
 ## Planos exclusivos
 Abre cofres o vuelve a uno ya saqueado para recoger pergaminos. Examina la herrería y la biblioteca para planos técnicos. Tras romper las barreras, examina el depósito oculto y el santuario secreto para las placas rúnicas. Pulsa E junto al objeto y abre I → Planos. Estudia cada hallazgo una vez. Puedes marcar favoritos y seguir los materiales de una receta. La fabricación corresponde al bloque 3b.2.
+
+## Equipo de expedición
+En I → Planos estudia los pergaminos 01 a 03. Encola junto a la forja con combustible o la curtiduría, y vuelve a recoger. En U equipa farol, botas y guantes. La luz equipada se recarga en U con carbón vegetal y resina. El indicador de escudo protege herramientas. En Controles puedes reducir los efectos del equipo.

@@ -8,8 +8,10 @@ export const packs=[
  ['Explorador','#445c38','#e7b265','#233828',{hide:4,rope:4,board:4,wax:3}],
  ['Legendaria','#542659','#ffc74c','#291935',{cinderShard:8,hide:4,rope:4}]
 ];
-export const parts=['Cabeza','Torso','Piernas','Pies','Mano principal','Mano secundaria','Espalda','Anillo','Amuleto'];
+export const parts=['Cabeza','Torso','Piernas','Pies','Mano principal','Mano secundaria','Espalda','Anillo','Amuleto','Guantes'];
 export const extraGear={
+ explorerBoots:['Botas de explorador',3,{leather:4,rope:2,rivets:4},'Paso ligero · +12 % de velocidad en minas. Atenúa la ralentización en terreno difícil.'],
+ digGloves:['Guantes de excavación',9,{leather:3,plate:2},'Agarre firme · Reduce un 15 % el desgaste de herramientas.'],
  helm:['Casco de cuero',0,{hide:1,fiber:2},'Reduce el daño físico un 5 %.'],
  pants:['Grebas de cuero',2,{hide:2,rope:1},'Reduce el daño físico un 8 %.'],
  boots:['Botas de viaje',3,{hide:1,rope:1},'Aumentan la velocidad de movimiento un 10 %.'],
@@ -37,35 +39,75 @@ export function changePack(z,i){
  while(z.slots.length<sizes[i])z.slots.push(null);
  return true;
 }
+export function initEquipment(z){
+ if(z.equipment)return;
+ z.equipment=parts.map(()=>null);
+ for(const [j,o] of z.slots.entries()){
+  if(!o?.worn)continue;
+  const i=partOf(o.k);
+  if(i<0||z.equipment[i]){delete o.worn;continue}
+  if(o.n>1){o.n--;delete o.worn;z.equipment[i]={...o,n:1,worn:true}}
+  else{z.equipment[i]=o;z.slots[j]=null}
+ }
+}
 export function worn(z,i){
- return z.slots.find(o=>o?.worn&&partOf(o.k)===i&&o.life>0);
+ const o=z.equipment?.[i];
+ return o?.life>0?o:undefined
+}
+export function dockItem(z,i,o){
+ z.equipment[i]=o;
+ if(o)o.worn=true;
+ if(i===4&&z.combat)z.combat.weapon=['bow','spear','sword'].includes(o?.k)?o.k:'fists';
+ if(i===5)z.lit=isLamp(o?.k)&&o.life>0;
 }
 export function dress(z,i,o){
- if(i<0||i>=parts.length||o&&(!z.slots.includes(o)||partOf(o.k)!==i||!o.life))return false;
- for(const a of z.slots)if(a&&partOf(a.k)===i)delete a.worn;
- if(o)o.worn=true;
- if(i===4)z.combat.weapon=['bow','spear','sword'].includes(o?.k)?o.k:'fists';
- if(i===5)z.lit=isLamp(o?.k);
- return true;
+ if(!Number.isInteger(i)||i<0||i>=parts.length)return false;
+ initEquipment(z);
+ const prev=z.equipment[i],source=o?z.slots.indexOf(o):-1;
+ if(o===prev){if(i===5)z.lit=!!o?.life&&isLamp(o.k);return true}
+ if(o&&(source<0||partOf(o.k)!==i||!o.life))return false;
+ const split=o?.n>1;
+ const dest=o&&!split?source:z.slots.indexOf(null);
+ if(prev&&dest<0)return false;
+ if(split){o.n--;o={...o,n:1}}
+ if(prev)delete prev.worn;
+ if(dest>=0)z.slots[dest]=prev;
+ dockItem(z,i,o);
+ return true
 }
 export function loadKit(z,old){
  z.packLevel??=sizes.indexOf(z.slots.length);
  z.hidden??={};
+ initEquipment(z);
  if(!z.kitReady){
   z.kitReady=true;
   for(const k of [z.combat.weapon==='fists'?old:z.combat.weapon,'armor',z.lit?'torch':'shield']){
    const o=z.slots.find(a=>a?.k===k&&a?.life>0);
-   if(o) dress(z,partOf(k),o)
+   if(o&&!z.equipment[partOf(k)]) dress(z,partOf(k),o)
   }
  }
 }
-export function gearStats(a){
- return {def:(a[0]?5:0)+(a[1]?35:0)+(a[2]?8:0),speed:a[3]?1.1:1,crit:a[7]==='silverRing'?8:a[7]?5:0,fire:(a[6]==='cape'?10:0)+(a[8]?15:0)};
+// Las botas de viaje y de explorador comparten ranura y nunca suman bonificaciones.
+export function expeditionSpeed(z,underground,rough=false){
+ if(!underground||worn(z,3)?.k!=='explorerBoots')return 1;
+ return rough?1.17:1.12;
+}
+export function wearTool(z,o,amount=1){
+ const tool=infoTool(o.k)||['bucket','net','shears'].includes(o.k);
+ const protectedTool=tool&&worn(z,9)?.k==='digGloves';
+ // Conserva fracciones incluso con el golpe perfecto y la bendición del santuario.
+ const loss=protectedTool?amount*.85:amount;
+ o.life=Math.max(0,Math.round((o.life-loss)*1e9)/1e9);
+ return o.life;
+}
+export function gearStats(a,underground=false){
+ return {def:(a[0]?5:0)+(a[1]?35:0)+(a[2]?8:0),speed:a[3]==='boots'?1.1:a[3]==='explorerBoots'&&underground?1.12:1,crit:a[7]==='silverRing'?8:a[7]?5:0,fire:(a[6]==='cape'?10:0)+(a[8]?15:0)};
 }
 export function kitArt(art){
  const style=document.createElement('style');document.head.append(style);
  const ink='#1d1325',tan='#aa572c',gold='#ffbf47',cream='#fff2be';
  for(const k of [...Object.keys(extraGear),...packs.map((_,i)=>'pack'+i)]){
+  if(k==='explorerBoots'||k==='digGloves')continue;
   const c=document.createElement('canvas');c.width=c.height=28;
   const g=c.getContext('2d');
   const r=(x,y,w,h,v)=>{g.fillStyle=v;g.fillRect(x,y,w,h)};

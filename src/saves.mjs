@@ -1,3 +1,4 @@
+import {parts,partOf} from "./kit.mjs";
 import { works } from './smith.mjs';
 import { builds } from './ranch.mjs';
 import { settings } from './config.mjs';
@@ -17,6 +18,9 @@ function validate(data) {
       !Object.values(data.bag).every(n=>Number.isSafeInteger(n)&&n>=0)) throw Error('Estado incompleto');
   const z=data.run?.v3;
   const located=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
+  if(z?.equipment!=null&&(!Array.isArray(z.equipment)||z.equipment.length!==parts.length||
+    z.equipment.some((o,i)=>o!==null&&(!record(o)||!o.worn||o.n!==1||!Number.isFinite(o.life)||o.life<0||partOf(o.k)!==i))))
+    throw Error('Equipamiento dañado');
   if(z?.farm!=null&&(!Array.isArray(z.farm)||z.farm.some(p=>!located(p)||!Object.hasOwn(builds,p.k))))throw Error('Corral dañado');
   if(z && (!Array.isArray(z.slots)||![15,20,25,30,40].includes(z.slots.length)||!['sites','floor','hot','queue','tech'].every(k=>Array.isArray(z[k]))||
      !record(z.stats)||!record(z.seen)||z.sites.some(s=>!located(s)||!['bench','workbench','chest','fire',...Object.keys(works)].includes(s?.k)))) throw Error('Mundo no reconocido');

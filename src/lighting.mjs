@@ -1,7 +1,8 @@
 export const lamps={
  torch:{name:'Antorcha básica',life:600,r:118,station:'workbench',cost:{wood:1,coal:1},glow:'#ff912946'},
  resinTorch:{name:'Antorcha de resina',life:1200,r:148,station:'workbench',cost:{wood:1,fiber:2,wax:2},glow:'#ffbf3654'},
- ironLamp:{name:'Farol de hierro',life:2100,r:178,station:'smithy',cost:{ironBar:2,coal:2,wax:1},glow:'#ffda773e'},
+ mineLamp:{name:'Farol de mina',life:3000,r:198,station:'smithy',cost:{ironBar:3,coal:2,wax:2},glow:'#ffb33954',recharge:{coal:1,wax:1}},
+ ironLamp:{recharge:{coal:1,wax:1},name:'Farol de hierro',life:2100,r:178,station:'smithy',cost:{ironBar:2,coal:2,wax:1},glow:'#ffda773e'},
  emberLamp:{name:'Farol de Ascua',life:1,r:211,station:'emberForge',cost:{steelBar:2,obsidian:3,emberGem:2},glow:'#ff602d44'}
 };
 export const isLamp=k=>Object.hasOwn(lamps,k);
@@ -12,7 +13,7 @@ export function lampTime(o){
 }
 export function burnLamp(o,dt){
  if(o.k==='emberLamp'||!o.life)return '';
- const threshold=lamps[o.k].life*.15,prev=o.life;
+ const threshold=lamps[o.k].life*(o.k==='mineLamp'?0.1:0.15),prev=o.life;
  o.life=Math.max(0,o.life-dt);
  return !o.life?'out':prev>threshold&&o.life<=threshold?'low':''
 }
@@ -50,6 +51,7 @@ export function clipLamp(c,grid,u,v,x,y,r,quality){
 export function lampArt(art){
  const css=document.createElement('style');
  for(const k in lamps){
+ if(k==='mineLamp')continue;
  const a=document.createElement('canvas');a.width=a.height=32;const c=a.getContext('2d');
  const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
  const ink='#190f21',gold='#ffb02d',hot='#fff8ac',red='#f44410',ember=k==='emberLamp';

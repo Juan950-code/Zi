@@ -53,3 +53,12 @@ export function recyclePlan(state,i){
  state.counts[i]--;
  return true;
 }
+
+export const expeditionKeys=['mineLamp','explorerBoots','digGloves'];
+export function registerExpedition(product,jobs,baseSpeed){
+ for(const [i,k] of expeditionKeys.entries()){
+  const d=planDefs[i];
+  delete product[k];
+  jobs[k]=[d.name,d.station,d.cost,1,d.time*baseSpeed,null,-1];
+ }
+}

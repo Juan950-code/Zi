@@ -23,3 +23,6 @@ La corona aplica una mejora determinista del 20 % por entrada de botín al abrir
 
 ## T.2.4.2d.2b.3b.1
 Tres fuentes distintas por grupo garantizan tres recetas diferentes. Las copias de recetas aprendidas se canjean por 10 PC fijos. El plano de minería conserva su uso anterior. Los tiempos son valores base de consulta.
+
+## T.2.4.2d.2b.3b.2a
+El farol de mina dura 3000 s, radio 198, aviso a 300 s. Las botas añaden 12 % en minas. En escombros de muros abiertos se aplica ×0,95 y las botas usan ×1,17. Los guantes multiplican el desgaste útil por 0,85, sin redondear a enteros.

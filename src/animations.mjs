@@ -1,3 +1,4 @@
+import {expeditionOverlay} from './expeditionArt.mjs';
 import {isLamp} from './lighting.mjs';
 import {infoTool} from './implements.mjs';
 export const counts=[4,6,8,6,8,8], duration=[360,120,69,130,105,100];
@@ -40,7 +41,7 @@ for(let i of [-1,1]){
  let z=i*stride,lift=move?Math.max(0,Math.cos(a)*i)*(run?4:2):0,X=side?z*(run?6:4):i*3,Y=-2-lift+(side?0:z*1.6);
  if(striking){X+=ax*reach*i*.45;Y+=ay*reach*i*.45}
  if(fall){X-=Math.round(11*fall);Y-=Math.round(fall*2)}
- limb(side?0:i*2,-8+bob+5*fall,X,Y-1,5,kit[2]?'#784335':i===-1?navy:look?'#383042':'#2763b4');box(X-2,Y-1,5,5,'#6c361e');r(X-1,Y,3,1,'#df8a38');if(kit[3]){box(X-2,Y-3,5,6,'#46262a');r(X-1,Y-2,3,1,'#ffbf53')}
+ limb(side?0:i*2,-8+bob+5*fall,X,Y-1,5,kit[2]?'#784335':i===-1?navy:look?'#383042':'#2763b4');box(X-2,Y-1,5,5,'#6c361e');r(X-1,Y,3,1,'#df8a38');if(kit[3]==='explorerBoots')expeditionOverlay(c,X,Y,{boots:true,dir:d,walking:move&&kit[11]&&lift<1,reduced:kit[12]});else if(kit[3]){box(X-2,Y-3,5,6,'#46262a');r(X-1,Y-2,3,1,'#ffbf53')}
 }
 c.translate(side?(run?1:0)+Math.max(hit,0):0,-8+bob);
 if(striking)c.translate(Math.round(ax*reach*.55),Math.round(ay*reach*.45));
@@ -50,7 +51,7 @@ const arm=i=>{
  if(fall){X=i*10;Y=-6*fall}
  if(m>=3){X=side?5+hit*.5:i*(m===3?2:4);Y=-5+hit*1.5}
  if(striking){X=i===1?ax*(6+reach):side?-3:-4;Y=i===1?-4+ay*(6+reach):-3}
- limb(side?0:i*5,-7,X,Y,4,skin);box((side?0:i*5)-2,-9,5,5,blue);box(X-2,Y-1,4,4,kit[1]?shade:skin)
+ limb(side?0:i*5,-7,X,Y,4,skin);box((side?0:i*5)-2,-9,5,5,blue);box(X-2,Y-1,4,4,kit[1]?shade:skin);if(kit[9]==='digGloves')expeditionOverlay(c,X,Y,{gloves:true})
 };
  // The origin is the center of the fist. Fingers are painted last over the shaft.
  const meta=infoTool(item),held=fall?'':meta?.f||item;
@@ -82,7 +83,7 @@ const arm=i=>{
  if(held==='spear'&&striking){gx=ux*(6+reach);gy=-4+uy*(6+reach)}
  if(held==='bow'&&striking){gx=10*ux;gy=-4+10*uy}
  if(mining){gx=side?5+hit:4+ux*3;gy=-6+hit+uy*4}
- const fist=(X,Y)=>{box(X-2,Y-2,5,5,kit[1]?shade:skin);r(X-1,Y+1,3,1,shade);r(X-1,Y-1,2,1,'#ffe0ac')};
+ const fist=(X,Y)=>{if(kit[9]==='digGloves')return expeditionOverlay(c,X,Y,{gloves:true,strike:movingHit&&f===5&&X===gx,reduced:kit[12]});box(X-2,Y-2,5,5,kit[1]?shade:skin);r(X-1,Y+1,3,1,shade);r(X-1,Y-1,2,1,'#ffe0ac')};
  function sleeve(i,X,Y){
   const sx=side?0:i*5;
   limb(sx,-7,X,Y,4,skin);
@@ -182,7 +183,7 @@ if(!fall){
  if(lightHand){
  const Y=-5+Math.round(stride),ember=kit[5]==='emberLamp';
  sleeve(-1,-9,Y);
- if(kit[5].endsWith('Lamp')){
+ if(kit[5]==='mineLamp')expeditionOverlay(c,-9,Y,{lamp:true,lit,walking:move,time:f*120,low:kit[10],reduced:kit[12]});else if(kit[5].endsWith('Lamp')){
  box(-11,Y-2,5,5,'#716169');box(-13,Y+1,9,9,ember?'#ffb03c':'#a3afc2');
  r(-11,Y+3,5,5,lit?(ember?'#fa4b14':'#ffad24'):'#342337');
  if(lit)r(-10,Y+4,3,3,'#fff89a')

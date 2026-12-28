@@ -20,3 +20,6 @@ El paquete coincide con el código entregado. Se verificaron avance paralelo, mi
 En ZS.1.1 pasaron las cuatro pruebas de `node --test tests/lighting-visual.test.mjs`. Comprueban que `clipLamp` limita la luz ante una pared con 24, 48 y 84 rayos y que `lampArt` genera cuatro iconos distintos de 32 × 32 píxeles con sus clases CSS.
 
 El contexto simulado comprueba las operaciones de dibujo. Para verificar el resultado en navegador, consultar el informe de `python tools/calidad.py`. Si falla, registrar resolución, pasos y captura.
+
+## T.2.4.2d.2b.3b.2a
+Al registrar las recetas, compensar el multiplicador interno de las estaciones para respetar el tiempo indicado. Regresión cubierta por tests/expedition.test.mjs.

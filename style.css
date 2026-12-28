@@ -661,3 +661,16 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
  #plan-ui .pl-cards button{font-size:clamp(11px,2.8vw,14px);padding:5px}
  #plan-ui .pl-cards svg{width:42px}
 }
+
+/* Equipo de expedición */
+.avatar .accessoryPair{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.avatar .accessoryPair .socket{width:100%;min-width:0}
+#plan-ui .pl-show.pl-gear{grid-template-columns:auto 1fr;padding:4px 12px}
+#plan-ui .pl-gear .px,#plan-ui .pl-cards .px{width:52px;height:52px}
+#plan-ui .pl-gear b{font-size:17px}
+.pl-compare,.pl-prompt{font: bold 13px/1.3 monospace;color:#49293c}
+.pl-compare{background:#ffe6af;border-left:4px solid #9e5934;padding:6px;text-align:left}
+.pl-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#plan-ui .pl-actions button{font-size:13px;margin:0}
+@media(max-width:730px){#plan-ui .pl-cards .px{width:42px;height:42px}}
+.cell .wearGuard{position:absolute;bottom:12%;right:5%;width:25%;height:30%;background:linear-gradient(90deg,#c68831 50%,#fff298 50%);clip-path:polygon(0 12%,50% 0,100% 12%,100% 60%,50% 100%,0 60%);pointer-events:none}
