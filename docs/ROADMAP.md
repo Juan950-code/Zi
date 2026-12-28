@@ -15,3 +15,6 @@ Cada entrada futura debe indicar responsable, dependencias, criterio de aceptaci
 
 9. T.2.4.2d.2b.3a · Arte, interfaz, catálogo y efectos sobre 90bd291. Prueba de colección y persistencia tras morir. Pendiente de publicación.
 10. T.2.4.2d.2b.3b y 3c · Planos exclusivos y diario del explorador, respectivamente.
+
+11. T.2.4.2d.2b.3b.1 · Colección y aprendizaje en prueba sobre 6fd036b. Perfiles delegados de mecánicas, arte e interfaz. Integración y QA por coordinación.
+12. 3b.2 · Fabricación, habilidades y comparación con equipo. 3b.3 · Equilibrio y pruebas. 3c · Diario.

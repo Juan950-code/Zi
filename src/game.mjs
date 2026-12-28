@@ -1,3 +1,6 @@
+import {planDefs,normalizePlans,findPlan,learnPlan,recyclePlan} from './plans.mjs';
+import {planIcon} from './planArt.mjs';
+import {planPanel} from './planUI.mjs';
 import {relicArt} from './relicArt.mjs';
 import {relicPanel} from './relicUI.mjs';
 import {relicState,relicDefs,discoverRelic,equipRelic,activeRelic} from './relics.mjs';
@@ -547,11 +550,12 @@ function track(k,n=1,kind='find'){
 function goalsTick(){
  while(z.goal<goals.length){const [label,k,n=1]=goals[z.goal];if((z.stats[k]||0)<n)break;z.goal++;award(25,'Objetivo '+z.goal+' completado')}
  const g=goals[z.goal];ui('task').textContent=g?g[0]+' · '+(z.stats[g[1]]||0)+' / '+(g[2]||1):'Diario completo';
+ ui('task').textContent+=trackedPlanText();
  ui('points').textContent='T · '+z.pc+' PC';
 }
 function init3(){bag={...defaults,...bag};
  z=run.v3??={slots:emptySlots(),floor:[],sites:[],tech:[],pc:0,stats:{},seen:{},goal:0,queue:[],hot:['axe','pickaxe','hammer','shovel','knife','sickle','torch','berries'],vol:settings.hearing.volume,days:0};
- relicState(z);z.farm??=[];
+ z.plans=normalizePlans(z.plans);relicState(z);z.farm??=[];
  z.combat??={weapon:'fists',life:{},fallen:{},kills:{},seen:{}};
  if(!available(z,z.look))z.look=0;
  shrine=sanctuaryState(z);prepareRanks(z);blocks=shrineWalls(shrine);
@@ -630,7 +634,7 @@ function openInventory(i=0){if(frontMenu)return;
  if(o.n>1)side+='<div>Dividir · <input type="number" id="part" min="1" max="'+(o.n-1)+'" value="'+Math.floor(o.n/2)+'">'+B('Dividir',()=>{let n=Math.floor(+ui('part').value);if(n>0&&n<o.n){o.n-=n;a[a.indexOf(null)]={...o,n};persist();openInventory(i)}},'',!a.includes(null))+'</div>';
  side+=B('Soltar',()=>{discard(i);openInventory(i)})+'<h4>Asignar al cinturón</h4>'+z.hot.map((_,j)=>B(j+1,()=>{z.hot[j]=k;persist();openInventory(i)},z.hot[j]===k?'green':'')).join('')
  }
- page(icon('bag')+' MOCHILA · '+a.filter(Boolean).length+'/'+a.length,'<div class="split"><div>'+B('Mejoras',()=>packMenu())+B('Personaje · U',()=>character())+'<div class="bagScroll"><div class="leatherPack"><canvas width="225" height="'+(185+(a.length/5-3)*35)+'"></canvas><strong>'+packs[sizes.indexOf(a.length)][0]+'</strong>'+grid(a,'personal',i)+'</div></div>'+B('Ordenar',()=>{sortBag(a);persist();openInventory(0)})+'<small> Arrastra para mover.</small></div><section>'+side+'</section></div>');
+ page(icon('bag')+' MOCHILA · '+a.filter(Boolean).length+'/'+a.length,'<div class="split"><div>'+B('Mejoras',()=>packMenu())+B('Personaje · U',()=>character())+planButton()+'<div class="bagScroll"><div class="leatherPack"><canvas width="225" height="'+(185+(a.length/5-3)*35)+'"></canvas><strong>'+packs[sizes.indexOf(a.length)][0]+'</strong>'+grid(a,'personal',i)+'</div></div>'+B('Ordenar',()=>{sortBag(a);persist();openInventory(0)})+'<small> Arrastra para mover.</small></div><section>'+side+'</section></div>');
  drawPack(card.querySelector('.leatherPack canvas').getContext('2d'));
  bindGrid('personal',a,i=>openInventory(i),()=>openInventory(i))
 }
@@ -730,7 +734,7 @@ function openCraft(k='stick',cat='Todo',n=1){if(frontMenu)return;
  z.queue.push({k,n,left:2.5});draw3();save();openCraft(k,cat)
  },'green',!!reason)+'</p><b class="lack">'+reason+'</b>';
  const queue=Array.from({length:5},(_,i)=>{let a=z.queue[i];return a?B(icon(a.k)+' ×'+a.n+' ×',()=>{z.queue.splice(i,1);grant(Object.fromEntries(Object.entries(product[a.k][1]).map(([u,b])=>[u,b*a.n])));openCraft(k,cat)},'ticket'): '<span class="ticket">—</span>'}).join('');
- page(icon('craft')+' LIBRO DE RECETAS',tabs+'<div class="split"><section class="catalog">'+items+'</section><section>'+side+'</section></div><div class="tray">Bandeja manual · '+z.queue.length+'/5 · Pulsa un pedido para cancelar<br>'+queue+'<br><small>Las estaciones trabajan mientras exploras. Vuelve a la misma estación para recoger.</small></div>','book')
+ page(icon('craft')+' LIBRO DE RECETAS',planButton()+tabs+'<div class="split"><section class="catalog">'+items+'</section><section>'+side+'</section></div><div class="tray">Bandeja manual · '+z.queue.length+'/5 · Pulsa un pedido para cancelar<br>'+queue+'<br><small>Las estaciones trabajan mientras exploras. Vuelve a la misma estación para recoger.</small></div>','book')
  const selectedRow=card.querySelector('.recipeChoice.current');
  if(selectedRow){const box=selectedRow.parentElement;box.scrollTop=selectedRow.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight/2+22}
 }
@@ -1501,6 +1505,58 @@ function statsFor(keys){
  const a=gearStats(keys),weapon=arsenal[keys[4]]||arsenal.fists;
  return [['Potencia útil',infoTool(keys[4])?.power||0,''],['Defensa',a.def,'%'],['Ataque',weapon[1],''],['Movimiento',Math.round(settings.walkSpeed*a.speed),' px/s'],['Vel. ataque',+(1/weapon[3]).toFixed(2),'/s'],['Crítico',a.crit,'%'],['Daño crítico',150,'%'],['Resist. fuego',a.fire,'%'],['Carga',z.slots.filter(Boolean).length,'/'+z.slots.length]]
 }
+function planButton(){
+ const p=z.plans,n=p.counts.reduce((a,b)=>a+b,0);
+ return B('Planos · '+p.learned.filter(Boolean).length+'/9'+(n?' ('+n+')':''),()=>openPlans())
+}
+function openPlans(i=-1,filter='all',message=''){
+ const p=z.plans;
+ if(i<0)i=Math.max(0,p.counts.findIndex((n,j)=>n&&!p.learned[j]));
+ page('PLANOS · '+p.learned.filter(Boolean).length+'/9',
+ planPanel(p,i,bag,filter,names,z.packLevel)+B('Mochila',()=>openInventory())+B('Libro de recetas',()=>openCraft()));
+ const panel=ui('plan-ui');
+ if(message)planToast(i,message);
+ panel.onclick=e=>{
+  const b=e.target.closest('[data-plan]');
+  if(!b||b.disabled)return;
+  const [a,s]=b.dataset.plan.split(':'),j=Number(s);
+  if(a==='filter')return openPlans(i,s);
+  if(!Number.isInteger(j)||!planDefs[j])return;
+  let msg='';
+  if(a==='learn'&&learnPlan(p,j)){msg='Receta aprendida';tone(810,.2)}
+  if(a==='recycle'&&recyclePlan(p,j)){z.pc+=10;msg='Duplicado · +10 PC';tone(660,.15)}
+  if(a==='favorite'&&(p.counts[j]||p.learned[j]))p.favorites[j]=!p.favorites[j];
+  if(a==='track'&&p.learned[j])p.tracked=p.tracked===j?-1:j;
+  if(a!=='select')persist();
+  openPlans(j,filter,msg);
+  if(innerWidth<700)document.querySelector('.pl-sheet')?.scrollIntoView({block:'nearest'})
+ }
+}
+function planToast(i,label){
+ document.querySelector('.planToast')?.remove();
+ const el=document.createElement('div');
+ el.className='relic-found planToast';el.role='status';el.style.top='32%';
+ el.innerHTML='<div style="width:48px">'+planIcon(i)+'</div><div><small>'+label+'</small><br>'+planDefs[i].name+'<br><small>Mochila → Planos</small></div>';
+ document.body.append(el);setTimeout(()=>el.remove(),3100)
+}
+function planSource(type){return cave.d.id+':'+cave.floor+':'+type}
+function pendingVaultPlan(){return !Object.hasOwn(z.plans.sources,'plan:'+planSource('cache'))}
+function claimBlueprint(type){
+ const tier={cache:0,forge:1,library:1,depot:2,sanctum:2}[type];
+ if(tier===undefined)return;
+ const i=findPlan(z.plans,tier,planSource(type));
+ if(i<0)return;
+ save(true);
+ planToast(i,(z.plans.learned[i]?'Copia · ':'Nuevo · ')+['Pergamino','Plano técnico','Placa rúnica'][tier])
+}
+function trackedPlanText(){
+ const def=planDefs[z.plans.tracked];
+ if(!def)return '';
+ const missing=Object.entries(def.cost).filter(([k,n])=>n>(bag[k]||0)).map(([k,n])=>(names[k]||k)+' ×'+(n-(bag[k]||0)));
+ if(def.requiresPack>z.packLevel)missing.push('Mochila legendaria');
+ return ' · '+def.name+' · '+(missing.length?'Falta '+missing.join(', '):'Materiales reunidos')
+}
+
 function openRelics(){
  document.querySelectorAll(".relic-found").forEach(el=>el.remove());
  const state=relicState(z);
@@ -1559,7 +1615,7 @@ function character(slot=-1,index=-1,msg=''){
  page('PERSONAJE · '+outfits[z.look],'<div class="gearLayout"><div class="doll"><div>'+[0,1,2,3].map(cell).join('')+'</div>'+portrait+'<div>'+[4,5,6,7].map(cell).join('')+'</div></div><section class="readout">'+info+'</section><div class="kitBag"><b>'+icon('pack'+sizes.indexOf(z.slots.length))+' Mochila</b>'+grid(z.slots,'kitBag',index)+'<small>Arrastra o haz doble clic para equipar.</small></div></div>'+
  '<div class="kitMsg" role="status">'+(msg||z.slots.filter(o=>o?.worn&&o.life<=limits[o.k]*.15).map(o=>names[o.k]+' · Reparar pronto').join(' · '))+'</div>'+
  '<div class="hideKit">'+[[0,'Casco'],[1,'Armadura'],[6,'Capa']].map(([i,n])=>'<label><input data-hide="'+i+'" type="checkbox" '+(z.hidden[i]?'':'checked')+'> '+n+'</label>').join('')+'</div>'+
- '<div class="kitNav">'+B('Equipo',()=>character(),'green')+B('Reliquias · '+z.relics.found.filter(Boolean).length+'/7'+(z.relics.unread.some(Boolean)?' ✦':''),openRelics)+B('Apariencia',wardrobe)+B('Mochila',()=>openInventory())+B('Mejoras',()=>packMenu())+B('Combate',combatMenu)+'</div>','forge');
+ '<div class="kitNav">'+B('Equipo',()=>character(),'green')+B('Reliquias · '+z.relics.found.filter(Boolean).length+'/7'+(z.relics.unread.some(Boolean)?' ✦':''),openRelics)+planButton()+B('Apariencia',wardrobe)+B('Mochila',()=>openInventory())+B('Mejoras',()=>packMenu())+B('Combate',combatMenu)+'</div>','forge');
  const canvas=card.querySelector('.avatar canvas'),ctx=canvas.getContext('2d');
  let frame=0;
  function render(){
@@ -2537,7 +2593,7 @@ function roomEffects(g,light,X,Y,t){
 
 function nearC(){
  if(!cave)return;
- return cave.points.find(p=>(!cave.data[p.code]||p.vault&&!z.relics.found[4])&&distanceTo(p)<=55)||
+ return cave.points.find(p=>(!cave.data[p.code]||p.vault&&(!z.relics.found[4]||pendingVaultPlan()))&&distanceTo(p)<=55)||
  cave.features?.filter(p=>p.type!=='treasure'&&!p.locked&&(!p.barrier||p.active)&&roomDist(p)<=59)
  .sort((a,b)=>roomDist(a)-roomDist(b))[0]
 }
@@ -2630,7 +2686,7 @@ function caveTravel(d,floor=0,resume=null,back=false){
 function vaultAffliction(i){return z?.curse?.until>clock&&z.curse.id===i}
 function vaultRefresh(p){
  const v=p.vault,empty=cave.data.cache;
- p.label=vaultNames[v.kind]+(empty?(!z.relics.found[4]?' · Recuperar reliquia':' · Vacío'):v.opened?' · Recoger':'');
+ p.label=vaultNames[v.kind]+(empty?(!z.relics.found[4]?' · Recuperar reliquia':pendingVaultPlan()?' · Recuperar plano':' · Vacío'):v.opened?' · Recoger':'');
  p.img.setTexture('vault'+v.kind+'_'+(empty?4:v.opened?3:0))
 }
 function vaultOpen(p){
@@ -2662,7 +2718,7 @@ function vaultOpen(p){
  if(cave!==state||p.busy||v.opened||!hp)return;
  if(key&&(!sum(z.slots,key)||!pay({[key]:1})))return;
  if(v.kind===5){z.curse={id:v.curse,until:clock+60};lastHUD=''}
- crownLoot(z,v,state.d.seed,state.floor);v.opened=true;p.busy=true;hold=null;persist();
+ crownLoot(z,v,state.d.seed,state.floor);v.opened=true;claimBlueprint("cache");p.busy=true;hold=null;persist();
  player.body.setVelocity(0,0);
  const start=performance.now();
  tone([185,230,440,620,110,76][v.kind],.2,v.kind===5?'sawtooth':'triangle');
@@ -2691,8 +2747,8 @@ function vaultOpen(p){
 function caveAct(p){
  if(performance.now()<changeLock)return;
  const {d,floor,data}=cave;
- if(p.r){findInChamber(p.type);return roomUse(p)}
- if(p.code==='cache')findInChamber('treasure');
+ if(p.r){claimBlueprint(p.type);findInChamber(p.type);return roomUse(p)}
+ if(p.code==='cache'){findInChamber('treasure');if(data.cache||p.vault?.opened)claimBlueprint('cache')}
  if(p.code==='up')return caveTravel(floor?d:null,0,null,true);
  if(p.code==='down')return caveTravel(d,1);
  if(data[p.code]){if(p.vault)vaultRefresh(p);return}
@@ -2814,7 +2870,7 @@ function caveFrame(force=false){
  m.fillStyle='#ff70bc';for(const k of data.pins)m.fillRect(mx(k%plan.w)-1,my(Math.floor(k/plan.w))-1,6,6);
  m.fillStyle='#fff';m.fillRect(mx(i)-1,my(j)-1,6,6);
  const p=nearC();
- if(p&&(!data[p.code]||p.vault&&!z.relics.found[4]))ui('near').textContent='E · '+p.label;
+ if(p&&(!data[p.code]||p.vault&&(!z.relics.found[4]||pendingVaultPlan())))ui('near').textContent='E · '+p.label;
  if(performance.now()>messageUntil)ui('message').textContent=ui('near').textContent.startsWith('Acércate')?'M · Marcar    N · Colocar antorcha    Dorado · Salida':ui('near').textContent
 }
 
@@ -3188,7 +3244,7 @@ function gather(force=null,perfect=false){
  if(cast||action||meal||placing||inMenu()||!hp||swing||guarding||roll)return;
  const portal=cave?nearC():atDoor();
  if(!force&&(nearestPack()>=0||z.floor.some(a=>a.caveId===cave?.id&&distanceTo(a)<52)))return pickupAtGate();
- if(portal&&!force&&(!cave?.data[portal.code]||portal.vault&&!z.relics.found[4])){if(cave)return caveAct(portal);if(performance.now()>=changeLock){const {x,y,seed,id,level}=portal;return caveTravel({x,y,seed,id,level})}return}
+ if(portal&&!force&&(!cave?.data[portal.code]||portal.vault&&(!z.relics.found[4]||pendingVaultPlan()))){if(cave)return caveAct(portal);if(performance.now()>=changeLock){const {x,y,seed,id,level}=portal;return caveTravel({x,y,seed,id,level})}return}
  if(nearAltar(shrine,player))return altar();
  const site=nearestSite();
  if(site){interact(site);return}

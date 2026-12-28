@@ -65,3 +65,6 @@ Pulsa E en el frente de cada sala o junto al cofre de la cámara del tesoro. El 
 La primera gruta está al este de la fogata, cerca de (1125, 150). Visita el campamento y la biblioteca del primer piso y el almacén del segundo. Continúa al este hacia la mina abandonada y las galerías profundas. Los dos pisos de las galerías garantizan un santuario y una cámara de cristales respectivamente.
 
 Al reunir siete piezas, abre la octava casilla para consultar el Mapa de la Primera Llama. Activa la guía en superficie. La ruta señala la entrada del Corazón de Ascua, cerca de (4725, 150). El exterior volcánico queda para otra etapa.
+
+## Planos exclusivos
+Abre cofres o vuelve a uno ya saqueado para recoger pergaminos. Examina la herrería y la biblioteca para planos técnicos. Tras romper las barreras, examina el depósito oculto y el santuario secreto para las placas rúnicas. Pulsa E junto al objeto y abre I → Planos. Estudia cada hallazgo una vez. Puedes marcar favoritos y seguir los materiales de una receta. La fabricación corresponde al bloque 3b.2.

@@ -1,5 +1,9 @@
 # Historial
 
+## T.2.4.2d.2b.3b.1
+
+Colección de nueve planos con filtros, pistas, favoritos, seguimiento y canje de copias.
+
 ## T.2.4.2d.2b.3a
 
 Siete piezas, capítulos, tres ranuras y mapa de la Primera Llama. Instrucciones en CUEVAS.md.

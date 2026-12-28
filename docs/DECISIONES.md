@@ -15,3 +15,6 @@ El plano base conserva sus 56 columnas y los índices de marcas y luces. Cada pi
 
 ## T.2.4.2d.2b.3a
 La colección, las lecturas y las tres ranuras se guardan por partida fuera de la mochila. Las salas permiten recuperar piezas sin reabrir el botín. El mapa es una recompensa y no consume ranura. Para mantener la progresión, su marcador señala la quinta entrada al este. La guía se puede desactivar.
+
+## T.2.4.2d.2b.3b.1
+Los planos se archivan fuera de las casillas por partida en run.v3.plans. Una entrega por mina, piso y origen. Los cofres exigen apertura previa. Las partidas antiguas recuperan pergaminos en cofres vacíos. El diario podrá consultar learned, counts y sources. Los índices del catálogo son persistentes.

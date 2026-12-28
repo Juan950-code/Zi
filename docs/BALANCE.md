@@ -20,3 +20,6 @@ Probabilidades iniciales de campamento, almacén, herrería, biblioteca, santuar
 
 ## Reliquias
 La corona aplica una mejora determinista del 20 % por entrada de botín al abrir, limitada a ancestral. El prisma y el códice guardan fracciones entre premios. La fortuna del santuario se suma al prisma. El martillo acelera la simulación de los pedidos sin cambiar su coste de combustible por objeto. La pesa permite 70 unidades en pilas de 64. Al retirarla se conservan excedentes y las pilas vuelven a aceptar unidades cuando bajan del máximo.
+
+## T.2.4.2d.2b.3b.1
+Tres fuentes distintas por grupo garantizan tres recetas diferentes. Las copias de recetas aprendidas se canjean por 10 PC fijos. El plano de minería conserva su uso anterior. Los tiempos son valores base de consulta.
