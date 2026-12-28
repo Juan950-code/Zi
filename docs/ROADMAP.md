@@ -12,3 +12,6 @@ Cada entrada futura debe indicar responsable, dependencias, criterio de aceptaci
 
 7. T.2.4.2d.2b.2 · Arte, mundo y mecánicas integrados sobre cc36df9. Versión de prueba pendiente de publicación. Comprobar caminos, acertijos, restauración y guardado.
 8. T.2.4.2d.2b.3 · Reliquias, planos y diario. Pendiente de diseño y aprobación.
+
+9. T.2.4.2d.2b.3a · Arte, interfaz, catálogo y efectos sobre 90bd291. Prueba de colección y persistencia tras morir. Pendiente de publicación.
+10. T.2.4.2d.2b.3b y 3c · Planos exclusivos y diario del explorador, respectivamente.

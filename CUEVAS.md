@@ -1,4 +1,4 @@
-# Zirion · T.2.4.2d.2b.2
+# Zirion · T.2.4.2d.2b.3a
 
 Desde la fogata cruza hacia el este, cerca de la misma altura. La primera entrada suele estar en (1125, 150). Si hay construcciones, se busca otro espacio. No hay entrada en el sector inicial ni dentro del santuario.
 
@@ -47,3 +47,21 @@ Entra por el arco cerca de (1125, 150). En la primera sala sigue el pasillo prin
 - La restauración consume materiales al encargarla. Cierra el panel de sala para que avance el tiempo. Al terminar, vuelve con E y elige Usar. Los pedidos continúan al alejarte durante la simulación y esperan en la estación.
 - La hoguera permite cocinar y hacer carbón. La mesa, el horno, el yunque y la forja conservan sus recetas. Las estaciones restauradas son fijas.
 - El descanso recupera 15 de vida cada dos minutos de juego. Las bendiciones comparten una espera de cinco minutos. La vitalidad sana de inmediato.
+
+## Reliquias · Los últimos guardianes de la llama
+
+Pulsa E en el frente de cada sala o junto al cofre de la cámara del tesoro. El hallazgo se registra al examinar el lugar, incluso cuando el botín ya se recogió. Cada pieza es única por partida. Pulsa U y elige Reliquias. Consulta la pista de las siluetas, selecciona Halladas para leer los capítulos y pulsa Equipar. Con tres ranuras ocupadas, selecciona una cuarta pieza y elige cuál sustituir.
+
+| Sala | Pieza | Efecto al equipar |
+|---|---|---|
+| Campamento | Brújula rota | 15 % más de alcance en el minimapa |
+| Almacén | Pesa sellada | 10 % más por pila, redondeado hacia abajo |
+| Herrería | Martillo ceremonial | 10 % menos tiempo de producción |
+| Biblioteca | Códice | 10 % más de conocimiento |
+| Cámara del tesoro | Corona hundida | 20 % de probabilidad de subir un grado por objeto al abrir por primera vez |
+| Santuario | Llama cautiva | 15 % menos consumo de la luz equipada |
+| Cámara de cristales | Prisma | 10 % más minerales al terminar vetas |
+
+La primera gruta está al este de la fogata, cerca de (1125, 150). Visita el campamento y la biblioteca del primer piso y el almacén del segundo. Continúa al este hacia la mina abandonada y las galerías profundas. Los dos pisos de las galerías garantizan un santuario y una cámara de cristales respectivamente.
+
+Al reunir siete piezas, abre la octava casilla para consultar el Mapa de la Primera Llama. Activa la guía en superficie. La ruta señala la entrada del Corazón de Ascua, cerca de (4725, 150). El exterior volcánico queda para otra etapa.

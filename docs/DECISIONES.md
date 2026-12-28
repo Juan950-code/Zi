@@ -12,3 +12,6 @@ El estado del cofre pertenece a la cueva y al piso. Mantener la marca cache de c
 
 ## T.2.4.2d.2b.2
 El plano base conserva sus 56 columnas y los índices de marcas y luces. Cada piso guarda progreso de muros, salas, depósitos y estaciones en su propio registro. Los pasajes B y C ocultan el destino hasta abrirse. La interacción de los muebles se concentra en el frente de cada escenario.
+
+## T.2.4.2d.2b.3a
+La colección, las lecturas y las tres ranuras se guardan por partida fuera de la mochila. Las salas permiten recuperar piezas sin reabrir el botín. El mapa es una recompensa y no consume ranura. Para mantener la progresión, su marcador señala la quinta entrada al este. La guía se puede desactivar.

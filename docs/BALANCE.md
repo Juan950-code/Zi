@@ -17,3 +17,6 @@ Pesos por tirada de común a ancestral en porcentaje por orden de rareza — 50 
 
 ## T.2.4.2d.2b.2
 Probabilidades iniciales de campamento, almacén, herrería, biblioteca, santuario y geoda de 75, 65, 40, 30, 15 y 25 %. Los últimos cuatro varían con la profundidad. Se garantiza una sala introductoria en cada uno de los seis primeros pisos de la progresión y se admiten hasta cinco más la cámara del tesoro por piso. Los muros resisten 3, 5 y 8 impactos básicos. La bonificación de fortuna acumula fracciones entre extracciones.
+
+## Reliquias
+La corona aplica una mejora determinista del 20 % por entrada de botín al abrir, limitada a ancestral. El prisma y el códice guardan fracciones entre premios. La fortuna del santuario se suma al prisma. El martillo acelera la simulación de los pedidos sin cambiar su coste de combustible por objeto. La pesa permite 70 unidades en pilas de 64. Al retirarla se conservan excedentes y las pilas vuelven a aceptar unidades cuando bajan del máximo.

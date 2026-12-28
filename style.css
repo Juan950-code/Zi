@@ -571,3 +571,53 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
  .vt-loot,.vt-bag{padding:9px;gap:8px}
  #vault-ui button{font-size:14px}
 }
+
+/* T.2.4.2d.2b.3a · Vitrina de la Primera Llama */
+#modal:has(#relic-ui){padding:6px}
+#modal .modal-card:has(#relic-ui){width:min(950px,100%);max-height:96dvh;scrollbar-color:#ac7243 #18111e;padding:8px}
+#modal .modal-inner:has(#relic-ui){background:linear-gradient(#352637,#1a1422);padding:12px}
+#relic-ui{color:#ffe7b6;font:bold 15px/1.3 monospace;text-align:left;overflow-wrap:anywhere}
+#relic-ui button{min-width:0;font:bold 14px/1.16 monospace;min-height:42px;padding:9px 5px}
+#relic-ui button:focus-visible{outline:3px solid #7ef4e0;outline-offset:1px;z-index:2}
+.rl-slots,.rl-tabs,.rl-cards,.rl-layout,.rl-detail{display:grid;gap:8px}
+.rl-slots{grid-template-columns:repeat(3,1fr);margin-bottom:13px}
+#relic-ui .rl-slots button{display:flex;align-items:center;justify-content:center;gap:8px;background:#123a3c;box-shadow:inset 0 0 0 2px #60b9a9,2px 3px #110a13}
+.rl-slots small{color:#ffda83}
+.rl-slots .px{height:38px;width:38px;flex:none}
+.rl-layout{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start;gap:14px}
+.rl-tabs,.rl-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#relic-ui .rl-tabs [aria-pressed=true]{background:#195153;box-shadow:inset 0 0 0 2px #6fdaca}
+.rl-cards{margin-top:10px;padding:6px;background:#704127;border:3px solid #d2904e}
+#relic-ui .rl-cards button{display:grid;justify-items:center;position:relative;align-content:start;gap:5px;background:radial-gradient(#49304c,#1a1129);box-shadow:inset 0 0 0 2px #593c40;padding:14px 3px 7px}
+#relic-ui .rl-cards [aria-pressed=true]{box-shadow:inset 0 0 0 3px #ffc753;background:radial-gradient(#624364,#2c1623)}
+.rl-cards .px{width:min(80px,96%);height:auto;aspect-ratio:1;filter:drop-shadow(0 4px #130b1b)}
+.rl-cards span{background:#f9da9d;color:#351822;text-shadow:none;padding:3px;width:100%;font-size:13px}
+.rl-cards em{position:absolute;top:0;left:0;background:#12665c;padding:2px 6px;font:700 12px monospace}
+#relic-ui .rl-unknown .px{filter:brightness(.06) drop-shadow(0 0 2px #bc99a5)}
+.rl-detail{background:#f1cf90;color:#412032;padding:12px;border:4px solid #854422;box-shadow:inset 0 0 0 2px #ffedae;text-align:center}
+.rl-detail strong{font-size:19px}
+.rl-display{background:radial-gradient(#5d3642,#251425);box-shadow:inset 0 0 0 2px #9e5c37;padding:6px}
+.rl-display .px{width:86px;height:86px;animation:rlReveal .22s steps(4)}
+@keyframes rlReveal{from{transform:translateY(6px);opacity:.35}}
+.rl-benefit{color:#174445}
+.rl-story{border-top:2px solid #ad6e36;padding-top:9px;text-align:left}
+#modal-content #relic-ui p{font:15px/1.35 Georgia,serif;margin:4px 0;color:#39201b}
+.rl-foot{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:13px}
+@media(max-width:790px){
+ .rl-layout{grid-template-columns:minmax(0,1fr)}
+ #relic-ui .rl-cards span,#relic-ui .rl-tabs button{font-size:clamp(10px,2.55vw,14px)}
+ #relic-ui .rl-slots button{flex-direction:column;gap:2px;font-size:12px}
+ #modal .modal-inner:has(#relic-ui){padding:7px}
+ .rl-tabs,.rl-cards{gap:2px}
+ .rl-cards{padding:3px}
+ .rl-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rl-cards .px{width:min(56px,94%)}
+ .rl-cards em{font-size:10px;padding:2px}
+}
+@media(prefers-reduced-motion:reduce){.rl-display .px{animation:none}}
+.relic-found{position:fixed;z-index:9999;pointer-events:none;right:3%;top:10%;padding:12px;display:flex;align-items:center;gap:12px;background:#251d2a;color:#ffe8ad;border:3px solid #f8b457;box-shadow:0 0 0 4px #351b1a,0 6px 24px #10081b99;font:bold 18px monospace;animation:relic-reveal 3.1s both}
+.relic-found .px{width:54px;height:54px;filter:drop-shadow(0 0 7px #49fff488)}
+.relic-found small{font-size:13px;color:#85f6dc}
+@keyframes relic-reveal{0%,100%{transform:translateY(-10px);opacity:0}12%,88%{transform:none;opacity:1}}
+.origin-scroll{text-align:center}.origin-scroll canvas{display:block;width:min(100%,600px);margin:auto;border:4px ridge #ae7340;image-rendering:pixelated}
+@media(prefers-reduced-motion:reduce){.relic-found{animation:none}}

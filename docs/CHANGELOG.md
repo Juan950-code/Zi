@@ -1,5 +1,9 @@
 # Historial
 
+## T.2.4.2d.2b.3a
+
+Siete piezas, capítulos, tres ranuras y mapa de la Primera Llama. Instrucciones en CUEVAS.md.
+
 ## T.2.4.2d.2b.2
 
 Siete salas, tres paredes y pasos, restauración, acertijos y bendiciones. Ver CUEVAS.md.

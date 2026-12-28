@@ -1,3 +1,7 @@
+import {relicArt} from './relicArt.mjs';
+import {relicPanel} from './relicUI.mjs';
+import {relicState,relicDefs,discoverRelic,equipRelic,activeRelic} from './relics.mjs';
+import {relicTime,relicSight,relicStack,relicLight,relicYield,crownLoot} from './relicEffects.mjs';
 import {roomPanel} from './roomLogic.mjs';
 import {roomArt,roomIcon} from './roomArt.mjs';
 import {addPassages} from './passages.mjs';
@@ -59,7 +63,7 @@ for(const k in lamps)names[k]=lamps[k].name;
 for(const k in names)defaults[k]??=0;
 bag={...defaults};
 const icons=Object.fromEntries(Object.keys(names).map(k=>[k,icon(k)]));
-sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);battleArt(itemArt);kitArt(itemArt);oreArt(itemArt);smithArt(itemArt);toolArt(itemArt);lampArt(itemArt);treasureArt(itemArt);new Phaser.Game(config)};
+sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);battleArt(itemArt);kitArt(itemArt);oreArt(itemArt);smithArt(itemArt);toolArt(itemArt);lampArt(itemArt);treasureArt(itemArt);relicArt(itemArt);new Phaser.Game(config)};
 const ui=id=>document.getElementById(id);
 let night=0,hp=100,food=100,preferred='berries',equipped='auto',timer=0,hurt=0,starve=0,clock=0,auto=0,restored={},meal=null,ready=false,lastHUD='',faunaState=[];
 
@@ -513,11 +517,12 @@ let wardenGround,shrine,ruins,blocks,chant=0;
 let z,scene,selected=0,hand,placing,ghost,hitBar,halo,sprites=[],artMap={},audioCtx,callbacks=[],ticks=0,hold=null;
 const {tone,soundscape}=createAudio(()=>audioCtx,()=>z,()=>clock,()=>player);
 const sum=(a,k)=>a.reduce((n,o)=>n+(o?.k===k?o.n:0),0);
-const cap=k=>['torch','resinTorch'].includes(k)?16:limits[k]?1:stations.includes(k)?5:foods[k]||k==='rope'?32:64;
+const cap=k=>relicStack(z,baseCap(k));
+const baseCap=k=>['torch','resinTorch'].includes(k)?16:limits[k]?1:stations.includes(k)?5:foods[k]||k==='rope'?32:64;
 const tool=o=>o&&limits[o.k];
 const pieces=(o)=>isLamp(o.k)&&o.life<limits[o.k]?1:cap(o.k);
 function insert(a,o){
- for(let b of a)if(!o.worn&&!b?.worn&&b?.k===o.k&&b.life===o.life&&o.n){let n=Math.min(o.n,pieces(b)-b.n);o.n-=n;b.n+=n}
+ for(let b of a)if(!o.worn&&!b?.worn&&b?.k===o.k&&b.life===o.life&&o.n){let n=Math.min(o.n,Math.max(0,pieces(b)-b.n));o.n-=n;b.n+=n}
  while(o.n&&a.includes(null)){let n=Math.min(o.n,pieces(o));a[a.indexOf(null)]={...o,n};o.n-=n}
  return o.n
 }
@@ -531,7 +536,7 @@ function sync(){
 }
 function recount(){for(let k in names)bag[k]=sum(z.slots,k)}
 function notify(msg){ui('notice').textContent=msg;ui('notice').animate([{opacity:1},{opacity:1,offset:.72},{opacity:0}],2300)}
-function award(n,label){z.pc+=n;notify(label+' · +'+n+' PC');tone(870,.22)}
+function award(n,label){n=relicYield(z,n);z.pc+=n;notify(label+' · +'+n+' PC');tone(870,.22)}
 function track(k,n=1,kind='find'){
  z.stats[k]=(z.stats[k]||0)+n;
  if(k.startsWith('grill')&&kind==='make')z.stats.fishMeal=1;
@@ -546,7 +551,7 @@ function goalsTick(){
 }
 function init3(){bag={...defaults,...bag};
  z=run.v3??={slots:emptySlots(),floor:[],sites:[],tech:[],pc:0,stats:{},seen:{},goal:0,queue:[],hot:['axe','pickaxe','hammer','shovel','knife','sickle','torch','berries'],vol:settings.hearing.volume,days:0};
- z.farm??=[];
+ relicState(z);z.farm??=[];
  z.combat??={weapon:'fists',life:{},fallen:{},kills:{},seen:{}};
  if(!available(z,z.look))z.look=0;
  shrine=sanctuaryState(z);prepareRanks(z);blocks=shrineWalls(shrine);
@@ -630,7 +635,12 @@ function openInventory(i=0){if(frontMenu)return;
  bindGrid('personal',a,i=>openInventory(i),()=>openInventory(i))
 }
 function discard(i){const o=z.slots[i];if(!o)return;delete o.worn;drop(o);z.slots[i]=null;persist()}
-function sortBag(a){const all=a.filter(Boolean).sort((a,b)=>names[a.k].localeCompare(names[b.k]));a.fill(null);all.forEach(o=>insert(a,o))}
+function sortBag(a){
+ const all=a.filter(Boolean).sort((a,b)=>names[a.k].localeCompare(names[b.k]));
+ const trial=a.map(()=>null);
+ if(all.some(o=>insert(trial,{...o})))a.splice(0,a.length,...all,...Array(a.length-all.length).fill(null));
+ else a.splice(0,a.length,...trial)
+}
 let dragging;
 function bindGrid(id,a,click,redraw){
  ui(id).querySelectorAll('button').forEach((b,i)=>{
@@ -710,7 +720,7 @@ function openCraft(k='stick',cat='Todo',n=1){if(frontMenu)return;
  const tabs=['Todo','Herrería','Combate','Piezas','Útiles','Obras','Comida','Pesca','Luz'].map(a=>B(a,()=>openCraft(Object.keys(product).find(b=>category(b)===a)||'stick',a),a===cat?'green':'')).join('');
  const items=list.map(a=>B(icon(a)+' '+names[a]+(known(product[a][2])?'':icon('lock')),()=>openCraft(a,cat),a===k?'recipeChoice current':'recipeChoice')).join('');
  const side='<div class="heroArt"><span class="sample">'+icon(k)+'</span><div><h3>'+names[k]+' × '+n*amount+'</h3><small>'+usage(k)+'</small></div></div><b class="stationTitle">'+icon(station||'craft')+(names[station]||'Fabricación manual')+'</b>'+needs(cost,n)+
- '<p>'+B('−',()=>openCraft(k,cat,n-1),'',n===1)+' '+n+' '+B('+',()=>openCraft(k,cat,n+1),'',n>=32)+' '+B(site?'Encolar · '+(k==='roast'?3:2.5)*n+' s':'Fabricar',()=>{
+ '<p>'+B('−',()=>openCraft(k,cat,n-1),'',n===1)+' '+n+' '+B('+',()=>openCraft(k,cat,n+1),'',n>=32)+' '+B(site?'Encolar · '+Number(((k==='roast'?3:2.5)*n*relicTime(z)).toFixed(2))+' s':'Fabricar',()=>{
  if(site&&queueFull(site)||!pay(cost,n))return;
  if(site){
  const w=smithState(site);w.orders.push({k,n,left:stationJobs[k][4]});
@@ -986,7 +996,7 @@ function workshop(s,key='',n=1,detail=false,msg=''){
  '<div>'+active+'<div class="workTrack"><i id="jobBar" style="width:'+100*progress+'%"></i></div><strong id="jobTime"></strong></div>'+
  '<div class="outbox">'+(output||'Depósito vacío')+'<br>'+B('Recoger todo',collectAll,'green',!output)+'</div></div>';
  const recipe='<section class="spec"><h3>'+icon(key)+' '+title+' ×'+yieldN*n+'</h3>'+needs(cost,n)+
- '<small>'+Number((secs*n/speed).toFixed(1))+' s · '+(fire?'Carga para '+'<span id="yieldFuel">'+Math.floor(w.heat*speed/(rate*secs))*yieldN+'</span> uds. de esta receta':'Sin combustible')+'</small><br>'+
+ '<small>'+Number((secs*n*relicTime(z)/speed).toFixed(1))+' s · '+(fire?'Carga para '+'<span id="yieldFuel">'+Math.floor(w.heat*speed/(rate*secs))*yieldN+'</span> uds. de esta receta':'Sin combustible')+'</small><br>'+
  [1,5,10,max].map((m,i)=>B(i===3?'Máx. '+max:'×'+m,()=>workshop(s,key,m,detail),m===n?'green':'',!m)).join('')+
  B(known(tech)?'Encolar ×'+n:'Investiga '+research[tech][0],queue,'green',!known(tech)||max<n||w.orders.length>=limit)+
  (fire?B(icon('coal')+' Combustible',fuel):'')+(s.k==='furnace'?B('Aleaciones',()=>smithBook(()=>reopen())):'')+
@@ -1027,11 +1037,11 @@ function workshop(s,key='',n=1,detail=false,msg=''){
   const status=workState(s);
   for(const el of card.querySelectorAll('[data-seconds]')){
    const a=w.orders[+el.dataset.seconds];
-   if(a)el.textContent=Math.ceil((a.left+(a.n-1)*orderTime(a))/speed)+' s'
+   if(a)el.textContent=Math.ceil((a.left+(a.n-1)*orderTime(a))*relicTime(z)/speed)+' s'
   }
   ui('jobBar').style.width=(q?100*(1-q.left/orderTime(q)):0)+'%';
   if(fire)ui('yieldFuel').textContent=Math.floor(w.heat*speed/(rate*secs))*yieldN;
-  ui('jobTime').textContent=status+(q?' · '+Math.ceil(q.left/speed)+' s · Cola '+Math.ceil(pendingTime(w))+' s':'')+(fire?' · Reserva '+Math.ceil(w.heat)+' s':'');
+  ui('jobTime').textContent=status+(q?' · '+Math.ceil(q.left*relicTime(z)/speed)+' s · Cola '+Math.ceil(pendingTime(w)*relicTime(z))+' s':'')+(fire?' · Reserva '+Math.ceil(w.heat)+' s':'');
  };
  workPanel={s,refresh,reopen};refresh()
 }
@@ -1046,7 +1056,7 @@ function runWork(dt){
  }
  for(const s of jobs){
   if(!s.work?.orders.length)continue;
-  const prev=workState(s),made=advanceWork(s,dt);
+  const prev=workState(s),made=advanceWork(s,dt/relicTime(z));
   for(const [k,n,label] of made)if(!label||label==='Mejora')track(k,n,'make');
   if(made.length||prev!==workState(s)){
    if(workPanel?.s===s)redraw=true;
@@ -1491,6 +1501,42 @@ function statsFor(keys){
  const a=gearStats(keys),weapon=arsenal[keys[4]]||arsenal.fists;
  return [['Potencia útil',infoTool(keys[4])?.power||0,''],['Defensa',a.def,'%'],['Ataque',weapon[1],''],['Movimiento',Math.round(settings.walkSpeed*a.speed),' px/s'],['Vel. ataque',+(1/weapon[3]).toFixed(2),'/s'],['Crítico',a.crit,'%'],['Daño crítico',150,'%'],['Resist. fuego',a.fire,'%'],['Carga',z.slots.filter(Boolean).length,'/'+z.slots.length]]
 }
+function openRelics(){
+ document.querySelectorAll(".relic-found").forEach(el=>el.remove());
+ const state=relicState(z);
+ relicPanel({state,defs:relicDefs,icon,modal,back:()=>character(),
+ equip(slot,i){
+ const err=equipRelic(state,slot,i);
+ if(err)return err;
+ nextMap=0;lastHUD='';tone(i==null?340:720);persist();return ''
+ },
+ read(i){if(state.unread[i]){state.unread[i]=false;save(true)}},
+ map(){
+ if(!state.found.every(Boolean))return;
+ state.mapRead=true;save(true);
+ page('MAPA DE LA PRIMERA LLAMA','<section class="origin-scroll"><h3>La ruta de las siete runas</h3><canvas width="300" height="96" aria-label="Ruta desde la fogata hacia el este, hasta el Corazón de Ascua"></canvas><p>Desde la fogata, avanza al este por la línea de las minas. Busca la quinta entrada, cerca de (4725, 150).</p><b>Corazón de Ascua · El umbral de la Primera Llama</b><p>«Bajo la última veta, una brasa recuerda el camino hacia la superficie».</p>'+
+ B(state.marked?'Quitar guía':'Guiarme en el minimapa',()=>{state.marked=!state.marked;nextMap=0;save(true);openRelics()},'green')+B('Volver a reliquias',openRelics)+'</section>');
+ const c=card.querySelector('.origin-scroll canvas').getContext('2d');
+ c.imageSmoothingEnabled=false;c.fillStyle='#eac080';c.fillRect(0,0,300,96);
+ const nodes=[[18,66],[56,36],[92,57],[131,28],[165,56],[201,37],[239,60],[281,31]];
+ c.lineWidth=3;c.strokeStyle='#8d422b';c.setLineDash([4,3]);c.beginPath();
+ for(const [x,y] of nodes)c.lineTo(x,y);
+ c.stroke();
+ nodes.forEach(([x,y],i)=>c.drawImage(itemArt['relic'+i],x-15,y-15,30,30));
+ }
+ })
+}
+function findInChamber(type){
+ const i=relicDefs.findIndex(a=>a.type===type),s=relicState(z);
+ if(i<0||!discoverRelic(s,i))return;
+ const complete=s.found.every(Boolean);
+ s.places??={};s.places[i]={id:cave.id,floor:cave.floor,level:cave.d.level};
+ save(true);tone(600+i*66,.23);
+ const box=document.createElement('div');box.className='relic-found';box.role='status';
+ box.innerHTML=icon('relic'+i)+'<div><small>RELIQUIA · '+s.found.filter(Boolean).length+'/7</small><br>'+relicDefs[i].name+'<br><small>'+(complete?'Mapa revelado · U → Reliquias':'U → Reliquias')+'</small></div>';
+ document.body.append(box);setTimeout(()=>box.remove(),3100)
+}
+
 function character(slot=-1,index=-1,msg=''){
  if(!ready||!hp||frontMenu||cast||placing)return;
  const keys=kitKeys(),trial=keys.slice(),pick=z.slots[index],existing=worn(z,slot);
@@ -1513,7 +1559,7 @@ function character(slot=-1,index=-1,msg=''){
  page('PERSONAJE · '+outfits[z.look],'<div class="gearLayout"><div class="doll"><div>'+[0,1,2,3].map(cell).join('')+'</div>'+portrait+'<div>'+[4,5,6,7].map(cell).join('')+'</div></div><section class="readout">'+info+'</section><div class="kitBag"><b>'+icon('pack'+sizes.indexOf(z.slots.length))+' Mochila</b>'+grid(z.slots,'kitBag',index)+'<small>Arrastra o haz doble clic para equipar.</small></div></div>'+
  '<div class="kitMsg" role="status">'+(msg||z.slots.filter(o=>o?.worn&&o.life<=limits[o.k]*.15).map(o=>names[o.k]+' · Reparar pronto').join(' · '))+'</div>'+
  '<div class="hideKit">'+[[0,'Casco'],[1,'Armadura'],[6,'Capa']].map(([i,n])=>'<label><input data-hide="'+i+'" type="checkbox" '+(z.hidden[i]?'':'checked')+'> '+n+'</label>').join('')+'</div>'+
- '<div class="kitNav">'+B('Equipo',()=>character(),'green')+B('Apariencia',wardrobe)+B('Mochila',()=>openInventory())+B('Mejoras',()=>packMenu())+B('Combate',combatMenu)+'</div>','forge');
+ '<div class="kitNav">'+B('Equipo',()=>character(),'green')+B('Reliquias · '+z.relics.found.filter(Boolean).length+'/7'+(z.relics.unread.some(Boolean)?' ✦':''),openRelics)+B('Apariencia',wardrobe)+B('Mochila',()=>openInventory())+B('Mejoras',()=>packMenu())+B('Combate',combatMenu)+'</div>','forge');
  const canvas=card.querySelector('.avatar canvas'),ctx=canvas.getContext('2d');
  let frame=0;
  function render(){
@@ -1830,7 +1876,7 @@ function updateLamps(dt){
  halo.clear();
  if(!isLamp(obj?.k))z.lit=false;
  if(z.lit){
- const event=burnLamp(obj,dt);
+ const event=burnLamp(obj,dt*relicLight(z));
  if(event==='low'){notify(names[obj.k]+' al 15 % · '+lampTime(obj));tone(340)}
  if(event==='out'){
  delete obj.worn;z.lit=false;
@@ -1896,7 +1942,7 @@ function tick3(dt){
  const [n,c,t,station]=product[q.k];
  if(!station){
  const worker=stations.includes(q.k)?bestTool(z.slots,['hammer']):null;
- q.left-=dt*(1+(infoTool(worker?.k)?.speed||0)/100);msg=names[q.k]+' × '+q.n+' · '+Math.round(100-40*q.left)+'%';
+ q.left-=dt/relicTime(z)*(1+(infoTool(worker?.k)?.speed||0)/100);msg=names[q.k]+' × '+q.n+' · '+Math.round(100-40*q.left)+'%';
  if(q.left<=0){if(worker)wear(worker);if(--q.n)q.left=2.5;else z.queue.shift();track(q.k,n,'make');if(q.k==='armor'&&!z.rangerNotice){z.rangerNotice=true;notify('Guardabosques disponible · H → Personalizar')}spend(.5);grant({[q.k]:n});tone(650);receive({[q.k]:n})}
  }else msg='Pedido pendiente · Acércate a '+names[station]
  }
@@ -2129,9 +2175,11 @@ function updateMap(time){
  const ctx=ui('forestMap').getContext('2d'),textures=player.scene.textures;
  ctx.imageSmoothingEnabled=false;
  ctx.fillStyle='#648b49';ctx.fillRect(0,0,225,140);
- ctx.drawImage(textures.get('meadow').getSourceImage(),-X/4,-Y/4,225,140);
- for(const q of zones.values())ctx.drawImage(textures.get(q.key).getSourceImage(),(q.x-X)/4,(q.y-Y)/4,112.5,70);
- function stamp(img,x,y,w,h=w){if(img)ctx.drawImage(img,Math.round((x-X)/4-w/2),Math.round((y-Y)/4-h),w,h)}
+ {
+ const scale=4*relicSight(z),X=Math.max(0,scene.cameras.main.scrollX-112.5*(scale-4)),Y=Math.max(0,scene.cameras.main.scrollY-70*(scale-4));
+ ctx.drawImage(textures.get('meadow').getSourceImage(),-X/scale,-Y/scale,900/scale,560/scale);
+ for(const q of zones.values())ctx.drawImage(textures.get(q.key).getSourceImage(),(q.x-X)/scale,(q.y-Y)/scale,450/scale,280/scale);
+ function stamp(img,x,y,w,h=w){if(img)ctx.drawImage(img,Math.round((x-X)/scale-w/2),Math.round((y-Y)/scale-h),w,h)}
  for(const r of resources)if(r.active){
  const tree=r.type==='tree'||r.type==='fruit';
  stamp(tree?textures.get('tree').getSourceImage():r.type==='bush'?textures.get('bush').getSourceImage():itemArt[r.type==="vein"?ores[r.ore][0]:r.type],r.x,r.y,tree?18:11,tree?21:10)
@@ -2141,23 +2189,30 @@ function updateMap(time){
  for(const s of localSites)stamp(itemArt[s.k],s.x,s.y,16);
  for(const p of run.lost)stamp(itemArt.bag,p.x,p.y,15);
  if(shrine.found){
-  const x=Math.max(9,Math.min(216,Math.round((shrine.x-X)/4))),y=Math.max(14,Math.min(132,Math.round((shrine.y-145-Y)/4)));
+  const x=Math.max(9,Math.min(216,Math.round((shrine.x-X)/scale))),y=Math.max(14,Math.min(132,Math.round((shrine.y-145-Y)/scale)));
   ctx.fillStyle='#321b2b';ctx.fillRect(x-8,y-10,16,17);
   ctx.strokeStyle='#f7bf5b';ctx.strokeRect(x-8,y-10,16,17);
-  stamp(itemArt[shrine.stage==='reward'?'chest':'flameHeart'],X+4*x,Y+4*(y+5),13);
+  stamp(itemArt[shrine.stage==='reward'?'chest':'flameHeart'],X+scale*x,Y+scale*(y+5),13);
  }
  // Keep a visible bearing to the starting camp when it leaves the map.
  if(X>653||Y>141){
  const vx=653-player.x,vy=141-player.y;
- const mx=(player.x-X)/4,my=(player.y-Y)/4;
+ const mx=(player.x-X)/scale,my=(player.y-Y)/scale;
  const k=Math.min(vx<0?(mx-6)/-vx:(219-mx)/(vx||1),vy<0?(my-6)/-vy:(134-my)/(vy||1));
  ctx.save();ctx.translate(mx+k*vx,my+k*vy);ctx.rotate(Math.atan2(vy,vx));
  ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-4,-4);ctx.lineTo(-4,4);ctx.closePath();ctx.lineWidth=3;ctx.strokeStyle='#492225';ctx.stroke();ctx.fillStyle='#ffd24b';ctx.fill();ctx.restore()
  }
- const x=Math.round((player.x-X)/4),y=Math.round((player.y-Y)/4);
+ if(z.relics.marked){
+ const gate=doors.get('10,0')||{x:4725,y:150};
+ const dx=(gate.x-X)/scale,dy=(gate.y-Y)/scale;
+ const a=Math.max(7,Math.min(218,dx)),b=Math.max(7,Math.min(133,dy));
+ ctx.drawImage(itemArt.relic7,a-7,b-7,14,14)
+ }
+ const x=Math.round((player.x-X)/scale),y=Math.round((player.y-Y)/scale);
  for(const [size,color] of [[13,'#181827'],[9,'#fff'],[5,'#0089ff']]){
  ctx.fillStyle=color;ctx.fillRect(x-(size>>1),y-(size>>1),size,size)
  }
+}
 }
 setupInterface();load();init3();renderBag();
 if(!window.Phaser){say('No se pudo cargar Phaser. Revisa tu conexión a internet.');return}
@@ -2297,10 +2352,7 @@ function strikeVein(r){
  const good=r.perfect;r.perfect=false;
  const m=infoTool(o.k);impactTool(m,r);
  const result=oreStrike(r,good,Math.random,m.power*(boon(1)?1.25:1),m.t===6);
- if(result.amount&&boon(2)){
- const extra=(z.oreCredit||0)+result.amount*15;
- result.amount+=Math.floor(extra/100);z.oreCredit=extra%100
- }
+ if(result.amount)result.amount=relicYield(z,result.amount,true,boon(2));
  wear(o,good?.5:1);
  if(cave)tone([420,580,105,260,840,720,330,990][r.ore],.1,r.ore===2?'sawtooth':'triangle',true);
  const w=deposits[r.tier][3],x=r.x,y=r.y-w*.35;
@@ -2485,7 +2537,7 @@ function roomEffects(g,light,X,Y,t){
 
 function nearC(){
  if(!cave)return;
- return cave.points.find(p=>!cave.data[p.code]&&distanceTo(p)<=55)||
+ return cave.points.find(p=>(!cave.data[p.code]||p.vault&&!z.relics.found[4])&&distanceTo(p)<=55)||
  cave.features?.filter(p=>p.type!=='treasure'&&!p.locked&&(!p.barrier||p.active)&&roomDist(p)<=59)
  .sort((a,b)=>roomDist(a)-roomDist(b))[0]
 }
@@ -2578,7 +2630,7 @@ function caveTravel(d,floor=0,resume=null,back=false){
 function vaultAffliction(i){return z?.curse?.until>clock&&z.curse.id===i}
 function vaultRefresh(p){
  const v=p.vault,empty=cave.data.cache;
- p.label=vaultNames[v.kind]+(empty?' · Vacío':v.opened?' · Recoger':'');
+ p.label=vaultNames[v.kind]+(empty?(!z.relics.found[4]?' · Recuperar reliquia':' · Vacío'):v.opened?' · Recoger':'');
  p.img.setTexture('vault'+v.kind+'_'+(empty?4:v.opened?3:0))
 }
 function vaultOpen(p){
@@ -2610,7 +2662,7 @@ function vaultOpen(p){
  if(cave!==state||p.busy||v.opened||!hp)return;
  if(key&&(!sum(z.slots,key)||!pay({[key]:1})))return;
  if(v.kind===5){z.curse={id:v.curse,until:clock+60};lastHUD=''}
- v.opened=true;p.busy=true;hold=null;persist();
+ crownLoot(z,v,state.d.seed,state.floor);v.opened=true;p.busy=true;hold=null;persist();
  player.body.setVelocity(0,0);
  const start=performance.now();
  tone([185,230,440,620,110,76][v.kind],.2,v.kind===5?'sawtooth':'triangle');
@@ -2639,10 +2691,11 @@ function vaultOpen(p){
 function caveAct(p){
  if(performance.now()<changeLock)return;
  const {d,floor,data}=cave;
- if(p.r)return roomUse(p);
+ if(p.r){findInChamber(p.type);return roomUse(p)}
+ if(p.code==='cache')findInChamber('treasure');
  if(p.code==='up')return caveTravel(floor?d:null,0,null,true);
  if(p.code==='down')return caveTravel(d,1);
- if(data[p.code])return;
+ if(data[p.code]){if(p.vault)vaultRefresh(p);return}
  if(p.code==='cache')return vaultOpen(p);
  let opener;
  if(p.code==='seal'){
@@ -2732,8 +2785,8 @@ function caveFrame(force=false){
  const m=ui('forestMap').getContext('2d'),i=Math.floor(x/32),j=Math.floor(y/32);
  m.fillStyle='#110f1d';m.fillRect(0,0,225,140);
  const mx=a=>Math.floor(a*4),my=b=>Math.floor(b*3.86);
- for(let v=j-5;v<=j+5;v++)for(let u=i-5;u<=i+5;u++){
- const k=v*plan.w+u;if(cave.hidden.has(k)||!plan.grid[v]?.[u]||seen.has(k)||Math.hypot(i-u,j-v)>(boon(0)?1.4:1)*(vaultAffliction(2)?.65:1)*(lamp?lamp.r/32+1:3.5))continue;
+ for(let v=j-10;v<=j+10;v++)for(let u=i-10;u<=i+10;u++){
+ const k=v*plan.w+u;if(cave.hidden.has(k)||!plan.grid[v]?.[u]||seen.has(k)||Math.hypot(i-u,j-v)>relicSight(z)*(boon(0)?1.4:1)*(vaultAffliction(2)?.65:1)*(lamp?lamp.r/32+1:3.5))continue;
  seen.add(k);data.seen.push(k)
  }
  m.fillStyle='#82664f';for(const k of seen)m.fillRect(mx(k%plan.w),my(Math.floor(k/plan.w)),4,4);
@@ -2761,7 +2814,7 @@ function caveFrame(force=false){
  m.fillStyle='#ff70bc';for(const k of data.pins)m.fillRect(mx(k%plan.w)-1,my(Math.floor(k/plan.w))-1,6,6);
  m.fillStyle='#fff';m.fillRect(mx(i)-1,my(j)-1,6,6);
  const p=nearC();
- if(p&&!data[p.code])ui('near').textContent='E · '+p.label;
+ if(p&&(!data[p.code]||p.vault&&!z.relics.found[4]))ui('near').textContent='E · '+p.label;
  if(performance.now()>messageUntil)ui('message').textContent=ui('near').textContent.startsWith('Acércate')?'M · Marcar    N · Colocar antorcha    Dorado · Salida':ui('near').textContent
 }
 
@@ -3135,7 +3188,7 @@ function gather(force=null,perfect=false){
  if(cast||action||meal||placing||inMenu()||!hp||swing||guarding||roll)return;
  const portal=cave?nearC():atDoor();
  if(!force&&(nearestPack()>=0||z.floor.some(a=>a.caveId===cave?.id&&distanceTo(a)<52)))return pickupAtGate();
- if(portal&&!force&&!cave?.data[portal.code]){if(cave)return caveAct(portal);if(performance.now()>=changeLock){const {x,y,seed,id,level}=portal;return caveTravel({x,y,seed,id,level})}return}
+ if(portal&&!force&&(!cave?.data[portal.code]||portal.vault&&!z.relics.found[4])){if(cave)return caveAct(portal);if(performance.now()>=changeLock){const {x,y,seed,id,level}=portal;return caveTravel({x,y,seed,id,level})}return}
  if(nearAltar(shrine,player))return altar();
  const site=nearestSite();
  if(site){interact(site);return}
