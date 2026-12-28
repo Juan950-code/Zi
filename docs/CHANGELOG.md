@@ -1,5 +1,9 @@
 # Historial
 
+## T.2.4.2d.2b.2
+
+Siete salas, tres paredes y pasos, restauración, acertijos y bendiciones. Ver CUEVAS.md.
+
 ## T.2.4.2d.2b.1
 
 Versión de prueba. Seis cofres, tres llaves, rarezas, recogida por cantidades, indicadores del minimapa y maldiciones temporales. Consulta CUEVAS.md.

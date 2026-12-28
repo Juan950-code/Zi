@@ -1,7 +1,7 @@
 import {isLamp} from './lighting.mjs';
 import {infoTool} from './implements.mjs';
 export const counts=[4,6,8,6,8,8], duration=[360,120,69,130,105,100];
-export function bakeHero(scene,look=0,item='',lit=false,tex=null,portrait=false,kit=[],chipped=false){
+export function bakeHero(scene,look=0,item='',lit=false,tex=null,portrait=false,kit=[],chipped=false,draft=0){
  const size=88;
  tex??=scene.textures.createCanvas('motion',32*size,9*size);
  const ctx=tex.context;
@@ -188,7 +188,7 @@ if(!fall){
  if(lit)r(-10,Y+4,3,3,'#fff89a')
  }else{
  box(-10,Y-7,3,11,'#8d4622');
- if(lit){box(-11,Y-12,5,6,'#ff6518');r(-10,Y-13+f%2,3,5,kit[5]==='torch'?'#ffb12b':'#ffed50');r(-9,Y-10,1,3,'#ffffb7')}
+ if(lit){const lean=d===3?-draft:draft;box(-11,Y-12,5,6,'#ff6518');if(lean)r(-10+4*lean,Y-14,3,2,'#ff8821');r(-10+2*lean,Y-13+f%2,3,5,kit[5]==='torch'?'#ffb12b':'#ffed50');r(-9,Y-10,1,3,'#ffffb7')}
  }
  fist(-9,Y)
  }

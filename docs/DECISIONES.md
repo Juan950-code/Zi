@@ -9,3 +9,6 @@
 
 ## T.2.4.2d.2b.1
 El estado del cofre pertenece a la cueva y al piso. Mantener la marca cache de cofres vacíos anteriores. Guardar aceptación, consumo de llave y saldo tras cada operación. Las rarezas distinguen la recompensa en el cofre y ajustan cantidad o probabilidad. Los materiales se apilan en la mochila según su tipo habitual.
+
+## T.2.4.2d.2b.2
+El plano base conserva sus 56 columnas y los índices de marcas y luces. Cada piso guarda progreso de muros, salas, depósitos y estaciones en su propio registro. Los pasajes B y C ocultan el destino hasta abrirse. La interacción de los muebles se concentra en el frente de cada escenario.

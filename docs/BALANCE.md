@@ -14,3 +14,6 @@ Valores de combustible de fuels en la base actual. stick 5, wood 15, board 20, c
 
 ## Cofres
 Pesos por tirada de común a ancestral en porcentaje por orden de rareza — 50 / 27 / 14 / 6 / 2,5 / 0,5. Conservar la mejor de 1 + índice de piso + parte entera de índice de tipo / 2 tiradas. Primer objeto con rareza mínima I, II, III, III, IV, IV respectivamente. Añadir una unidad desde raro y dos desde legendario salvo herramientas, llaves y planos. Los materiales de cada nivel se limitan a su tabla. El cofre maldito contiene una llave adicional para recuperar acceso si las primeras minas ya se saquearon.
+
+## T.2.4.2d.2b.2
+Probabilidades iniciales de campamento, almacén, herrería, biblioteca, santuario y geoda de 75, 65, 40, 30, 15 y 25 %. Los últimos cuatro varían con la profundidad. Se garantiza una sala introductoria en cada uno de los seis primeros pisos de la progresión y se admiten hasta cinco más la cámara del tesoro por piso. Los muros resisten 3, 5 y 8 impactos básicos. La bonificación de fortuna acumula fracciones entre extracciones.

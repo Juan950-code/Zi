@@ -1,4 +1,4 @@
-# Zirion · T.2.4.2d.2b.1
+# Zirion · T.2.4.2d.2b.2
 
 Desde la fogata cruza hacia el este, cerca de la misma altura. La primera entrada suele estar en (1125, 150). Si hay construcciones, se busca otro espacio. No hay entrada en el sector inicial ni dentro del santuario.
 
@@ -35,3 +35,15 @@ En una partida nueva, entra por el arco al este de la fogata, cerca de (1125, 15
 Los cofres reforzados usan una llave de hierro. En la forja combina un lingote de hierro y un remache. Para la llave de Ascua combina un lingote de acero y una obsidiana en la forja de Ascua. Añade combustible y recoge las llaves en la estación. Los cofres de minero y los malditos contienen una llave antigua. Cada llave abre un cofre una sola vez. El plano de minería del cofre antiguo se estudia en la mochila por 25 PC.
 
 Los malditos ofrecen una decisión. Rechazar permite volver después. Aceptar activa una de cuatro penalizaciones durante 60 segundos de juego. Mientras dure, espera para abrir otro maldito. Los cofres ya saqueados antes de la actualización permanecen vacíos.
+
+## T.2.4.2d.2b.2 · Salas y pasadizos
+
+Entra por el arco cerca de (1125, 150). En la primera sala sigue el pasillo principal al este. La biblioteca queda en la sala central inferior y el campamento en la central superior. Pulsa E junto al mobiliario. La cámara del tesoro conserva el cofre existente. Al bajar al segundo piso encontrarás un almacén. Busca la herrería y la biblioteca en los dos pisos de la mina abandonada, y el santuario y los cristales en las galerías profundas.
+
+- Con un pico de piedra o superior, busca al sur de la biblioteca la corriente de aire. Golpea con E. El círculo dorado marca el golpe perfecto.
+- Entre las dos salas inferiores de la izquierda, sigue las vías y usa un pico de hierro. Lleva una piedra para activar la placa del depósito.
+- Entre las dos salas inferiores de la derecha, ilumina la obsidiana con una antorcha o un farol. La biblioteca explica el orden de los símbolos. Resuelve el sello y usa un pico de acero o superior.
+- Los tres pasajes son opcionales. El minimapa los descubre al explorar. Un atajo puede coexistir con otra ruta natural.
+- La restauración consume materiales al encargarla. Cierra el panel de sala para que avance el tiempo. Al terminar, vuelve con E y elige Usar. Los pedidos continúan al alejarte durante la simulación y esperan en la estación.
+- La hoguera permite cocinar y hacer carbón. La mesa, el horno, el yunque y la forja conservan sus recetas. Las estaciones restauradas son fijas.
+- El descanso recupera 15 de vida cada dos minutos de juego. Las bendiciones comparten una espera de cinco minutos. La vitalidad sana de inmediato.

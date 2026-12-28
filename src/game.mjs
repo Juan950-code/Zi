@@ -1,3 +1,7 @@
+import {roomPanel} from './roomLogic.mjs';
+import {roomArt,roomIcon} from './roomArt.mjs';
+import {addPassages} from './passages.mjs';
+import {chamberPlan,chamberNames,wallBlow,roomCollect} from './roomPlan.mjs';
 import {treasureArt} from './treasureArt.mjs';
 import {treasureUI} from './treasureUI.mjs';
 import {vaultNames,vaultRanks,vaultColors,vaultKeys,vaultCurses,vaultCreate,vaultTransfer} from './treasures.mjs';
@@ -138,6 +142,7 @@ function paint(){
  const state=hp<=0?'Sin vida':hp<=20?'Crítico':hp<=40?'Grave':hp<=60?'Herido':hp<=80?'Herido leve':'Saludable';
  const fed=food===0?'Inanición':food<=20?'Sin carrera':food<=40?'Hambriento':food<=60?'Hambre leve':food<=80?'Alimentado':'Saciado';
  ui('condition').textContent=state+' · '+fed;
+ if(z?.blessing?.until>clock)h.innerHTML+='<div class="hud-box" style="color:#8af9ec">'+['Luz','Fuerza','Fortuna','Resistencia'][z.blessing.id]+' · '+Math.ceil(z.blessing.until-clock)+' s</div>';
  if(z?.curse?.until>clock)h.innerHTML+='<div class="hud-box" style="color:#ffacde">'+vaultCurses[z.curse.id]+' · '+Math.ceil(z.curse.until-clock)+' s</div>';
  ui('quick').innerHTML=icon(preferred)+' F · '+names[preferred]+' × '+bag[preferred];
  ui('tool').textContent='Herramientas · '+(equipped==='auto'?'Automáticas':names[equipped]);
@@ -360,6 +365,7 @@ function seasons(dt){
  if(animal&&!cast&&!placing&&!miningHint)txt='V · '+favorites[animal.id][0]+(closest<65?' · E para recolectar':' · Animales');
  const farmPiece=nearestFarm();if(farmPiece&&!placing&&!miningHint)txt='G · '+builds[farmPiece.k][0]+(closest<65?' · E para recolectar':' · Gestionar');
  const gate=!cave&&atDoor();if(gate)txt='E · Entrar · '+caverns[gate.level][0];
+ if(cave&&nearC())txt='E · '+nearC().label;
  if(ui('near').textContent!==txt)ui('near').textContent=txt
 }
 function renderBag(){sync();draw3()}
@@ -649,9 +655,10 @@ function chest(s){
  bindGrid('left',z.slots,i=>{move(z.slots,i,s.slots);view()},view);bindGrid('right',s.slots,i=>{move(s.slots,i,z.slots);view()},view)
 }
 function usage(k){if(k==='ancientKey'||k==='minePlan')return descriptions[k];if(isLamp(k)||infoTool(k))return descriptions[k];if(works[k]||metalJobs[k])return descriptions[k];if(extraGear[k])return descriptions[k];if(ranchNames[k])return descriptions[k];if(descriptions[k]&&(tackle[k]||k.startsWith("grill")||k.startsWith("fish")))return descriptions[k];return ({stick:'Mangos y estructuras',board:'Carpintería y cofres',rope:'Uniones para herramientas',wax:'Resina de árbol para antorchas',seed:'Reserva para agricultura futura',blade:'Componente de piedra tallada',coal:'Combustible para antorchas',shovel:'Excava semillas en suelo libre con E',sickle:'Cuatro fibras y dos bayas por arbusto',knife:'Dos fibras por arbusto',hammer:'Úsalo para reparar desde cualquier lugar',torch:'Ilumina durante diez minutos',bench:'Construye cofres',fire:'Cocina y produce carbón',chest:'Guarda hasta 15 pilas',saxe:'Cinco maderas en dos golpes',spick:'Cinco piedras en dos golpes'})[k]||names[k]}
-const near=k=>z.sites.filter(s=>s.k===k&&reach(s)<=54).sort((a,b)=>reach(a)-reach(b)||distanceTo(a)-distanceTo(b))[0];
+const near=k=>mineRoomSite(k)||z.sites.filter(s=>s.k===k&&reach(s)<=54).sort((a,b)=>reach(a)-reach(b)||distanceTo(a)-distanceTo(b))[0];
 function jobSite(k){
  if(!k)return null;
+ if(cave)return mineRoomSite(k);
  if(k!=='fire')return near(k);
  if(burning())return null;
  return [...z.sites.filter(s=>s.k==='fire'),z.camp].filter(s=>distanceTo(s)<=70).sort((a,b)=>distanceTo(a)-distanceTo(b))[0]
@@ -933,7 +940,8 @@ function smithBook(back){
  page('ALEACIONES','<div class="split alloyBook">'+leaf('bronzeBar')+leaf('steelBar')+'</div>El combustible del horno se añade aparte. '+B('Volver',back),'book')
 }
 function workshop(s,key='',n=1,detail=false,msg=''){
- if(s!==z.camp&&!z.sites.includes(s))return;
+ if(s!==z.camp&&!z.sites.includes(s)&&s!==mineRoomSite(s.k))return;
+ if(cave)s.fixed=true;
  const w=smithState(s),fire=hotWork(s.k),[tier,speed,limit,rate,upgrade]=heatLevels[w.level];
  const choices=Object.keys(stationJobs).filter(k=>stationJobs[k][1]===s.k);
  if(!choices.includes(key))key=choices[0];
@@ -1029,7 +1037,14 @@ function workshop(s,key='',n=1,detail=false,msg=''){
 }
 function runWork(dt){
  let redraw=false;
- for(const s of [...z.sites,z.camp]){
+ const jobs=[...z.sites,z.camp];
+ for(const floor of Object.values(z.caves||{}))for(const room of Object.values(floor.rooms||{}))for(const site of room.sites){
+ if(site.remaining>0){
+ site.remaining=Math.max(0,site.remaining-dt);
+ if(!site.remaining){notify(names[site.k]+' · Restauración terminada');save(true)}
+ }else if(site.work)jobs.push(site)
+ }
+ for(const s of jobs){
   if(!s.work?.orders.length)continue;
   const prev=workState(s),made=advanceWork(s,dt);
   for(const [k,n,label] of made)if(!label||label==='Mejora')track(k,n,'make');
@@ -1099,6 +1114,7 @@ function interact(s){
 }
 function wear(o,loss=1){
  if(vaultAffliction(3))loss*=2;
+ if(boon(3)&&infoTool(o?.k))loss*=.7;
  if(!o)return;
  const m=infoTool(o.k);
  if(m?.t===3&&Math.random()<.1)return;
@@ -1126,6 +1142,7 @@ function impactTool(m,r){
 }
 function strike(r){
  if(['tree','rock','vein'].includes(r.type))impactNoise={x:r.x,y:r.y,until:clock+.8};
+ if(r.barrier)return hitWall(r);
  if(r.type==='vein')return strikeVein(r);
  const o=r.using,k=o?.k,m=infoTool(k);r.using=null;
  if(o&&(!z.slots.includes(o)||!o.life)){hold=null;return}
@@ -1416,9 +1433,11 @@ function pathClear(a,b){
 function showGear(k=''){
  const kit=visualKit(kitKeys()),held=action?.using||itemReady(k);
  const chipped=infoTool(k)&&held?.life<limits[k]*.35;
- const key=[z.look,k,!!z.lit,chipped,...kit].join(':');
+ const opening=cave&&z.lit&&cave.features?.find(p=>p.barrier&&!p.i&&p.active&&roomDist(p)<100);
+ const draft=opening?(opening.x<player.x?-1:1):0;
+ const key=[z.look,k,!!z.lit,chipped,draft,...kit].join(':');
  if(key!==heroKey){
-  heroAtlas=bakeHero(scene,z.look,k,z.lit,heroAtlas,false,kit,chipped);heroKey=key;
+  heroAtlas=bakeHero(scene,z.look,k,z.lit,heroAtlas,false,kit,chipped,draft);heroKey=key;
  }
 }
 function wardrobe(){
@@ -2224,6 +2243,7 @@ function veinDistance(r){
 }
 function oreCue(pointer){
  if(inMenu()||!hp||cast||placing||meal||roll||swing)return false;
+ if(cave&&nearC()?.barrier)return false;
  const r=resources.find(o=>o.type==='vein'&&o.active&&veinDistance(o)<60&&cueState(o,clock).visible);
  if(!r)return false;
  if(pointer&&Math.hypot(pointer.x-r.x,pointer.y-r.y+deposits[r.tier][3]*.35)>25)return false;
@@ -2276,7 +2296,11 @@ function strikeVein(r){
  if(!z.slots.includes(o)||!o?.life||veinDistance(r)>68){hold=null;return}
  const good=r.perfect;r.perfect=false;
  const m=infoTool(o.k);impactTool(m,r);
- const result=oreStrike(r,good,Math.random,m.power,m.t===6);
+ const result=oreStrike(r,good,Math.random,m.power*(boon(1)?1.25:1),m.t===6);
+ if(result.amount&&boon(2)){
+ const extra=(z.oreCredit||0)+result.amount*15;
+ result.amount+=Math.floor(extra/100);z.oreCredit=extra%100
+ }
  wear(o,good?.5:1);
  if(cave)tone([420,580,105,260,840,720,330,990][r.ore],.1,r.ore===2?'sawtooth':'triangle',true);
  const w=deposits[r.tier][3],x=r.x,y=r.y-w*.35;
@@ -2327,9 +2351,143 @@ function pickupAtGate(){
  if(!insert(z.slots,z.floor[j].o)){cave?.drops.get(z.floor[j])?.setVisible(false);z.floor.splice(j,1)}else say('Mochila llena');
  worldObjects();persist()
 }
+function boon(i){return z?.blessing?.until>clock&&z.blessing.id===i}
+const chamberIcons=new Map();
+function chamberSprite(type,n=0){
+ const id='cavern-'+type+n;
+ if(!scene.textures.exists(id))scene.textures.addCanvas(id,roomArt(type,n));
+ if(!chamberIcons.has(type))chamberIcons.set(type,roomIcon(type));
+ return id
+}
+function roomDist(p){
+ return p.barrier?Math.hypot(Math.max(0,Math.abs(player.x-p.x)-38),player.y-p.y+14):distanceTo(p)
+}
+function drawGate(p){
+ const stage=p.r.open?3:!p.r.damage?0:p.r.damage>=p.max*.55?2:1;
+ p.img.setTexture(chamberSprite(p.art,stage)).setDepth(p.active?555:2);
+ p.label=chamberNames[p.type]+' · '+(p.i===2&&!p.r.unsealed?'Revelar sello':'Pico de '+grades[[1,4,5][p.i]][0])
+}
+function setupChambers(state,keep){
+ const {plan,d,data,floor}=state;
+ data.rooms??={};state.features=[];state.hidden=new Set();
+ function add(tile,type,offset=0){
+ const art=type==='depot'?'store':type==='sanctum'?'shrine':type;
+ const p={...pointC(tile),type,art,label:chamberNames[type],code:'room_'+type,r:data.rooms[type]??={sites:[]}};
+ p.y+=offset;
+ p.img=keep(scene.add.image(p.x,p.y,chamberSprite(art)).setOrigin(.5,1).setScale(2).setDepth(4));
+ state.features.push(p);return p
+ }
+ for(const {type,index} of chamberPlan(d,floor)){
+ const p=add(plan.rooms[index],type,index===0||index===4?-88:-32);
+ const box=keep(scene.add.zone(p.x,p.y-36,112,24));mineWalls.add(box);
+ if(Math.abs(player.x-p.x)<70&&Math.abs(player.y-p.y+36)<28)player.body.reset(p.x,p.y+8)
+ }
+ for(const [i,w] of state.paths.entries()){
+ const p=add(w,'wall'+i,16);
+ Object.assign(p,{w,i,barrier:true,max:[3,5,8][i],ore:[0,4,6][i],start:Infinity,active:!p.r.open});
+ if(i)p.dest=add({x:w.tx,y:w.ty},i===1?'depot':'sanctum');
+ if(p.active){
+ p.block=keep(scene.add.zone(p.x,p.y-16,96,32));mineWalls.add(p.block);
+ for(let j=-1;j<=1;j++)plan.grid[w.y][w.x+j]=0;
+ if(i){
+ p.dest.img.setVisible(false);p.dest.locked=true;
+ p.cover=keep(scene.add.graphics().setDepth(550));p.cover.fillStyle(0x0b0916);
+ for(const k of w.cells){
+ state.hidden.add(k);
+ if(Math.floor(k/plan.w)!==w.y)p.cover.fillRect(oxC+k%plan.w*32,oyC+Math.floor(k/plan.w)*32,32,32)
+ }
+ }
+ }
+ drawGate(p)
+ }
+}
+function mineRoomSite(k){
+ const p=cave?.features?.find(o=>!o.locked&&roomDist(o)<=65&&o.r.sites.some(s=>s.k===k&&s.remaining<=0));
+ return p?.r.sites.find(s=>s.k===k&&s.remaining<=0)
+}
+function gateLit(p){return z.lit||cave.data.flames.some(f=>Math.hypot(f.cell%cave.plan.w-p.w.x,Math.floor(f.cell/cave.plan.w)-p.w.y)<5)}
+function roomUse(p){
+ const {r,i}=p;
+ if(p.barrier){
+ if(i!==2||r.unsealed){
+ const tier=[1,4,5][i],o=bestTool(z.slots,['pickaxe'],tier);
+ if(!o){hold=null;return say('Necesitas un pico de '+grades[tier][0])}
+ p.perfect=cueState(p,clock).ready;p.start=Infinity;p.pick=p.using=o;p.hit=false;
+ facing=direction(p.x-player.x,p.y-player.y);handTool=o.k;mode=5;elapsed=0;action=hold=p;return
+ }
+ if(!gateLit(p))return say('Ilumina el sello con una antorcha o un farol')
+ }
+ roomPanel(p.barrier?'seal':p.type,r,{z,clock,hp,page,B,icon,names,bag,can,pay,close:closeModal,save:()=>{lastHUD='';persist()},notify,heal:n=>changeHP(n),seed:cave.d.seed+cave.floor,level:cave.d.level,
+ openSite(s){s.fixed=true;workshop(s)},
+ loot(items){
+ const rest=roomCollect(r,items,(k,n)=>{
+ const left=insert(z.slots,{k,n,life:limits[k]||0});
+ if(left<n)track(k,n-left);
+ return left
+ });
+ persist();return rest
+ },
+ unseal(){r.unsealed=true;drawGate(p);persist();closeModal();tone(895);say('Sello liberado · Golpea con el pico')}
+ })
+}
+function hitWall(p){
+ const o=p.pick;
+ if(!p.active||!o?.life||!z.slots.includes(o)||roomDist(p)>70){hold=null;return}
+ const m=infoTool(o.k);
+ p.r.damage=(p.r.damage||0)+wallBlow(p.i,m.t,p.perfect,boon(1));
+ impactTool(m,p);wear(o,p.perfect?.5:1);spend(1);
+ tone([124,187,252][p.i],.24,'sine');
+ for(let i=0;i<(z.quality===0?3:10);i++){
+ const bit=scene.add.rectangle(p.x,p.y-18,5,5,[0xa6a0bd,0xe4ae71,0xb877ef][p.i]).setDepth(603);
+ scene.tweens.add({targets:bit,x:p.x+Math.cos(i*4)*44,y:p.y+Math.sin(i*4)*22,alpha:0,duration:390,onComplete:()=>bit.destroy()})
+ }
+ if(p.perfect)notify('¡Golpe perfecto! ×2');
+ if(p.r.damage>=p.max){
+ p.r.open=true;p.active=false;hold=null;p.block.body.enable=false;p.cover?.clear();
+ if(p.i)for(const k of p.w.cells)cave.hidden.delete(k);
+ for(let j=-1;j<=1;j++)cave.plan.grid[p.w.y][p.w.x+j]=1;
+ if(p.dest){p.dest.locked=false;p.dest.img.setVisible(true)}
+ notify(['Atajo abierto','Galería olvidada','Santuario secreto'][p.i])
+ }else p.start=clock+.18;
+ drawGate(p);persist()
+}
+function roomEffects(g,light,X,Y,t){
+ for(const p of cave.features){
+ const x=p.x-oxC,y=p.y-oyC;
+ if(p.locked||x<X-105||y<Y||x>X+1005||y>Y+680)continue;
+ if(!p.barrier){
+ light(x,y-16,86+Math.sin(t)*3,['shrine','crystal'].includes(p.art)?'#4cffff44':'#ff992e36');
+ const site=p.r.sites.find(s=>s.remaining>0);
+ if(site)g.fillStyle(0x170e22).fillRect(p.x-31,p.y-9,62,7).fillStyle(0x80ea95).fillRect(p.x-30,p.y-8,60*(1-site.remaining/site.duration),5);
+ if(p.r.sites.some(s=>s.work&&stockCount(s.work)))g.fillStyle(0xffdf56).fillRect(p.x-4,p.y-28,8,10);
+ continue
+ }
+ if(!p.active)continue;
+ const near=roomDist(p)<100;
+ if(!p.i&&near&&(!cave.draftAt||clock>=cave.draftAt)){
+ cave.draftAt=clock+4;tone(305,.58,'sine',true);tone(314,.44,'sine',true)
+ }
+ if(!p.i&&z.quality!==0)for(let j=0;j<5;j++){
+ const a=(t*.4+j*.2)%1;
+ g.fillStyle(0xf5d8af,a).fillRect(p.x+Math.sin(j*5+t)*18,p.y+40-a*54,3,2)
+ }
+ if(p.i===1)for(const u of [-15,15])g.fillStyle(0xb08d65).fillRect(p.x+u,p.y,3,32);
+ if(p.i===2){
+ if(p.r.unsealed||near&&gateLit(p))light(x,y+2,68,'#21fff970');
+ else g.fillStyle(0x281833,.96).fillRect(p.x-43,p.y-47,86,23)
+ }
+ if(!near||!p.r.damage)continue;
+ g.fillStyle(0x1c1026).fillRect(p.x-29,p.y-73,58,9).fillStyle(0xffbc5e).fillRect(p.x-27,p.y-71,54*(1-p.r.damage/p.max),5);
+ const q=cueState(p,clock);
+ if(q.visible)g.lineStyle(3,q.ready?0xffea57:0xffffff).strokeCircle(p.x,p.y-24,Math.max(7,30-22*q.t))
+ }
+}
+
 function nearC(){
  if(!cave)return;
- return cave.points.find(p=>!cave.data[p.code]&&distanceTo(p)<=55)
+ return cave.points.find(p=>!cave.data[p.code]&&distanceTo(p)<=55)||
+ cave.features?.filter(p=>p.type!=='treasure'&&!p.locked&&(!p.barrier||p.active)&&roomDist(p)<=59)
+ .sort((a,b)=>roomDist(a)-roomDist(b))[0]
 }
 function caveTravel(d,floor=0,resume=null,back=false){
  if(run.cook&&hp)return say('Termina de cocinar antes de entrar');
@@ -2353,12 +2511,13 @@ function caveTravel(d,floor=0,resume=null,back=false){
  }
  const [title,kind,,pick]=caverns[d.level],plan=cavePlan(d.seed,d.level,floor),id=d.id+'-'+floor;
  const data=(z.caves??={})[id]??={seen:[],pins:[],flames:[]};
+ const paths=addPassages(plan,d.level,floor,d.seed);
  migrateLamps(data,plan);
  const discarded=z.floor.filter(o=>o.caveId===id);
  const objects=[],keep=o=>(objects.push(o),o);
  const weather=scene.children.list.find(o=>o.texture?.key==='weather');
  weather?.setVisible(false);
- const points=[],state=cave={d,floor,plan,id,data,objects,drops:new Map(),surface:resources,weather,points,seen:new Set(data.seen),last:-1};
+ const points=[],state=cave={paths,d,floor,plan,id,data,objects,drops:new Map(),surface:resources,weather,points,seen:new Set(data.seen),last:-1};
  resources=[];for(const obj of discarded)caveBag(obj);
  const width=plan.w*32,height=plan.h*32;
  scene.physics.world.setBounds(oxC,oyC,width,height);
@@ -2403,6 +2562,7 @@ function caveTravel(d,floor=0,resume=null,back=false){
  r.lines=scene.add.graphics();r.container.add(r.lines);if(r.damage)drawCracks(r);
  r.left=Math.max(0,(z.recovery[uid]||0)-clock);r.active=!r.left;grow(r)
  }
+ setupChambers(state,keep);
  state.fx=keep(scene.add.graphics().setDepth(571));
  const mask=scene.textures.createCanvas('darkC',450,280);state.mask=mask;
  state.layer=keep(scene.add.image(0,0,'darkC').setOrigin(0).setScrollFactor(0).setScale(2).setDepth(585));
@@ -2479,6 +2639,7 @@ function vaultOpen(p){
 function caveAct(p){
  if(performance.now()<changeLock)return;
  const {d,floor,data}=cave;
+ if(p.r)return roomUse(p);
  if(p.code==='up')return caveTravel(floor?d:null,0,null,true);
  if(p.code==='down')return caveTravel(d,1);
  if(data[p.code])return;
@@ -2524,11 +2685,12 @@ function caveFrame(force=false){
  if(color){const glow=c.createRadialGradient(u,v,0,u,v,r);glow.addColorStop(0,color);glow.addColorStop(1,'transparent');c.globalCompositeOperation='source-over';c.fillStyle=glow;c.fillRect(u-r,v-r,r*2,r*2)}
  c.restore()
  };
+ roomEffects(g,light,X,Y,t);
  const lamp=z.lit&&lamps[worn(z,5)?.k];
  cave.ramp=Math.max(0,Math.min(1,(cave.ramp??0)+(lamp?.r?1:-1)*.19));
  const radius=lamp?.r||cave.lastRadius||118;
  if(lamp)cave.lastRadius=lamp.r;
- light(x,y-10,(vaultAffliction(2)?.65:1)*(57+cave.ramp*(radius-57+Math.sin(t*2)*3)),lamp?.glow);
+ light(x,y-10,(boon(0)?1.4:1)*(vaultAffliction(2)?.65:1)*(57+cave.ramp*(radius-57+Math.sin(t*2)*3)),lamp?.glow);
  for(const p of plan.lights)light(p.x*32+16,p.y*32,49+Math.sin(t+p.y)*3,d.level>2?'#ff48215a':'#11d6f846');
  for(const r of resources)if(r.active&&r.ore===7)light(r.x-oxC,r.y-oyC-16,63+5*Math.sin(t),'#ff601050');
  for(const o of data.flames){
@@ -2571,7 +2733,7 @@ function caveFrame(force=false){
  m.fillStyle='#110f1d';m.fillRect(0,0,225,140);
  const mx=a=>Math.floor(a*4),my=b=>Math.floor(b*3.86);
  for(let v=j-5;v<=j+5;v++)for(let u=i-5;u<=i+5;u++){
- const k=v*plan.w+u;if(!plan.grid[v]?.[u]||seen.has(k)||Math.hypot(i-u,j-v)>(vaultAffliction(2)?.65:1)*(lamp?lamp.r/32+1:3.5))continue;
+ const k=v*plan.w+u;if(cave.hidden.has(k)||!plan.grid[v]?.[u]||seen.has(k)||Math.hypot(i-u,j-v)>(boon(0)?1.4:1)*(vaultAffliction(2)?.65:1)*(lamp?lamp.r/32+1:3.5))continue;
  seen.add(k);data.seen.push(k)
  }
  m.fillStyle='#82664f';for(const k of seen)m.fillRect(mx(k%plan.w),my(Math.floor(k/plan.w)),4,4);
@@ -2588,6 +2750,12 @@ function caveFrame(force=false){
  }
  if(data[p.code]||p.code!=='up'&&!seen.has(b*plan.w+a))continue;
  m.fillStyle=p.code==='up'?'#ffce45':p.code==='down'?'#45befa':'#fa843a';m.fillRect(mx(a)-2,my(b)-2,8,8)
+ }
+ for(const f of cave.features){
+ const a=Math.floor((f.x-oxC)/32),b=Math.floor((f.y-oyC-1)/32);
+ if(f.locked||f.r.open)continue;
+ if(f.barrier?(!seen.has((b+1)*plan.w+a)&&!seen.has((b-1)*plan.w+a)):!seen.has(b*plan.w+a))continue;
+ m.drawImage(chamberIcons.get(f.art),mx(a)-4+(f.type==='treasure'?10:0),my(b)-5)
  }
  m.fillStyle='#ff992a';for(const o of data.flames)m.fillRect(mx(o.cell%plan.w),my(Math.floor(o.cell/plan.w)),4,4);
  m.fillStyle='#ff70bc';for(const k of data.pins)m.fillRect(mx(k%plan.w)-1,my(Math.floor(k/plan.w))-1,6,6);
