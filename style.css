@@ -674,3 +674,35 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
 #plan-ui .pl-actions button{font-size:13px;margin:0}
 @media(max-width:730px){#plan-ui .pl-cards .px{width:42px;height:42px}}
 .cell .wearGuard{position:absolute;bottom:12%;right:5%;width:25%;height:30%;background:linear-gradient(90deg,#c68831 50%,#fff298 50%);clip-path:polygon(0 12%,50% 0,100% 12%,100% 60%,50% 100%,0 60%);pointer-events:none}
+
+/* Planos técnicos · cofre reforzado */
+.steelStorage{color:#ffdf98;text-align:center;font:14px/1.35 monospace}
+.steelPanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.steelPanes section{padding:9px;background:linear-gradient(#3e2b31,#211b2e);border:3px ridge #b58249}
+.steelPanes h3{display:flex;justify-content:space-between;gap:3px;font-size:16px;margin-bottom:6px}
+.steelPanes h3 b{color:#a7ebff}
+.steelPanes .slots{grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,42dvh);margin:auto;max-height:55dvh;overflow-y:auto;scrollbar-color:#ce8b3d #261929}
+.steelPanes .cell{margin:0;background:#201b29;box-shadow:inset 0 0 0 2px #785340}
+.steelPanes #right .cell{background:#1f2238;box-shadow:inset 0 0 0 2px #5c607b}
+.steelPanes .cell:focus-visible{outline:2px solid #7cf3ff;outline-offset:-3px}
+.steelStorage [role=status]{color:#a4ebff;min-height:1.4em}
+#modal .steelActions button{font-size:14px;margin:4px 2px;padding:8px}
+.steelLid{display:inline-grid;vertical-align:middle;margin-right:8px}
+.steelLid .px{grid-area:1/1;width:48px;height:42px}
+.steelLid .px:first-child{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .steelLid.opening .px:first-child{animation:steelClose .36s steps(1)}
+ .steelLid.opening .px:last-child{animation:steelOpen .36s steps(1)}
+ @keyframes steelClose{0%{visibility:visible}100%{visibility:hidden}}
+ @keyframes steelOpen{0%{visibility:hidden}100%{visibility:visible}}
+}
+@media(max-width:640px){
+ .steelPanes{grid-template-columns:1fr;gap:4px}
+ .steelPanes .slots{max-height:31dvh;gap:2px}
+ .steelPanes section{padding:4px}
+ .steelPanes h3{font-size:14px;margin-bottom:2px}
+ #modal .steelActions button{font-size:12px;margin:2px;padding:6px}
+}
+.toolRoom .repairNote{max-height:57vh;overflow:auto;scrollbar-color:#966039 #472e28}
+.toolRoom .repairNote>div[style]{font:13px/1.2 monospace}
+.steelStorage .cell.favTool:before{z-index:3;pointer-events:none}

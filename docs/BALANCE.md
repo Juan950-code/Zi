@@ -26,3 +26,6 @@ Tres fuentes distintas por grupo garantizan tres recetas diferentes. Las copias 
 
 ## T.2.4.2d.2b.3b.2a
 El farol de mina dura 3000 s, radio 198, aviso a 300 s. Las botas añaden 12 % en minas. En escombros de muros abiertos se aplica ×0,95 y las botas usan ×1,17. Los guantes multiplican el desgaste útil por 0,85, sin redondear a enteros.
+
+## T.2.4.2d.2b.3b.2b
+Dos herramientas de acero de 480 usos y cofre 5 × 6. Tiempos base de 40, 35 y 45 segundos. Sondeo 256 px, 2 usos, 4 s y recarga de 15 s. Ahorro acumulado del 20 % por material para no perder fracciones en recetas de coste 1.

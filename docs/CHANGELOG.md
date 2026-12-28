@@ -1,5 +1,9 @@
 # Historial
 
+## T.2.4.2d.2b.3b.2b
+
+Planos 04 a 06, resonancia mineral, ahorro por reparación y almacenamiento de 30 pilas.
+
 ## T.2.4.2d.2b.3b.2a.1
 
 Diez ranuras de equipo separadas de la mochila. Migración al cargar, intercambio directo y protección si falta espacio. Recarga del farol equipado desde Personaje.

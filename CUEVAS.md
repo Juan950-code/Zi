@@ -1,4 +1,4 @@
-# Zirion · T.2.4.2d.2b.3b.2a.1
+# Zirion · T.2.4.2d.2b.3b.2b.1
 
 Desde la fogata cruza hacia el este, cerca de la misma altura. La primera entrada suele estar en (1125, 150). Si hay construcciones, se busca otro espacio. No hay entrada en el sector inicial ni dentro del santuario.
 
@@ -71,3 +71,6 @@ Abre cofres o vuelve a uno ya saqueado para recoger pergaminos. Examina la herre
 
 ## Equipo de expedición
 En I → Planos estudia los pergaminos 01 a 03. Encola junto a la forja con combustible o la curtiduría, y vuelve a recoger. En U equipa farol, botas y guantes. La luz equipada se recarga en U con carbón vegetal y resina. El indicador de escudo protege herramientas. En Controles puedes reducir los efectos del equipo.
+
+## Planos técnicos
+Estudia los planos 04 y 05 junto al yunque y fabrica el 06 en carpintería. Equipa el pico de sondeo en U y pulsa Z (en Controles puedes elegir X o Y). Cada pulso consume 2 usos y marca las vetas a 8 casillas durante 4 s. Se recarga en 15 s. El martillo debe estar equipado al iniciar una reparación de otra pieza. Al terminar se devuelve 1 de cada 5 unidades por material, al depósito de la estación o directamente en reparaciones manuales. El cofre de 30 casillas se coloca desde I y se abre con E. Clic derecho protege una pila. Los movimientos manuales siguen disponibles.

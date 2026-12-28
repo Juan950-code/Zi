@@ -54,7 +54,7 @@ export function recyclePlan(state,i){
  return true;
 }
 
-export const expeditionKeys=['mineLamp','explorerBoots','digGloves'];
+export const expeditionKeys=['mineLamp','explorerBoots','digGloves','sonarPick','heavyHammer','reinforcedChest'];
 export function registerExpedition(product,jobs,baseSpeed){
  for(const [i,k] of expeditionKeys.entries()){
   const d=planDefs[i];

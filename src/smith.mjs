@@ -58,7 +58,7 @@ export function workState(s){
  if(q&&hotWork(s.k)&&w.heat<=0)return 'Sin combustible';
  return q?'Trabajando':stockCount(w)?'Listo':w.heat?'Encendido':'Apagado'
 }
-export function advanceWork(s,dt){
+export function advanceWork(s,dt,onRebate){
  const w=smithState(s),[,speed,,cost]=heatLevels[w.level],done=[];
  while(dt>0&&workState(s)==='Trabajando'){
   const q=w.orders[0],job=stationJobs[q.k],fire=hotWork(s.k);
@@ -67,6 +67,7 @@ export function advanceWork(s,dt){
   if(fire){w.heat-=step*cost;if(w.heat<1e-7)w.heat=0}
   if(q.left>1e-7)break;
   if(q.item){
+   if(q.rebate)onRebate?.(q.cost);
    (w.finished??=[]).push({item:q.result,original:q.item.k,equipped:q.item.worn});
    done.push([q.k,1,q.label]);w.orders.shift();continue
   }

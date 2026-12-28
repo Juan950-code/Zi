@@ -132,6 +132,19 @@ const arm=i=>{
    if(meta.t>=6){r(9,-2,2,3,meta.edge);r(10,-1,2,1,meta.t===7?'#ff4216':'#ba57ff')}
    if(chipped){r(12,0,1,3,ink);r(13,-1,1,2,ink)}
   }
+  // El transformado de la empuñadura también orienta el cristal y los flejes.
+  if(item==='sonarPick'){
+   box(6,-2,4,5,'#df8724');
+   for(const sign of [-1,1]){
+    for(let i=0;i<5;i++)r(12+i,sign*(3+i)-1,3,3,ink);
+    for(let i=0;i<5;i++)r(13+i,sign*(3+i),1,1,i<2?'#97a1c1':'#e5edff')
+   }
+   box(13,-3,6,7,'#0857bf');r(15,-2,3,5,'#11d9ff');r(16,-1,2,2,kit[12]||f%3?'#88ffff':'#ffffff')
+  }else if(item==='heavyHammer'){
+   box(8,-7,8,15,'#4b4c69');r(9,-6,4,13,'#858da8');r(9,-6,1,13,'#e9f5ff');
+   for(const y of [-4,3]){r(9,y,6,2,'#f59320');r(9,y,2,2,'#ffeb70')}
+   r(11,0,2,2,ink);r(11,0,1,1,'#fff38c')
+  }
   c.restore();
   if(two)fist(bx,by);
   if(k!=='shield')fist(gx,gy);

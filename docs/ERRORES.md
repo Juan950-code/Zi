@@ -23,3 +23,6 @@ El contexto simulado comprueba las operaciones de dibujo. Para verificar el resu
 
 ## T.2.4.2d.2b.3b.2a
 Al registrar las recetas, compensar el multiplicador interno de las estaciones para respetar el tiempo indicado. Regresión cubierta por tests/expedition.test.mjs.
+
+## T.2.4.2d.2b.3b.2b
+Verificar ambas modalidades del martillo con 4/5 de madera acumulada. Al restaurar un pico de madera con dos unidades en el yunque, debe quedar una en el depósito y 1/5 de progreso. La cancelación solo devuelve los materiales originales.

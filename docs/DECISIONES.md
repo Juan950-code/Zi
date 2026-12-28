@@ -24,3 +24,6 @@ Guantes en ranura 9 sin desplazar índices anteriores. Las recetas de pergaminos
 
 ## T.2.4.2d.2b.3b.2a.1
 Los objetos equipados se guardan en run.v3.equipment por índice de parte. La mochila y bag solo contabilizan la carga. No se permite quitar piezas sin espacio. Las reparaciones usan ambas listas y restituyen la ranura si sigue libre.
+
+## T.2.4.2d.2b.3b.2b
+La partida guarda scanKey, sonarUntil y repairBank. Las estaciones reservan el coste íntegro y solo conceden la devolución al completar la reparación. Ningún cambio al tamaño de cofres previos. Los objetos técnicos requieren sus planos y no se transforman en herramientas corrientes.

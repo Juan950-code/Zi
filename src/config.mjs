@@ -1,5 +1,5 @@
 export const settings = Object.freeze({
-  release: 'T.2.4.2d.2b.3b.2a.1', width: 900, height: 560,
+  release: 'T.2.4.2d.2b.3b.2b', width: 900, height: 560,
   walkSpeed: 175, runSpeed: 260, autosaveSeconds: 3,
   startMinute: 500, spawn: {x:450, y:280},
   legacyKey: 'supervivencia2d_mvp1', schema: 1, slots: 3,
@@ -15,6 +15,7 @@ export const species=[
 export const tackle={rod:'Caña de madera',rod2:'Caña reforzada',bait:'Carnada',worm:'Lombriz',lure:'Carnada avanzada',net:'Red de pesca',trap:'Trampa de pesca'};
 // All coordinates are in world pixels. Each site is anchored at the front centre.
 export const siteSize={
+ reinforcedChest:{width:64,height:56,depth:26},
  chest:{width:52,height:46,depth:22},
  workbench:{width:64,height:50,depth:26},
  bench:{width:80,height:70,depth:30},

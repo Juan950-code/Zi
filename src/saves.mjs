@@ -23,7 +23,7 @@ function validate(data) {
     throw Error('Equipamiento dañado');
   if(z?.farm!=null&&(!Array.isArray(z.farm)||z.farm.some(p=>!located(p)||!Object.hasOwn(builds,p.k))))throw Error('Corral dañado');
   if(z && (!Array.isArray(z.slots)||![15,20,25,30,40].includes(z.slots.length)||!['sites','floor','hot','queue','tech'].every(k=>Array.isArray(z[k]))||
-     !record(z.stats)||!record(z.seen)||z.sites.some(s=>!located(s)||!['bench','workbench','chest','fire',...Object.keys(works)].includes(s?.k)))) throw Error('Mundo no reconocido');
+     !record(z.stats)||!record(z.seen)||z.sites.some(s=>!located(s)||(s.k==='reinforcedChest'&&(!Array.isArray(s.slots)||s.slots.length!==30))||!['bench','workbench','chest','reinforcedChest','fire',...Object.keys(works)].includes(s?.k)))) throw Error('Mundo no reconocido');
 }
 function decode(raw) {
   if(raw===null)return null;
