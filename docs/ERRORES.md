@@ -1,5 +1,9 @@
 # Auditoría inicial ZS.1 · 783c07b
 
+## T.2.4.2d.2b.3b.3b.1
+
+Probar en superficie y en mina con luz encendida y apagada. Cambiar de mochila, romper una pieza y recargar. Deben permanecer los descubrimientos sin duplicar bonificaciones ni activar conjuntos al comparar.
+
 ## T.2.4.2d.2b.3b.3a
 
 Probar la cancelación de pedidos de 3b.2c en superficie y en mina. El coste queda reservado por pedido. Verificar el rescate ante fuego letal y la inmunidad al recargar. Comprobar el sondeo con 1,7 de durabilidad. Al arrastrar entre contenedores no deben formarse pilas fuera de capacidad.

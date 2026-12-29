@@ -1,5 +1,9 @@
 # Decisiones vigentes
 
+## T.2.4.2d.2b.3b.3b.1
+
+La dirección revisó dependencias, arte definió las cinco insignias, interfaz creó la constelación y coordinación integró los efectos y el guardado. Cada partida almacena identificadores descubiertos. Los efectos se calculan a partir de equipo funcional y contexto. La previsualización es de solo lectura.
+
 ## T.2.4.2d.2b.3b.3a
 
 Coordinación integró economía, pedidos y guardado. Tres especialistas revisaron minería, almacenamiento y runas. Al correr se gasta hambre, así que las botas reducen ese gasto en minas. Mejorar un cofre requiere un reforzado fabricado, conserva la ubicación y los objetos y devuelve el cofre normal. Las posiciones fijas protegen frente a ordenación y arrastre. El favorito protege frente al depósito automático.

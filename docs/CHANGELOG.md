@@ -1,5 +1,9 @@
 # Historial
 
+## T.2.4.2d.2b.3b.3b.1
+
+Personaje → Sinergias muestra las seis constelaciones y sus piezas, el estado y el progreso. Las insignias y marcos indican cinco rarezas. Se comparten con el orden por rareza del cofre y las etiquetas de fabricación.
+
 ## T.2.4.2d.2b.3b.3a
 
 Equilibrio de las nueve recetas exclusivas. Incluye brújula con tres modos, Última Ascua, organización de cofres, posiciones fijas, economía y compatibilidad con pedidos anteriores.

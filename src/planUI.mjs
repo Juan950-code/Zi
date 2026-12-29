@@ -50,7 +50,7 @@ export function planPanel(p,i,inv,filter='all',labels={},packLevel=0,ctx={}){
    const compare=unlocked?`<div class="pl-compare"><b>${i===5?'Referencia':'En uso'}</b> · ${i===5?'Cofre básico · 15 espacios':ctx.comparison?.(i)||'Ranura vacía'}<br>${hintsGear[i]}</div>`:'';
    const craft=unlocked?`<button class="green" data-plan="craft:${i}" ${reason?'disabled':''}>Encolar ×1 · ${seconds} s</button>
      <small class="pl-prompt">${reason||'Recoge el pedido en esta estación cuando esté listo.'}</small>`:'';
-   detail+=`<strong>${d.name}</strong><div>${d.benefit}</div>
+   detail+=`<strong>${d.name}</strong> ${ctx.rarityLabel?.(gear[i])||""}<div>${d.benefit}</div>
     ${compare}<b>${station} · ${seconds} s${unlocked&&near?' · Cerca':''}</b>
     <div>${list}${d.requiresPack?`<div class="pl-cost"><span>Mochila legendaria</span><b class="${packLevel<d.requiresPack?'pl-low':''}">${packLevel>=d.requiresPack?'1/1':'0/1'}</b></div>`:''}</div>
     ${craft}<div class="pl-actions">${p.learned[i]?action('track',p.tracked===i?'Dejar de seguir':'Seguir materiales',unlocked?'':'green'):action('learn',verbs[t]+' y aprender','green')}

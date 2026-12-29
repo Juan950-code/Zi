@@ -723,3 +723,56 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
  .steelPanes .slots{max-height:49dvh}
  #modal .steelActions button{padding:6px 5px;font-size:13px}
 }
+.syBook{font:bold 14px/1.25 monospace;text-align:left;color:#fff0cc;--syC:#76f9fd}
+.syBook nav,.sySpread{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#modal .syBook button{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#2b1a31;color:#ffe4b2;font:bold 14px/1.2 monospace;padding:8px;margin:0;border:2px solid #946047;box-shadow:inset 0 0 0 1px #190f1e;min-width:0}
+#modal .syBook button[aria-pressed=true]{background:#543248;border-color:#ffd471}
+#modal .syBook button:is(:hover,:focus-visible){outline:2px solid var(--syC);outline-offset:-2px}
+.syBook button svg{width:19px;flex:none}
+.syBook .syLive svg,.syEffect{color:var(--syC)}
+.syBook small{font:bold 12px/1.3 monospace;color:#ffcf85}
+.syBook .syLive small,.syBook small.syLive{color:#b7f990}
+.sySpread{grid-template-columns:44fr 56fr;margin:9px 0}
+.sySky,.sySheet{min-width:0;border:3px ridge #d68c45;background:#201526;box-shadow:inset 0 0 0 2px #0e0717}
+.sySky{position:relative;min-height:clamp(220px,39vh,340px);background:radial-gradient(#fedef6 1px,transparent 1.4px) 0 0/63px 49px,radial-gradient(#a472d8 1px,transparent 1.4px) 12px 11px/39px 65px,radial-gradient(ellipse at center,#56327c,#241740 58%,#100c23)}
+.syLinks{position:absolute;inset:0;width:100%;height:100%;stroke:#887897;stroke-dasharray:2}
+.syLinks .syLit{stroke:#84fcff;stroke-dasharray:none;filter:drop-shadow(0 0 4px #12bdef)}
+.syNode{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;width:min(26%,13vh,100px);aspect-ratio:1;background:#1b112b;border:4px ridge #ffbf5b;box-shadow:inset 0 0 0 3px #683542,0 0 0 3px #130c19;filter:grayscale(1);color:#8cffff}
+.syNode.syOn{filter:none}
+.syNode .px{width:70%;height:70%;grid-area:1/1}
+.syCore{left:50%;top:75%;border-color:var(--syC);width:min(24%,12vh,90px)}
+.syCore svg{width:55%;filter:drop-shadow(0 0 6px #009eb8)}
+.syCore.syOn{box-shadow:0 0 16px #47efff88,inset 0 0 10px #07cbec77}
+.sySheet{display:grid;align-content:center;padding:clamp(7px,1vw,16px);gap:6px}
+.syTitle,.syPart,.syFoot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.syTitle{color:#ffd577;font-size:clamp(15px,2vw,21px);padding-bottom:5px;border-bottom:2px solid #955637}
+.syPart{background:#352337;padding:4px 8px}
+.syPart b{flex:1}
+.syPart .px{width:clamp(26px,5vh,44px);height:clamp(26px,5vh,44px);flex:none}
+.syEffect{padding:6px;background:#14182a;border-left:3px solid var(--syC)}
+.syRule,.syFoot{font-size:12px;color:#efd1a4}
+@media(max-width:780px){.syBook nav{grid-template-columns:repeat(2,minmax(0,1fr))}#modal .syBook button{font-size:12px;padding:6px}.syBook button svg{width:14px}}
+@media(max-width:610px){.sySpread{grid-template-columns:1fr}.sySky{min-height:178px}.syNode{width:min(24%,62px)}.syCore{width:58px}.syBook button svg{display:none}.syBook nav{gap:3px}.syBook small{font-size:11px}.syFoot{text-align:right}}
+/* La insignia queda entre los indicadores de las esquinas. */
+[data-rank="0"]{--rare:#c9c6d0}
+[data-rank="1"]{--rare:#6cea70}
+[data-rank="2"]{--rare:#4ab8ff}
+[data-rank="3"]{--rare:#c677ff}
+[data-rank="4"]{--rare:#ffd450}
+.rareMark,.rareLabel{color:var(--rare)}
+.rareLabel{display:inline-flex;align-items:center;vertical-align:middle;gap:4px;background:#211729;padding:2px 5px;font:bold 13px monospace;border-radius:2px}
+.rareLabel .rareMark{width:15px;height:15px}
+button.cell[data-rank],#modal.forge button.socket[data-rank]{position:relative;border-color:var(--rare)}
+button:is(.cell,.socket)[data-rank]>.rareMark{position:absolute;z-index:2;top:-2px;left:50%;transform:translateX(-50%);width:min(30%,14px);height:auto;pointer-events:none}
+button.cell[data-rank]:is(.active,:hover,:focus-visible),#modal.forge button.socket[data-rank]:is(.chosen,.hover,:hover,:focus-visible){outline:2px solid #fff2ad;outline-offset:-4px;border-color:var(--rare)}
+.setToast{position:fixed;pointer-events:none;top:8%;left:50%;translate:-50% 0;z-index:9999;background:#24172df5;border:4px ridge #e6a354;color:#fff0c8;padding:10px;text-align:center;font:bold 15px monospace;max-width:92vw}
+.setToast b,.setDelta{color:#87f1df}
+.setToast .px{vertical-align:middle}
+.setDelta{background:#241732;padding:4px;font:13px monospace}
+#modal .syBook button[data-missing]{font-size:12px;color:#ffda94;padding:4px}
+@media(max-width:610px){
+ .syBook .sySky{min-height:134px}.syBook .syNode{width:48px}.syBook .syCore{width:44px}
+ .syBook .syPart{padding:2px 4px;font-size:12px}.syBook .syPart .px{width:28px;height:28px}
+ .syBook .sySheet{gap:3px}.syBook .syEffect{font-size:12px}.syBook .syRule{font-size:11px}
+ .syBook .sySpread{margin:5px 0;gap:4px}
+}

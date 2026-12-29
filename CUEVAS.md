@@ -1,5 +1,9 @@
 # Zirion · T.2.4.2d.2b.3b.2b.1
 
+## T.2.4.2d.2b.3b.3b.1
+
+En Personaje (U), abre Sinergias. La brújula equipada y el farol encendido refuerzan la señal de secretos. Para Expedición profunda usa la mochila de 45 espacios, la brújula y las botas de explorador dentro de una mina.
+
 ## T.2.4.2d.2b.3b.3a
 
 Pulsa la brújula del cinturón para alternar entre exploración, retorno y descenso conocido en un radio de diez casillas. Z ejecuta un sondeo con el pico equipado. Última Ascua evita un impacto mortal de fuego con 12 de durabilidad, concede 3 s de inmunidad al fuego y se recarga en 600 s de partida.
