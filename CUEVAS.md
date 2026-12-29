@@ -1,5 +1,9 @@
 # Zirion · T.2.4.2d.2b.3b.2b.1
 
+## T.2.4.2d.2b.3b.2c
+
+Equipa la brújula desde el inventario. La flecha indica el punto sin visitar más cercano en un radio de diez casillas. El aro dorado avisa de un secreto a 144 píxeles o menos sin indicar su dirección.
+
 Desde la fogata cruza hacia el este, cerca de la misma altura. La primera entrada suele estar en (1125, 150). Si hay construcciones, se busca otro espacio. No hay entrada en el sector inicial ni dentro del santuario.
 
 - **E** frente al arco para entrar. Al lado de la escalera dorada subes o sales. La azul conduce al piso inferior.

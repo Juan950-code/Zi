@@ -2,12 +2,15 @@ import {planDefs} from './plans.mjs';
 import {planIcon} from './planArt.mjs';
 
 export function planPanel(p,i,inv,filter='all',labels={},packLevel=0,ctx={}){
- const gear=['mineLamp','explorerBoots','digGloves','sonarPick','heavyHammer','reinforcedChest'];
- const abilities=['Luz profunda','Paso ligero','Agarre firme','Resonancia mineral','Maestro del taller','Almacenamiento avanzado'];
+ const gear=['mineLamp','explorerBoots','digGloves','sonarPick','heavyHammer','reinforcedChest','mineCompass','runeCharm','expeditionPack'];
+ const abilities=['Luz profunda','Paso ligero','Agarre firme','Resonancia mineral','Maestro del taller','Almacenamiento avanzado','Eco del explorador','Protección ancestral','Expedicionario legendario'];
  const hintsGear=['Mano secundaria · Recarga con carbón y resina. Aviso al 10 %. La forja requiere combustible aparte.','Pies · Se activa al entrar en la mina. Reduce la penalización del terreno difícil.','Guantes · Protegen las herramientas sin ocupar ninguna mano.',
   'Mano principal · '+(ctx.sonarKey||'Z')+' · Pulso de 8 casillas durante 4 s. Recarga en 15 s. Consume 2 de durabilidad.',
   'Mano principal · Equípalo antes de reparar para ver el ahorro de materiales.',
-  'Colócalo desde la mochila. Deposita similares, ordena y protege favoritos.'];
+  'Colócalo desde la mochila. Deposita similares, ordena y protege favoritos.',
+  'En la mochila (I), elige Equipar en cinturón. Detecta salas a 10 casillas y vibra cerca de un secreto.',
+  'Guarda el amuleto básico en la mochila para mejorarlo. Resistencia al fuego del 30 %, o del 37 % con capa.',
+  'Requiere la mochila legendaria. Al recoger el pedido se desbloquean 45 espacios de forma permanente.'];
  const image=j=>gear[j]&&p.learned[j]&&ctx.icon?ctx.icon(gear[j]):planIcon(j,!known(j));
  const types=['Pergamino','Plano técnico','Placa rúnica'];
  const verbs=['Estudiar','Analizar','Descifrar'];
@@ -42,7 +45,8 @@ export function planPanel(p,i,inv,filter='all',labels={},packLevel=0,ctx={}){
    const station=labels[d.station]||d.station;
    const seconds=unlocked&&ctx.seconds?ctx.seconds(i):d.time;
    const near=unlocked&&ctx.near?.(i);
-   const reason=unlocked&&(near?ctx.reason(i):'Acércate a la estación para encolar.');
+   const packIssue=d.requiresPack&&(packLevel<d.requiresPack?'Desbloquea la mochila legendaria.':packLevel>d.requiresPack?'Ya tienes la mochila de expedición.':'');
+   const reason=unlocked&&(packIssue||ctx.reason?.(i)||(!near?'Acércate a la estación para encolar.':''));
    const compare=unlocked?`<div class="pl-compare"><b>${i===5?'Referencia':'En uso'}</b> · ${i===5?'Cofre básico · 15 espacios':ctx.comparison?.(i)||'Ranura vacía'}<br>${hintsGear[i]}</div>`:'';
    const craft=unlocked?`<button class="green" data-plan="craft:${i}" ${reason?'disabled':''}>Encolar ×1 · ${seconds} s</button>
      <small class="pl-prompt">${reason||'Recoge el pedido en esta estación cuando esté listo.'}</small>`:'';
@@ -52,7 +56,7 @@ export function planPanel(p,i,inv,filter='all',labels={},packLevel=0,ctx={}){
     ${craft}<div class="pl-actions">${p.learned[i]?action('track',p.tracked===i?'Dejar de seguir':'Seguir materiales',unlocked?'':'green'):action('learn',verbs[t]+' y aprender','green')}
     ${action('favorite',p.favorites[i]?'Quitar de favoritos':'Añadir a favoritos')}</div>
     ${p.learned[i]&&p.counts[i]?action('recycle','Canjear 1 copia por 10 PC ('+p.counts[i]+')'):''}
-    ${unlocked?'':'<small>'+(p.learned[i]?'Receta aprendida.':'El aprendizaje es permanente.')+(gear[i]?' Podrás encolar el objeto en su estación.':' Fabricación disponible en la próxima etapa.')+'</small>'}`;
+    ${unlocked?'':'<small>El aprendizaje es permanente. Podrás encolar el objeto en su estación.</small>'}`;
   }
  }
  return `<div id="plan-ui"><div class="pl-total">Hallados ${planDefs.filter((_,j)=>known(j)).length}/9 · Aprendidos ${p.learned.filter(Boolean).length}/9</div>

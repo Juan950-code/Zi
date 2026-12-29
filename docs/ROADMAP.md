@@ -22,3 +22,5 @@ Cada entrada futura debe indicar responsable, dependencias, criterio de aceptaci
 13. T.2.4.2d.2b.3b.2a · Equipo de expedición sobre 9d28337. Mecánicas, arte e interfaz delegados. Integración y QA por coordinación. Próxima etapa 3b.2b de planos técnicos.
 
 14. T.2.4.2d.2b.3b.2b · Prueba sobre f9563df. Arte, interfaz y mecánicas delegados, integración y validación por coordinación. Siguiente fase 3b.2c de placas rúnicas.
+
+15. T.2.4.2d.2b.3b.2c · Prueba local sobre e4de2c2. Placas rúnicas. Arte e interfaz delegados. Próximo bloque 3b.3 de equilibrio de los nueve objetos.

@@ -187,12 +187,26 @@ if(kit[0]){
  box(side?4:-2,-24,4,7,'#ffbf45');if(back)r(-7,-18,14,5,'#79442e')
 }
 if(kit[1]){box(-5,-9,10,9,'#793c23');r(-4,-8,8,2,'#ca7839');r(-1,-7,2,6,'#fac464')}
-if(kit[8]&&!back){box(0,-9,4,5,'#ff9f26');r(1,-8,2,2,'#ff4621')}
+const runeGlow=!kit[12]&&Math.sin(a)>.3;
+if(kit[8]==='runeCharm'&&!back){
+ const x=side?4:0;
+ box(x-3,-9,7,7,'#faae25');r(x-2,-8,5,5,'#40132f');r(x-1,-7,3,4,'#ff5420');
+ r(x,-8,1,5,'#ffd74a');r(x,-5,1,2,'#fffac1');r(x-2,-6,1,1,'#7fffff');r(x+2,-6,1,1,'#7fffff');
+ if(runeGlow){r(x+1,-9,1,3,'#ff8221');r(x,-10,1,1,'#ffee72')}
+}else if(kit[8]&&!back){box(0,-9,4,5,'#ff9f26');r(1,-8,2,2,'#ff4621')}
 if(!fall){
  if(back&&kit[6]==='cape'){box(-6,-10,12,12,'#26613b');r(-5,0,10,1,'#efb34b')}
  if(kit[4]==='bow'&&(side||back)){box(-9,-11,5,12,'#94411d');for(let i of [-9,-6]){r(i,-16,1,7,'#dfab71');r(i,-16,2,3,'#f4edde')}}
  if(kit[4]==='sword'&&held!=='sword'){limb(-4,-6,-10,3,3,'#925333');box(-6,-8,5,4,'#ffc162')}
  if(kit[5]==='shield'&&held!=='shield'&&(side||back)){const x=side?-10:-4;box(x,-11,side?4:10,12,'#e9a547');if(back){box(x+1,-10,8,9,'#773c27');box(x+3,-8,4,5,'#ffd35e')}}
+ if(kit[13]&&(back||side)){
+  const x=side?-8:0,w=side?3:6;
+  box(x-w,-10,w*2+1,12,'#176671');box(x-w-1,-12,w*2+3,5,'#c86f28');
+  r(x-w,-11,w*2,1,'#ffdc75');
+  for(const t of [-1,1]){r(x+t*(w-1),-11,1,11,'#74351f');r(x+t*(w-1),-2,1,1,'#ffbe44')}
+  r(x-2,-7,5,5,ink);r(x,-7,1,5,runeGlow?'#ffffff':'#55dcef');
+  r(x-1,-6,3,1,'#70ffff');if(runeGlow){r(x-2,-5,1,1,'#84fffe');r(x+2,-5,1,1,'#84fffe')}
+ }
  if(lightHand){
  const Y=-5+Math.round(stride),ember=kit[5]==='emberLamp';
  sleeve(-1,-9,Y);

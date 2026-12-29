@@ -1,5 +1,9 @@
 # Historial
 
+## T.2.4.2d.2b.3b.2c
+
+Los tres planos rúnicos permiten fabricar la brújula de mina, el amuleto de Ascua rúnico y la mochila de expedición. Se completan los nueve objetos exclusivos.
+
 ## T.2.4.2d.2b.3b.2b
 
 Planos 04 a 06, resonancia mineral, ahorro por reparación y almacenamiento de 30 pilas.

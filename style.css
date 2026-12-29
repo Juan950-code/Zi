@@ -463,9 +463,20 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
 .kitMsg{color:#ffbc6a}
 .hideKit label{margin:0 6px;cursor:pointer}
 .hideKit input{accent-color:#fc922c}
-.bags{grid-template-columns:repeat(5,1fr)}
+.bags{grid-template-columns:repeat(6,minmax(0,1fr))}
 .forge .bags section{display:flex;flex-direction:column;align-items:center;gap:5px;border-color:var(--trim)}
 .bags .px{width:90px;height:90px}
+.forge .bags section{min-width:0;overflow-wrap:anywhere}
+#modal.forge .bags button{max-width:100%;padding-inline:4px;white-space:normal;overflow-wrap:anywhere}
+@media(min-width:881px) and (max-width:1050px){.bags{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){
+ .bags .chosen.upgrade .bagCells i:nth-child(n+41){animation:unlockRune .65s steps(6) both}
+ .bags .chosen.upgrade .bagCells i:nth-child(42){animation-delay:.12s}
+ .bags .chosen.upgrade .bagCells i:nth-child(43){animation-delay:.24s}
+ .bags .chosen.upgrade .bagCells i:nth-child(44){animation-delay:.36s}
+ .bags .chosen.upgrade .bagCells i:nth-child(45){animation-delay:.48s}
+}
+@keyframes unlockRune{0%{opacity:.2}50%{opacity:1;background:#fff8cd;box-shadow:0 0 9px #44fff4;transform:scale(1.22)}100%{background:#176263;border-color:#72fff5}}
 .bags b{color:var(--trim)}
 .bagCells{display:grid;grid-template-columns:repeat(5,1fr);width:90px;gap:3px;margin-bottom:auto}
 .bagCells i{aspect-ratio:1;background:#392e40;border:1px solid var(--trim)}

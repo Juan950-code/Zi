@@ -1,15 +1,17 @@
 import {isLamp} from './lighting.mjs';
 import {infoTool} from './implements.mjs';
-export const sizes=[15,20,25,30,40];
+export const sizes=[15,20,25,30,40,45];
 export const packs=[
  ['Inicial','#bd925e','#f1c88d','#774629',{}],
  ['Cuero','#9a4826','#e79b4d','#56251b',{hide:2,rope:2}],
  ['Reforzada','#663a2d','#c6c8dc','#432739',{hide:3,board:3,rope:2}],
  ['Explorador','#445c38','#e7b265','#233828',{hide:4,rope:4,board:4,wax:3}],
- ['Legendaria','#542659','#ffc74c','#291935',{cinderShard:8,hide:4,rope:4}]
+ ['Legendaria','#542659','#ffc74c','#291935',{cinderShard:8,hide:4,rope:4}],
+ ['Expedición','#23615f','#64f9ed','#14263d',{}]
 ];
 export const parts=['Cabeza','Torso','Piernas','Pies','Mano principal','Mano secundaria','Espalda','Anillo','Amuleto','Guantes'];
 export const extraGear={
+ runeCharm:['Amuleto de Ascua rúnico',8,{charm:1,obsidian:3,goldBar:2,emberCore:1},'Protección ancestral · 30 % contra fuego, 37 % con la capa.'],
  explorerBoots:['Botas de explorador',3,{leather:4,rope:2,rivets:4},'Paso ligero · +12 % de velocidad en minas. Atenúa la ralentización en terreno difícil.'],
  digGloves:['Guantes de excavación',9,{leather:3,plate:2},'Agarre firme · Reduce un 15 % el desgaste de herramientas.'],
  helm:['Casco de cuero',0,{hide:1,fiber:2},'Reduce el daño físico un 5 %.'],
@@ -101,13 +103,13 @@ export function wearTool(z,o,amount=1){
  return o.life;
 }
 export function gearStats(a,underground=false){
- return {def:(a[0]?5:0)+(a[1]?35:0)+(a[2]?8:0),speed:a[3]==='boots'?1.1:a[3]==='explorerBoots'&&underground?1.12:1,crit:a[7]==='silverRing'?8:a[7]?5:0,fire:(a[6]==='cape'?10:0)+(a[8]?15:0)};
+ return {def:(a[0]?5:0)+(a[1]?35:0)+(a[2]?8:0),speed:a[3]==='boots'?1.1:a[3]==='explorerBoots'&&underground?1.12:1,crit:a[7]==='silverRing'?8:a[7]?5:0,fire:a[8]==='runeCharm'?(a[6]==='cape'?37:30):(a[6]==='cape'?10:0)+(a[8]?15:0)};
 }
 export function kitArt(art){
  const style=document.createElement('style');document.head.append(style);
  const ink='#1d1325',tan='#aa572c',gold='#ffbf47',cream='#fff2be';
  for(const k of [...Object.keys(extraGear),...packs.map((_,i)=>'pack'+i)]){
-  if(k==='explorerBoots'||k==='digGloves')continue;
+  if(['explorerBoots','digGloves','runeCharm','pack5'].includes(k))continue;
   const c=document.createElement('canvas');c.width=c.height=28;
   const g=c.getContext('2d');
   const r=(x,y,w,h,v)=>{g.fillStyle=v;g.fillRect(x,y,w,h)};

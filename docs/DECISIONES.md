@@ -1,5 +1,9 @@
 # Decisiones vigentes
 
+## T.2.4.2d.2b.3b.2c
+
+La brújula ocupa un anclaje independiente. La mejora de la mochila exige la legendaria y se aplica al recoger el pedido incluso con el inventario lleno. Se bloquean encargos duplicados entre superficie y cuevas. El amuleto original queda reservado hasta completar la mejora o cancelar el pedido.
+
 - El usuario aprueba alcance y publicación. Destino de Zirion Studio en Juan950-code/Zi, rama JSupervivencia. Los cambios de Studio tienen versión propia.
 - Conservar el estilo pixel art y la legibilidad en cuevas. Mantener iluminación dinámica, antorchas, faroles, recursos y progresión existentes salvo cambio aprobado.
 - Toda estación de fabricación o reparación debe mostrar duración y avance, continuar al alejarse durante la simulación y guardar el resultado hasta recogerlo. Aplicar también a estaciones futuras. Desde T.2.4.2d.2a.1 cada estación conserva sus pedidos y su depósito. Al cerrar el juego el tiempo restante se conserva. La fabricación manual y el martillo portátil siguen siendo independientes.

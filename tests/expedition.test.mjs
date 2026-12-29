@@ -60,8 +60,8 @@ test('Los pergaminos exigen estación y conservan 25, 20 y 25 segundos de trabaj
  for(const [i,k] of expeditionKeys.entries()){
   const site={k:planDefs[i].station},w=smithState(site);
   w.orders.push({k,n:1,left:stationJobs[k][4]});
-  if(i===0){advanceWork(site,30);assert.equal(w.stock[k],undefined);w.heat=90}
-  advanceWork(site,[25,20,25,40,35,45][i]-.1);
+  if(i===0||i===7){advanceWork(site,30);assert.equal(w.stock[k],undefined);w.heat=90}
+  advanceWork(site,[25,20,25,40,35,45,45,60,75][i]-.1);
   assert.equal(w.stock[k],undefined);
   advanceWork(site,.1);
   assert.equal(w.stock[k],1)

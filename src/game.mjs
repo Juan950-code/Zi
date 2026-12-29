@@ -1,3 +1,5 @@
+import {runeArt} from './runeArt.mjs';
+import {compassReading,packReason,unlockPack} from './runes.mjs';
 import {storageUI} from './storageUI.mjs';
 import {technicalArt} from './technicalArt.mjs';
 import {startScan,scanOres,repairCredit} from './technical.mjs';
@@ -62,6 +64,7 @@ for(const [k,[name]] of Object.entries(extraGear))names[k]=name;
 species.forEach(([name],i)=>{names['fish'+i]=name;names['grill'+i]=name+' a la brasa'});
 for(const [k,name] of ores)names[k]=name;
 for(const [k,[name]] of Object.entries({...works,...metalJobs}))names[k]=name;
+names.mineCompass='Brújula minera';names.expeditionPack='Mochila de expedición';
 names.reinforcedChest='Cofre reforzado';
 names.coal='Carbón vegetal';
 names.minePlan='Plano de minería';
@@ -71,7 +74,7 @@ for(const k in lamps)names[k]=lamps[k].name;
 for(const k in names)defaults[k]??=0;
 bag={...defaults};
 const icons=Object.fromEntries(Object.keys(names).map(k=>[k,icon(k)]));
-sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);battleArt(itemArt);kitArt(itemArt);oreArt(itemArt);smithArt(itemArt);toolArt(itemArt);lampArt(itemArt);treasureArt(itemArt);relicArt(itemArt);expeditionArt(itemArt);technicalArt(itemArt);new Phaser.Game(config)};
+sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);battleArt(itemArt);kitArt(itemArt);oreArt(itemArt);smithArt(itemArt);toolArt(itemArt);lampArt(itemArt);treasureArt(itemArt);relicArt(itemArt);expeditionArt(itemArt);technicalArt(itemArt);runeArt(itemArt);new Phaser.Game(config)};
 const ui=id=>document.getElementById(id);
 let night=0,hp=100,food=100,preferred='berries',equipped='auto',timer=0,hurt=0,starve=0,clock=0,auto=0,restored={},meal=null,ready=false,lastHUD='',faunaState=[];
 
@@ -231,7 +234,7 @@ function surroundings(dt){
  ui('pan').hidden=true;
  if(burning()&&!run.shield){
   run.fire+=dt;
-  if(run.fire>=1){run.fire-=1;changeHP(-5*(1-gearStats(kitKeys()).fire/100),'Fuego');if(!hp)return}
+  if(run.fire>=1){run.fire-=1;if(!run.shield)fireRune();changeHP(-5*(1-gearStats(kitKeys()).fire/100),'Fuego');if(!hp)return}
  }else run.fire=0;
  const hint=run.shield?'Protección · '+Math.ceil(run.shield)+' s':burning()?'¡Fuego! Sal de las llamas':run.cook?'Cocinando…':food===0?'Inanición · Come ahora':food<=20?'Hambre crítica · F para comer':hp<=20?'Vida crítica':'';
  if(hint!==warning){ui('danger').textContent=warning=hint}
@@ -440,6 +443,7 @@ box(55,27,115,21,lo);box(56,28,113,18,ink);box(57,29,111,16,'#412129');
 for(let x of [60,162]){r(x,36,3,3,lo);r(x,35,2,2,gold)}
 if(level===2)for(let x=20;x<207;x+=12)box(x,18,5,5,hi);
 if(level===3){box(55,3,115,16,ink);box(57,5,111,12,'#dcb077');for(let x of [75,145])r(x,4,7,14,lo)}
+if(level===5){box(55,3,115,16,ink);box(57,5,111,12,'#dfa552');for(const x of [75,145])r(x,4,7,14,lo);box(102,1,21,23,ink);r(111,5,3,15,hi);r(107,9,11,3,hi)}
 if(level===4){box(100,2,25,24,ink);box(102,4,21,20,gold);box(106,10,13,12,'#f34415');r(111,6,4,13,'#fff199')}
 box(20,61,185,113+extra,lo,4);box(21,62,183,110+extra,hi,3);box(22,63,181,108+extra,lo);
 for(let i=27;i<197;i+=5)r(i,174+extra,3,1,hi)
@@ -501,6 +505,7 @@ for(const [k,[name,cost,width,height,depth]] of Object.entries(works)){
  descriptions[k]='Coloca desde la mochila y pulsa E para gestionar pedidos.'
 }
 for(const [k,[name,site,cost,num,time]] of Object.entries(metalJobs))descriptions[k]=names[site]+' · '+time+' s · '+Object.entries(cost).map(([m,n])=>n+' '+names[m]).join(' + ')+' → '+num+' '+name;
+descriptions.mineCompass='Eco del explorador · Equípala en el cinturón. Bajo tierra indica salas a 10 casillas y vibra cerca de secretos.';
 descriptions.reinforcedChest='30 espacios · Deposita similares y protege favoritos con clic derecho.';
 descriptions.minePlan='Estúdialo en la mochila para obtener 25 puntos de conocimiento.';
 descriptions.ancientKey='Botín de cueva. Abre un cofre antiguo.';
@@ -597,6 +602,10 @@ function draw3(){
  ui('inventory').innerHTML=grid(z.slots,'mini');
  ui('belt').innerHTML=z.hot.map((k,i)=>tile(hotItem(i),i,selected===i).replace('title=', 'data-number="'+(i+1)+'" title=')).join('');
  ui('belt').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>selectHot(i));
+ if(z.compass){
+  const pin=document.createElement('button');pin.className='cell wearing';pin.title='Brújula · Guardar en mochila';pin.innerHTML=icon('mineCompass');
+  pin.onclick=()=>{if(!inMenu())removeCompass()};ui('belt').append(pin)
+ }
  goalsTick();paint()
 }
 function selectHot(i){if(cast)return;
@@ -620,6 +629,12 @@ function page(title,body,style='leather'){
  modal(title,body);overlay.classList.add('newpage',style);
  for(const b of card.querySelectorAll('[data-do]'))b.onclick=callbacks[b.dataset.do];
  callbacks=[]
+}
+function removeCompass(){
+ const i=z.slots.indexOf(null);
+ if(i<0){say('Mochila llena · Libera una casilla');return false}
+ if(!z.compass)return false;
+ z.slots[i]=z.compass;delete z.compass;persist();return true
 }
 function openInventory(i=0){if(frontMenu)return;
  if(!hp||cast)return;
@@ -650,9 +665,13 @@ function openInventory(i=0){if(frontMenu)return;
  if(tool(o))side+=B(o.worn?'Desequipar':'Equipar',()=>{const err=equipSlot(partOf(k),o.worn?null:o);if(err)character(partOf(k),i,err);else closeModal()},'green',!o.life)+B('Comparar',()=>character(partOf(k),i))+(isLamp(k)?'':B('Taller',()=>repair(i)));
  if(stations.includes(k))side+=B('Colocar',()=>beginPlace(i),'green');
  if(o.n>1)side+='<div>Dividir · <input type="number" id="part" min="1" max="'+(o.n-1)+'" value="'+Math.floor(o.n/2)+'">'+B('Dividir',()=>{let n=Math.floor(+ui('part').value);if(n>0&&n<o.n){o.n-=n;a[a.indexOf(null)]={...o,n};persist();openInventory(i)}},'',!a.includes(null))+'</div>';
- side+=B('Soltar',()=>{discard(i);openInventory(i)})+'<h4>Asignar al cinturón</h4>'+z.hot.map((_,j)=>B(j+1,()=>{z.hot[j]=k;persist();openInventory(i)},z.hot[j]===k?'green':'')).join('')
+ if(k==='mineCompass')side+=B(z.compass?'Brújula equipada':'Equipar en cinturón',()=>{
+  if(z.compass||a[i]!==o)return;
+  z.compass={...o,n:1};if(!--o.n)a[i]=null;persist();openInventory(i)
+ },'green',!!z.compass);
+ side+=B('Soltar',()=>{discard(i);openInventory(i)})+(k==='mineCompass'?'':'<h4>Asignar al cinturón</h4>'+z.hot.map((_,j)=>B(j+1,()=>{z.hot[j]=k;persist();openInventory(i)},z.hot[j]===k?'green':'')).join(''))
  }
- page(icon('bag')+' MOCHILA · '+a.filter(Boolean).length+'/'+a.length,'<div class="split"><div>'+B('Mejoras',()=>packMenu())+B('Personaje · U',()=>character())+planButton()+'<div class="bagScroll"><div class="leatherPack"><canvas width="225" height="'+(185+(a.length/5-3)*35)+'"></canvas><strong>'+packs[sizes.indexOf(a.length)][0]+'</strong>'+grid(a,'personal',i)+'</div></div>'+B('Ordenar',()=>{sortBag(a);persist();openInventory(0)})+'<small> Arrastra para mover.</small></div><section>'+side+'</section></div>');
+ page(icon('bag')+' MOCHILA · '+a.filter(Boolean).length+'/'+a.length,'<div class="split"><div>'+B('Mejoras',()=>packMenu())+B('Personaje · U',()=>character())+planButton()+(z.compass?B(icon('mineCompass')+' Guardar brújula',()=>{if(removeCompass())openInventory()},'',!a.includes(null)):'')+'<div class="bagScroll"><div class="leatherPack"><canvas width="225" height="'+(185+(a.length/5-3)*35)+'"></canvas><strong>'+packs[sizes.indexOf(a.length)][0]+'</strong>'+grid(a,'personal',i)+'</div></div>'+B('Ordenar',()=>{sortBag(a);persist();openInventory(0)})+'<small> Arrastra para mover.</small></div><section>'+side+'</section></div>');
  drawPack(card.querySelector('.leatherPack canvas').getContext('2d'));
  bindGrid('personal',a,i=>openInventory(i),()=>openInventory(i))
 }
@@ -1016,14 +1035,17 @@ function workshop(s,key='',n=1,detail=false,msg=''){
    B(w.automatic?'Desactivar automático':'Activar automático',()=>{w.automatic=!w.automatic;if(w.automatic){autoFuel(w,bag);sync()}commit()})+
    B('Completar carga',()=>{autoFuel(w,bag);sync();commit()},'',!fuelDemand(w))+B('Volver',()=>reopen()),'smith')
  }
- const max=Math.min(...Object.entries(cost).map(([k,v])=>Math.floor(bag[k]/v)));
+ const lock=key==='expeditionPack'?packReason(z):key==='runeCharm'&&!z.slots.some(o=>o?.k==='charm'&&!o.favorite)?'Guarda el amuleto básico sin favorito en la mochila':'';
+ const single=key==='expeditionPack'||key==='runeCharm';
+ const max=lock?0:Math.min(single?1:Infinity,...Object.entries(cost).map(([k,v])=>Math.floor(bag[k]/v)));
  const queue=()=>{
-  if(!availableRecipe(key)||!known(tech)||w.orders.length>=limit||!pay(cost,n))return reopen('Revisa los materiales y el espacio de la cola.');
-  w.orders.push({k:key,n,left:secs});
+  if(!availableRecipe(key)||!known(tech)||w.orders.length>=limit||!reserveRecipe(w,key,n,cost,secs))return reopen('Revisa los materiales y el espacio de la cola.');
+
   if(fire&&w.automatic){autoFuel(w,bag);sync()}
   commit('Pedido añadido')
  };
  const collectAll=()=>{
+  const upgraded=unlockPack(z,w);
   w.finished=(w.finished||[]).filter(({item,original,equipped})=>{
    const slot=partOf(item.k);
    if(equipped&&slot>=0&&!z.equipment[slot])dockItem(z,slot,item);
@@ -1038,6 +1060,7 @@ function workshop(s,key='',n=1,detail=false,msg=''){
    const pending=insert(z.slots,{k,n:num,life:limits[k]||0});
    if(pending)w.stock[k]=pending;else delete w.stock[k]
   }
+  if(upgraded){persist();return packMenu('Expedición · Cinco espacios nuevos',true)}
   commit(stockCount(w)?'Mochila llena. El resto sigue en la estación.':'Producción recogida')
  };
  const output=(w.finished||[]).map(o=>icon(o.item.k)+' '+names[o.item.k]).join(' ')+Object.keys(w.stock).map(k=>icon(k)+' ×'+w.stock[k]).join(' ');
@@ -1048,7 +1071,7 @@ function workshop(s,key='',n=1,detail=false,msg=''){
  '<div class="outbox">'+(output||'Depósito vacío')+'<br>'+B('Recoger todo',collectAll,'green',!output)+'</div></div>';
  const recipe='<section class="spec"><h3>'+icon(key)+' '+title+' ×'+yieldN*n+'</h3>'+needs(cost,n)+
  '<small>'+Number((secs*n*relicTime(z)/speed).toFixed(1))+' s · '+(fire?'Carga para '+'<span id="yieldFuel">'+Math.floor(w.heat*speed/(rate*secs))*yieldN+'</span> uds. de esta receta':'Sin combustible')+'</small><br>'+
- [1,5,10,max].map((m,i)=>B(i===3?'Máx. '+max:'×'+m,()=>workshop(s,key,m,detail),m===n?'green':'',!m)).join('')+
+ (lock?'<p>'+lock+'</p>':'')+(single?[]:[1,5,10,max]).map((m,i)=>B(i===3?'Máx. '+max:'×'+m,()=>workshop(s,key,m,detail),m===n?'green':'',!m)).join('')+
  B(known(tech)?'Encolar ×'+n:'Investiga '+research[tech][0],queue,'green',!known(tech)||max<n||w.orders.length>=limit)+
  (fire?B(icon('coal')+' Combustible',fuel):'')+(s.k==='furnace'?B('Aleaciones',()=>smithBook(()=>reopen())):'')+
  (['smithy','emberForge'].includes(s.k)?B('Herramientas',()=>openCraft(toolId('pickaxe',s.k==='emberForge'?7:4),'Útiles')):'')+
@@ -1060,6 +1083,7 @@ function workshop(s,key='',n=1,detail=false,msg=''){
  const lines=w.orders.map((a,i)=>'<div class="workRow">'+icon(a.k)+names[a.k]+' ×'+a.n+' · '+'<span data-seconds="'+i+'"></span> · '+(i?'En espera':state)+' '+B('Cancelar',()=>{
   const index=w.orders.indexOf(a);if(index<0)return;
   const refund=refundOrder(w,index);
+  if(a.base)(w.finished??=[]).push({item:a.base,original:a.base.k});
   if(a.item){
    const item={...a.item};delete item.worn;
    (w.finished??=[]).push({item,original:a.item.k,equipped:a.item.worn})
@@ -1522,7 +1546,7 @@ function wardrobe(){
 }
 let portraitTimer,turnHero=0,bootTime=0;
 const kitKeys=()=>parts.map((_,i)=>worn(z,i)?.k||'');
-const visualKit=keys=>[...keys.map((k,i)=>z.hidden[i]?(i===6?'hidden':''):k),keys[5]==='mineLamp'&&worn(z,5)?.life<=300,!!cave,!!z.reduceFX||z.quality===0];
+const visualKit=keys=>[...keys.map((k,i)=>z.hidden[i]?(i===6?'hidden':''):k),keys[5]==='mineLamp'&&worn(z,5)?.life<=300,!!cave,!!z.reduceFX||z.quality===0,z.slots.length===45];
 function equipSlot(i,o){
  if(z.equipment[i]&&(!o||o.n>1)&&!z.slots.includes(null))return 'Mochila llena. Libera una casilla para guardar '+names[z.equipment[i].k]+'.';
  if(!dress(z,i,o))return 'Pieza incompatible o rota.';
@@ -1535,15 +1559,16 @@ function packMenu(message='',animated=false){
  '<div class="bags">'+packs.map(([name,c,h,l,cost],i)=>{
  const ready=i<=z.packLevel,next=i===z.packLevel+1;
  return '<section style="--trim:'+h+'" class="'+(current===i?'chosen':'')+'">'+icon('pack'+i)+'<b>'+name+'</b><small>'+sizes[i]+' espacios</small><div class="bagCells">'+('<i></i>'.repeat(sizes[i]))+'</div>'+
- B(current===i?'En uso':ready?'Usar':next?'Mejorar':'Bloqueada',()=>{
+ B(current===i?'En uso':ready?'Usar':i===5?'Plano 09':next?'Mejorar':'Bloqueada',()=>{
+  if(i===5&&!ready)return openPlans(8);
   if(next){
    if(!pay(cost))return packMenu('Faltan materiales.');
    z.packLevel=i;
   }
   if(!changePack(z,i))return packMenu('No caben todos los objetos. Libera '+(z.slots.filter(Boolean).length-sizes[i])+' casillas para usar esta mochila.');
   persist();packMenu('Mochila '+name+' · '+sizes[i]+' espacios',next)
- },current===i?'green':'',current===i||!ready&&!next)+'</section>'
- }).join('')+'</div><div class="packCost">'+(z.packLevel<4?'Próxima mejora · '+packs[z.packLevel+1][0]+needs(packs[z.packLevel+1][4]):'Todas las mejoras disponibles')+'</div><strong role="status">'+message+'</strong><br>'+B('Mochila',()=>openInventory())+B('Personaje',()=>character()),'forge');
+ },current===i?'green':'',current===i||!ready&&!next&&i!==5)+'</section>'
+ }).join('')+'</div><div class="packCost">'+(z.packLevel<4?'Próxima mejora · '+packs[z.packLevel+1][0]+needs(packs[z.packLevel+1][4]):z.packLevel===4?'Expedición · Plano 09 en la curtiduría':'Todas las mejoras disponibles')+'</div><strong role="status">'+message+'</strong><br>'+B('Mochila',()=>openInventory())+B('Personaje',()=>character()),'forge');
  if(animated)card.querySelector('.chosen').classList.add('upgrade')
 }
 function statsFor(keys){
@@ -1556,17 +1581,33 @@ function planButton(){
 }
 function planStation(i){return jobSite(planDefs[i].station)}
 function planReason(i){
+ if(i===8&&packReason(z))return packReason(z);
  if(!z.plans.learned[i])return 'Estudia el plano';
  const site=planStation(i);
  if(!site)return 'Acércate a '+names[planDefs[i].station];
  if(queueFull(site))return 'Bandeja llena';
+ if(i===7&&!z.slots.some(o=>o?.k==='charm'&&!o.favorite))return 'Guarda el amuleto básico sin favorito en la mochila';
  return can(planDefs[i].cost)?'':'Faltan materiales'
+}
+function reserveRecipe(w,k,n,cost,seconds){
+ if(k==='expeditionPack'&&(n!==1||packReason(z)))return false;
+ if(k==='runeCharm'){
+  if(n!==1)return false;
+  const i=z.slots.findIndex(o=>o?.k==='charm'&&!o.favorite);
+  const {charm,...materials}=cost;
+  if(i<0||!pay(materials))return false;
+  const base=z.slots[i];z.slots[i]=null;recount();
+  w.orders.push({k,n,left:seconds,base,cost:materials})
+ }else{
+  if(!pay(cost,n))return false;
+  w.orders.push({k,n,left:seconds})
+ }
+ return true
 }
 function enqueueExpedition(i){
  if(!Number.isInteger(i)||!expeditionKeys[i]||planReason(i))return openPlans(i);
  const site=planStation(i),w=smithState(site),d=planDefs[i];
- if(!pay(d.cost))return openPlans(i);
- w.orders.push({k:expeditionKeys[i],n:1,left:stationJobs[expeditionKeys[i]][4]});
+ if(!reserveRecipe(w,expeditionKeys[i],1,d.cost,stationJobs[expeditionKeys[i]][4]))return openPlans(i);
  if(hotWork(site.k)&&w.automatic){autoFuel(w,bag);sync()}
  persist();
  workshop(site,expeditionKeys[i],1,false,hotWork(site.k)&&!w.heat?'Añade combustible para iniciar el pedido.':'Pedido añadido')
@@ -1576,9 +1617,11 @@ const planContext={
  icon,reason:planReason,near:i=>!!planStation(i),
  seconds(i){
   const site=planStation(i),speed=site?heatLevels[smithState(site).level][1]:1;
-  return +(planDefs[i].time*relicTime(z)*(site?heatLevels[1][1]/speed:1)).toFixed(1)
+  return +((site?stationJobs[expeditionKeys[i]][4]/speed:planDefs[i].time)*relicTime(z)).toFixed(1)
  },
  comparison(i){
+  if(i===8)return packs[sizes.indexOf(z.slots.length)][0]+' · '+z.slots.length+' espacios';
+  if(i===6)return z.compass?'Brújula equipada':'Cinturón libre';
   const o=worn(z,partOf(expeditionKeys[i]));
   return o?names[o.k]+' · '+(isLamp(o.k)?lampTime(o):extraGear[o.k]?.[3]||descriptions[o.k]||''):'Ranura vacía'
  }
@@ -1926,6 +1969,7 @@ function battleTick(dt){
     if(res.damage){
      const stats=gearStats(kitKeys()),fire=guardian&&[5,15].includes(plan.damage);
      res.damage=Math.max(1,Math.round((res.cost?res.damage/(armor?65:100):(plan.damage||def[2])/100)*(100-stats.def)*(fire?1-stats.fire/100:1)));
+     if(fire)fireRune();
      for(const i of fire?[0,2,6,8]:[0,2])wear(worn(z,i))
     }
     energy-=res.cost;
@@ -2478,8 +2522,34 @@ function drawSonar(g){
   g.lineStyle(3,0x54faff,reduced?1:.78+.21*Math.sin(t*7)).strokeCircle(r.x,r.y-w*.36,w*.58)
  }
 }
+let shieldEnd=0;
+function fireRune(){
+ if(worn(z,8)?.k==='runeCharm')shieldEnd=clock+.52
+}
+function runeEffects(g){
+ const x=player.x,y=player.y-22,reduced=z.reduceFX||z.quality===0;
+ if(shieldEnd>clock&&shieldEnd-clock<=.52){
+  const radius=reduced?27:26+10*(1-(shieldEnd-clock)/.52);
+  g.lineStyle(3,0xff9238,.9).strokeCircle(x,y,radius);
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3+(reduced?0:clock);
+   g.fillStyle(0xffe188).fillRect(x+Math.cos(a)*radius-2,y+Math.sin(a)*radius-2,4,4)
+  }
+ }
+ if(!cave||!z.compass)return;
+ const {angle,secret}=compassReading(cave.features,player.x,player.y);
+ if(angle===null&&!secret)return;
+ const u=x+(secret&&!reduced?Math.round(Math.sin(clock*30)*3):0),v=y-50;
+ g.fillStyle(0x142234,.94).fillCircle(u,v,15).lineStyle(2,secret?0xffb344:0x68f5fa).strokeCircle(u,v,15);
+ if(secret)g.lineStyle(2,0xffbb50,.7).strokeCircle(u,v,19);
+ if(angle!==null){
+  const a=Math.cos(angle),b=Math.sin(angle);
+  g.fillStyle(0x53f6ff).fillTriangle(u+13*a,v+13*b,u-5*a+5*b,v-5*b-5*a,u-5*a-5*b,v-5*b+5*a)
+ }
+ g.fillStyle(0xffb344).fillCircle(u,v,3)
+}
 function mineVisuals(){
- const g=mineFx.clear();drawSonar(g);
+ const g=mineFx.clear();drawSonar(g);runeEffects(g);
  if(action?.type==='vein'&&elapsed>320&&elapsed<560){
   const angle=Math.atan2(action.y-player.y,action.x-player.x);
   const end=angle-1.4+Math.min(1,(elapsed-320)/180)*1.5;
@@ -2862,8 +2932,8 @@ function vaultOpen(p){
 function caveAct(p){
  if(performance.now()<changeLock)return;
  const {d,floor,data}=cave;
- if(p.r){claimBlueprint(p.type);findInChamber(p.type);return roomUse(p)}
- if(p.code==='cache'){findInChamber('treasure');if(data.cache||p.vault?.opened)claimBlueprint('cache')}
+ if(p.r){if(!p.barrier)p.r.visited=true;claimBlueprint(p.type);findInChamber(p.type);return roomUse(p)}
+ if(p.code==='cache'){cave.data.rooms.treasure.visited=true;findInChamber('treasure');if(data.cache||p.vault?.opened)claimBlueprint('cache')}
  if(p.code==='up')return caveTravel(floor?d:null,0,null,true);
  if(p.code==='down')return caveTravel(d,1);
  if(data[p.code]){if(p.vault)vaultRefresh(p);return}
