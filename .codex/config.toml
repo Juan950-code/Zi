@@ -1,6 +1,10 @@
 [agents]
 max_concurrent_threads_per_session = 3
 
+[agents.animator]
+description = "Anima sprites, gestos y equipo con tiempos, anclas y transiciones comprobables."
+config_file = "agents/animator.toml"
+
 [agents.archivista]
 description = "Mantiene decisiones, hoja de ruta, versiones y fallos."
 config_file = "agents/archivista.toml"
@@ -10,7 +14,7 @@ description = "Revisa módulos, guardado y empaquetado de Zirion."
 config_file = "agents/arquitecto.toml"
 
 [agents.artist]
-description = "Prepara pixel art, sprites y animaciones originales."
+description = "Dirige la identidad visual, la paleta y la coherencia del equipo artístico."
 config_file = "agents/artist.toml"
 
 [agents.balance]
@@ -33,9 +37,21 @@ config_file = "agents/interface.toml"
 description = "Mide rendimiento de iluminación, simulación y renderizado."
 config_file = "agents/performance.toml"
 
+[agents.pixel_artist]
+description = "Dibuja sprites originales con paleta, silueta y puntos de agarre de Zirion."
+config_file = "agents/pixel_artist.toml"
+
+[agents.technical_artist]
+description = "Integra texturas, atlas, capas y luces con Phaser y el empaquetado autónomo."
+config_file = "agents/technical_artist.toml"
+
 [agents.tester]
 description = "Prueba regresiones, partidas y casos límite."
 config_file = "agents/tester.toml"
+
+[agents.visual_qa]
+description = "Verifica de forma independiente la fidelidad de los sprites y las capturas del juego."
+config_file = "agents/visual_qa.toml"
 
 [agents.world]
 description = "Diseña cuevas, biomas, recursos y generación procedural."

@@ -6,7 +6,7 @@ from perfiles import ROOT, comprobar
 def run(*cmd):
     p=subprocess.run(cmd,cwd=ROOT,text=True,capture_output=True,timeout=180)
     if p.returncode:raise RuntimeError((p.stdout+p.stderr)[-1100:])
-    return p.stdout.strip()
+    return (p.stdout or p.stderr).strip()
 
 def suite():
     text=run('node','--test','--test-reporter=tap')
@@ -18,11 +18,15 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--phaser',type=Path,default=ROOT/'phaser.js')
     parser.add_argument('--salida',type=Path,default=ROOT/'resultados-zs')
+    parser.add_argument('--referencia-arte',type=Path,help='Registro de recortes aprobados, conservado fuera de la salida')
     parser.add_argument('--exigir-catalogo',action='store_true')
     args=parser.parse_args()
     out=args.salida.resolve();out.mkdir(parents=True,exist_ok=True)
+    ref=args.referencia_arte.resolve() if args.referencia_arte else None
+    if ref and (ref.is_relative_to(out) or not ref.is_file()):
+        parser.error('Se requiere una referencia existente fuera del directorio de salida')
     os.chdir(ROOT)
-    info={'studio':'ZS.1.1','juego':re.search(r"release: '([^']+)'",(ROOT/'src/config.mjs').read_text(encoding='utf8'))[1],
+    info={'studio':'ZS.2.1','juego':re.search(r"release: '([^']+)'",(ROOT/'src/config.mjs').read_text(encoding='utf8'))[1],
           'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sistema':platform.platform(),'node':run('node','-v')}
     try: info['revision']=run('git','rev-parse','HEAD')
     except Exception:info['revision']='Copia de trabajo sin Git'
@@ -32,30 +36,39 @@ def main():
             info[key]=fn();print(key,'OK',flush=True)
         except Exception as e:
             failures[key]=str(e)[:1200];print(key,'FALLO',str(e)[:200],flush=True)
+    def arte_tests():
+        text=run(sys.executable,'-m','unittest','discover','-s','tools','-p','test_arte.py','-v')
+        return int(re.search(r'Ran (\d+) tests?',text)[1])
     def browser():
         from navegador import probar
         path=args.phaser.resolve()
         info['phaser_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
-        return probar(out,path)
+        return probar(out,path,ref)
     step('estructura',lambda:run('node','tools/validar-studio.mjs'))
     step('pruebas',suite)
+    step('pruebas_arte',arte_tests)
     step('codex',comprobar)
     cat=info.get('codex',{})
-    if len(cat.get('aislado',[]))!=10 or cat.get('limite')!=3:
-        failures['registro']='No se confirmaron los diez perfiles y el límite de tres en Codex'
-    local=len(cat.get('proyecto',[]))==10
-    if args.exigir_catalogo and not local: failures['catalogo']='El proyecto no expone diez perfiles'
+    expected=sorted(f.stem for f in (ROOT/'.codex/agents').glob('*.toml'))
+    total=len(expected)
+    if not total or cat.get('aislado')!=expected or cat.get('limite')!=3:
+        failures['registro']=f'No se confirmaron los {total} perfiles y el límite de tres en Codex'
+    local=cat.get('proyecto')==expected and cat.get('limite_proyecto')==3
+    if args.exigir_catalogo and not local: failures['catalogo']=f'No se confirmó el catálogo local de {total} perfiles con límite de tres'
     step('navegador',browser)
     info['fallos']=failures
     info['estado']='BLOQUEADO' if failures else 'CONTROLES AUTOMÁTICOS SUPERADOS'
     (out/'calidad.json').write_text(json.dumps(info,ensure_ascii=False,indent=2),encoding='utf8')
     lines=['# Zirion Studio · '+info['studio'],info['estado'],'Juego '+info['juego'],info['utc'],info['revision'],
-           'Catálogo aislado · '+str(len(cat.get('aislado',[])))+'/10',
+           'Catálogo aislado · '+str(len(cat.get('aislado',[])))+'/'+str(total),
            'Catálogo del proyecto · '+('detectado' if local else 'sin confirmar'),
            'La ejecución nativa requiere una ronda de equipo. Este informe no autoriza la publicación.',
-           'Pruebas superadas · '+str(info.get('pruebas',{}).get('pass','pendientes'))]
+           'Pruebas Node · '+str(info.get('pruebas',{}).get('pass','pendientes')),
+           'Pruebas de arte · '+str(info.get('pruebas_arte','pendientes'))]
     nav=info.get('navegador',{})
     if nav:
+        art=nav['arte']
+        lines+=[f"Arte · {art['recortes']} recortes idénticos en ambas versiones, {art['personaje']} del personaje. Control externo · {art['referencia']}."]
         lines+=['## Chromium '+nav['chromium']+' · 1280 × 800 · renderizado por software',
                 '| Versión | Escena | FPS medios | p95 en ms |','|---|---|---:|---:|']
         for mode in ['modular','autonomo']:

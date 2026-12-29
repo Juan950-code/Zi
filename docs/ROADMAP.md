@@ -28,3 +28,5 @@ Cada entrada futura debe indicar responsable, dependencias, criterio de aceptaci
 16. T.2.4.2d.2b.3b.3a · Equilibrio sobre 2024877. Próximas etapas 3b.3b (propuestas de interfaz, rarezas y sinergias) y 3b.3c (estadísticas, rendimiento y regresión). Dominio aplazado.
 
 17. T.2.4.2d.2b.3b.3b.1 · Sinergias y rarezas sobre 3663b38. Siguen fichas, comparaciones y filtros (3b.3b.2), después indicadores y personalización (3b.3b.3). Dominio aplazado.
+
+18. ZS.2.1 · Equipo artístico y reglas aprobadas sobre 39e8490. La siguiente etapa ZS.2.2 abarca motor de sprites, secuencias y previsualización. ZS.2.3 probará personaje, arma, árbol, cofre y estación. Se conserva el trabajo pendiente de interfaz 3b.3b.2 y 3b.3b.3.

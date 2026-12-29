@@ -1,4 +1,4 @@
-# Zirion Studio · ZS.1.1
+# Zirion Studio · ZS.2.1
 
 El usuario dirige la parte creativa. Responde en español. Al empezar confirma rama y revisión, lee docs/DECISIONES.md y docs/ROADMAP.md y consulta los documentos del área. Para operar el equipo usa docs/ZIRION_STUDIO.md.
 
@@ -18,3 +18,7 @@ El usuario dirige la parte creativa. Responde en español. Al empezar confirma r
 
 ## ZS.1.1
 Antes de cerrar un bloque ejecuta `python tools/calidad.py` y sigue docs/PREPUBLICACION.md. Para confirmar activación nativa exige además `--exigir-catalogo` y comprueba la delegación real de cada perfil. Documenta cualquier limitación.
+
+## ZS.2.1 · Arte y movimiento
+Antes de crear o cambiar recursos lee docs/ARTE_PIXEL.md. Aplica el límite de 128 × 128 por sprite y por fotograma. Usa solo arte pixelado original, sin emojis. Presenta para aprobación el recurso real y su captura dentro del juego. Reutiliza los píxeles aprobados. Documenta variantes, anclajes y pruebas de ambas versiones.
+El catálogo tiene 14 perfiles, máximo tres simultáneos. El integrador coordina a artist, pixel_artist, animator y technical_artist según la tarea. Pide a visual_qa una revisión independiente de la referencia y de las capturas. Consulta la guía para las rondas y los niveles de verificación.

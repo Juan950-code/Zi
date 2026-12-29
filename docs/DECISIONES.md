@@ -1,5 +1,9 @@
 # Decisiones vigentes
 
+## Zirion Studio · ZS.2.1
+
+Alcance aprobado para el estudio sobre JSupervivencia, base 39e8490. Catorce perfiles disponibles en la configuración con un máximo de tres simultáneos. El arte nuevo usa un máximo de 128 × 128 por sprite y por fotograma. Ver [Dirección de arte](ARTE_PIXEL.md) para las referencias, evidencia y aprobación. Sin cambios en fuentes del juego, partidas o equilibrio.
+
 ## T.2.4.2d.2b.3b.3b.1
 
 La dirección revisó dependencias, arte definió las cinco insignias, interfaz creó la constelación y coordinación integró los efectos y el guardado. Cada partida almacena identificadores descubiertos. Los efectos se calculan a partir de equipo funcional y contexto. La previsualización es de solo lectura.

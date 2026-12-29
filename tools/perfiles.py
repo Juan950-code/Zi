@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def catalogo(cwd,home):
     messages=[
-      dict(id=1,method='initialize',params=dict(clientInfo=dict(name='zirion_studio',version='1.1'))),
+      dict(id=1,method='initialize',params=dict(clientInfo=dict(name='zirion_studio',version='2.1'))),
       dict(method='initialized',params={}),
       dict(id=2,method='config/read',params=dict(cwd=str(cwd),includeLayers=True))]
     env=dict(os.environ)
@@ -43,7 +43,9 @@ def comprobar():
         result['aislado']=check(values)
         result['limite']=values.get('max_concurrent_threads_per_session')
         try:
-            result['proyecto']=check(catalogo(ROOT,None))
+            local=catalogo(ROOT,None)
+            result['proyecto']=check(local)
+            result['limite_proyecto']=local.get('max_concurrent_threads_per_session')
         except (RuntimeError,KeyError,OSError,ValueError) as exc:
             result['estado_local']='No se pudo confirmar el catálogo local ('+type(exc).__name__+')'
     return result

@@ -1,5 +1,9 @@
 # Auditoría inicial ZS.1 · 783c07b
 
+## Zirion Studio · ZS.2.1
+
+El control anterior exigía exactamente diez perfiles y rechazaba identificadores con guion bajo. El validador ahora exige los catorce perfiles registrados. El control visual rechaza un cuadro de 129 px, recortes fuera de la hoja, píxeles modificados y la sobrescritura de referencias. Revisar el icono del pico y su versión en la mano por separado al iniciar el piloto. El reposo actual usa 4 poses. Los ataques usan 6 poses por dirección en 220 ms. Revisar el contacto sin alterar el momento del daño durante un cambio gráfico.
+
 ## T.2.4.2d.2b.3b.3b.1
 
 Probar en superficie y en mina con luz encendida y apagada. Cambiar de mochila, romper una pieza y recargar. Deben permanecer los descubrimientos sin duplicar bonificaciones ni activar conjuntos al comparar.

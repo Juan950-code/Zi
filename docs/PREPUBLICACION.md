@@ -6,3 +6,10 @@
 - [ ] Revisar el diff. Excluir partidas, credenciales, evidencias temporales y copia local de phaser.js.
 - [ ] Obtener aprobación explícita de versión y rama. Volver a consultar la punta remota y actualizar solo por avance directo.
 - [ ] Verificar el commit remoto y probar la publicación si corresponde. Ante regresiones proponer una reversión sin reescribir historial.
+
+## Cambios visuales a partir de ZS.2.1
+
+- [ ] Registrar el ID y la revisión del recurso elegido, su captura en juego y la decisión del usuario.
+- [ ] Ejecutar el control con la referencia externa y revisar la cobertura indicada en el informe. No sustituir una referencia anterior.
+- [ ] Comprobar de forma independiente el tamaño máximo de cada fotograma, agarres, sombras, colisión, contraste y fluidez en las versiones modular y autónoma.
+- [ ] Registrar por separado los perfiles reconocidos en el catálogo, los ejecutados por instrucciones explícitas y los invocados directamente por Codex.

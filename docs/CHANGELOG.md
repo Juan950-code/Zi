@@ -1,5 +1,9 @@
 # Historial
 
+## Zirion Studio · ZS.2.1
+
+Cuatro especialidades nuevas de arte. Guía para presentar y conservar sprites y animaciones reales. Controles del catálogo, límites por fotograma y comparación entre versiones con referencia opcional. Conserva la versión jugable T.2.4.2d.2b.3b.3b.1.
+
 ## T.2.4.2d.2b.3b.3b.1
 
 Personaje → Sinergias muestra las seis constelaciones y sus piezas, el estado y el progreso. Las insignias y marcos indican cinco rarezas. Se comparten con el orden por rareza del cofre y las etiquetas de fabricación.

@@ -3,6 +3,7 @@ import os, tempfile, subprocess, shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from rendimiento import medir
+from arte import OBSERVADOR, MEDIR_ARTE, CLAVES, control
 
 ROOT=Path(__file__).resolve().parents[1]
 VISUAL="""async () => {
@@ -29,7 +30,8 @@ VISUAL="""async () => {
  return {iconos:counts,areas:ratios};
 }"""
 
-def probar(out,phaser):
+def probar(out,phaser,referencia=None):
+    muestras={}
     report={}
     with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         standalone=Path(tmp)/'juego.html'
@@ -39,6 +41,7 @@ def probar(out,phaser):
         report['chromium']=browser.version
         for mode in ['modular','autonomo']:
             page=browser.new_page(viewport={'width':1280,'height':800})
+            page.add_init_script(OBSERVADOR)
             page.set_default_timeout(35000)
             errors=[]
             page.on('pageerror',lambda e:errors.append(str(e)[:160]))
@@ -60,6 +63,7 @@ def probar(out,phaser):
             page.goto(('http://localhost/index.html' if mode=='modular' else standalone.as_uri())+'?debug')
             page.click('#enterForest')
             page.wait_for_timeout(800)
+            muestras[mode]=page.evaluate(MEDIR_ARTE,CLAVES)
             if mode=='modular':
                 report['visual']=page.evaluate(VISUAL)
             report[mode]=medir(page)
@@ -99,4 +103,5 @@ def probar(out,phaser):
             report[mode]['recarga']=True
             page.context.close()
         browser.close()
+    report['arte']=control(muestras,out,referencia)
     return report

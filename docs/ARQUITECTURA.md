@@ -1,5 +1,9 @@
 # Mapa técnico
 
+## Zirion Studio · ZS.2.1
+
+tools/arte.py observa el registro de texturas de Phaser desde Playwright en un contexto de prueba. Lee los recortes de la textura motion y los nueve objetos exclusivos. La comparación usa dimensiones, coordenadas, tamaño de atlas y huella SHA-256 de los bytes RGBA. No se inyecta el observador en el HTML distribuido. El índice de referencia docs/referencias/39e8490.json registra la versión autónoma anterior. Para nuevas variantes, añadir un caso reproducible y mantener separada la referencia por escena.
+
 La entrada modular index.html carga Phaser y src/game.mjs. style.css controla la presentación. Revisa src/config.mjs para datos y src/saves.mjs junto al controlador principal para persistencia.
 
 - Mundo y exploración en caves, mining, spatial y lighting dentro de src. Consulta ../CUEVAS.md para controles y rutas.
