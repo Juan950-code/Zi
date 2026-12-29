@@ -1,21 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parts,partOf,worn,dress,gearStats,expeditionSpeed,wearTool,extraGear} from '../src/kit.mjs';
-import {lamps,burnLamp,lampTime} from '../src/lighting.mjs';
+import {partialFuel,lamps,burnLamp,lampTime} from '../src/lighting.mjs';
 import {planDefs} from '../src/plans.mjs';
 
-test('Farol de mina · aviso al 10 %, autonomía y receta',()=>{
+test('Farol de mina · aviso al 15 %, autonomía y receta',()=>{
  const def=lamps.mineLamp;
  assert.deepEqual(def.cost,planDefs[0].cost);
  assert.deepEqual(def.recharge,{coal:1,wax:1});
  assert.ok(def.r>lamps.ironLamp.r&&def.r<lamps.emberLamp.r);
  const o={k:'mineLamp',life:def.life};
  assert.equal(lampTime(o),'50:00');
- assert.equal(burnLamp(o,2699),'');
+ assert.equal(partialFuel({life:2990}),3000);assert.equal(partialFuel({life:10}),1210);
+ assert.equal(burnLamp(o,2549),'');
  assert.equal(burnLamp(o,1),'low');
- assert.equal(lampTime(o),'5:00');
+ assert.equal(lampTime(o),'7:30');
  assert.equal(burnLamp(o,1),'');
- assert.equal(burnLamp(o,299),'out');
+ assert.equal(burnLamp(o,449),'out');
  assert.equal(o.life,0);
 });
 
@@ -26,10 +27,10 @@ test('Paso ligero · las botas de viaje y del explorador se sustituyen',()=>{
  assert.equal(expeditionSpeed(z,true),1);
  dress(z,3,z.slots[1]);
  assert.ok(!z.slots[1].worn);
- assert.equal(expeditionSpeed(z,false,true),1);
- assert.equal(expeditionSpeed(z,true),1.12);
- assert.equal(expeditionSpeed(z,true,true),1.17);
- assert.equal(gearStats([,,, 'explorerBoots'],true).speed,1.12);
+ assert.equal(expeditionSpeed(z,false,true),1.05);
+ assert.equal(expeditionSpeed(z,true),1.15);
+ assert.equal(expeditionSpeed(z,true,true),1.15);
+ assert.equal(gearStats([,,, 'explorerBoots'],true).speed,1.15);
  worn(z,3).life=0;
  assert.equal(expeditionSpeed(z,true),1);
 });

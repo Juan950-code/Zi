@@ -1,5 +1,9 @@
 # Historial
 
+## T.2.4.2d.2b.3b.3a
+
+Equilibrio de las nueve recetas exclusivas. Incluye brújula con tres modos, Última Ascua, organización de cofres, posiciones fijas, economía y compatibilidad con pedidos anteriores.
+
 ## T.2.4.2d.2b.3b.2c
 
 Los tres planos rúnicos permiten fabricar la brújula de mina, el amuleto de Ascua rúnico y la mochila de expedición. Se completan los nueve objetos exclusivos.

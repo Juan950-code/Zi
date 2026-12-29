@@ -67,7 +67,8 @@ export function createSaves(storage,now=Date.now) {
   function save(data) {
     validate(data);
     const previous=read(),at=now();
-    const rotate=previous && (!previous.backup||at-previous.rotated>=settings.backupSeconds*1000);
+    const migrating=data.run?.v3?.expeditionRevision===1 && previous?.data?.run?.v3 && !previous.data.run.v3.expeditionRevision;
+    const rotate=previous && (migrating||!previous.backup||at-previous.rotated>=settings.backupSeconds*1000);
     const backup=rotate?checkpoint(previous):previous?.backup;
     commit(id,{schema:settings.schema,at,data,backup,rotated:rotate?at:previous?.rotated??at});
   }

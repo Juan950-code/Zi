@@ -53,3 +53,11 @@ test('Migración del santuario con cofre pendiente, espacio reservado y granja a
  assert.ok(!reserved(arena,{x:3630,y:210,w:20,h:20}));
  assert.ok(arenaInside(arena,{x:arena.x+350,y:350}));
 });
+test('El Guardián diferencia las brasas del daño físico incluso con ataques solapados',()=>{
+ const f={hp:280,phase:'rest',timer:1,fires:[{...p,t:1}]};
+ assert.equal(advanceWarden(f,s,p,.016,s).damageType,'fire');
+ f.balls=[{...p,dx:1,dy:0}];
+ assert.equal(advanceWarden(f,s,p,.016,s).damageType,'fire');
+ beginAttack(f,s,p,'slam');f.phase='release';
+ assert.equal(advanceWarden(f,s,p,.016,s).damageType,'physical');
+});

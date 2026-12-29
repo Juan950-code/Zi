@@ -1,5 +1,9 @@
 # Auditoría inicial ZS.1 · 783c07b
 
+## T.2.4.2d.2b.3b.3a
+
+Probar la cancelación de pedidos de 3b.2c en superficie y en mina. El coste queda reservado por pedido. Verificar el rescate ante fuego letal y la inmunidad al recargar. Comprobar el sondeo con 1,7 de durabilidad. Al arrastrar entre contenedores no deben formarse pilas fuera de capacidad.
+
 Revisión focalizada en estaciones e iluminación. Pasaron 6 pruebas de tests/smith.test.mjs y 5 de tests/lighting.test.mjs en copias aisladas. La auditoría inicial dejó pendientes la suite completa y la prueba visual. Estas pruebas corresponden a la rama base.
 
 ## ZS-01 · Mesas · corregido en T.2.4.2d.2a.1

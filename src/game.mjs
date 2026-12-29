@@ -1,10 +1,10 @@
 import {runeArt} from './runeArt.mjs';
-import {compassReading,packReason,unlockPack} from './runes.mjs';
-import {storageUI} from './storageUI.mjs';
+import {compassGuide,compassModes,lastEmber,packReason,unlockPack} from './runes.mjs';
+import {storageUI,chestDye,exchangeChest,arrangeStorage} from './storageUI.mjs';
 import {technicalArt} from './technicalArt.mjs';
-import {startScan,scanOres,repairCredit} from './technical.mjs';
+import {scanCost,scanTint,veinInSight,startScan,scanOres,repairCredit} from './technical.mjs';
 import {expeditionArt} from './expeditionArt.mjs';
-import {registerExpedition,expeditionKeys,planDefs,normalizePlans,findPlan,learnPlan,recyclePlan} from './plans.mjs';
+import {migrateExpedition,serviceSeconds,registerExpedition,expeditionKeys,planDefs,normalizePlans,findPlan,learnPlan,recyclePlan} from './plans.mjs';
 import {planIcon} from './planArt.mjs';
 import {planPanel} from './planUI.mjs';
 import {relicArt} from './relicArt.mjs';
@@ -18,7 +18,7 @@ import {chamberPlan,chamberNames,wallBlow,roomCollect} from './roomPlan.mjs';
 import {treasureArt} from './treasureArt.mjs';
 import {treasureUI} from './treasureUI.mjs';
 import {vaultNames,vaultRanks,vaultColors,vaultKeys,vaultCurses,vaultCreate,vaultTransfer} from './treasures.mjs';
-import {lamps,isLamp,lampTime,burnLamp,takeLamp,replacement,lampMount,migrateLamps,clipLamp,lampArt} from './lighting.mjs';
+import {partialFuel,lamps,isLamp,lampTime,burnLamp,takeLamp,replacement,lampMount,migrateLamps,clipLamp,lampArt} from './lighting.mjs';
 import {caverns,portalAt,cavePlan,cavernArt} from './caves.mjs';
 import {grades,infoTool,technicalTools,implementsByKey,requiredPick,bestTool,toolArt,toolId,salvageTool,pickDrops} from './implements.mjs';
 import {stationJobs,registerJobs,orderTime,pendingTime,reserveService,works,fuels,metalJobs,hotWork,heatLevels,smithState,stockCount,workState,advanceWork,refundOrder,fuelDemand,autoFuel} from './smith.mjs';
@@ -162,9 +162,14 @@ function paint(){
  ui('quick').innerHTML=icon(preferred)+' F · '+names[preferred]+' × '+bag[preferred];
  ui('tool').textContent='Herramientas · '+(equipped==='auto'?'Automáticas':names[equipped]);
 }
-function changeHP(n,cause='Inanición'){
+function changeHP(n,cause='Inanición',fire=false){
  if(n<0&&run.shield)return;
- const prev=hp;hp=Math.max(0,Math.min(100,hp+n));paint();
+ if(fire&&z.emberShield>clock)return;
+ const rescued=fire&&lastEmber(z,clock,hp,-n,worn(z,8),limits.runeCharm);
+ const prev=hp;hp=rescued?1:Math.max(0,Math.min(100,hp+n));paint();
+ if(rescued){
+  notify('Última Ascua · 1 PV · Inmunidad al fuego durante 3 s');tone(730);save(true)
+ }else if(n<0&&fire&&cause!=='Fuego')wear(worn(z,8));
  if(hp<prev){
   hurt=10;timer=0;
   ui('hud').firstChild.classList.add('damage');
@@ -176,7 +181,7 @@ function changeHP(n,cause='Inanición'){
 function spend(n){food=Math.max(0,food-n);paint()}
 function step(dt,moving,running){
  clock+=dt;auto+=dt;
- spend(dt*(vaultAffliction(0)?2:1)/(running?(food<=40?6:8):moving?20:60));
+ spend(dt*(running&&cave&&worn(z,3)?.k==='explorerBoots'?.85:1)*(vaultAffliction(0)?2:1)/(running?(food<=40?6:8):moving?20:60));
  hurt=Math.max(0,hurt-dt);
  if(food===0){
   starve+=dt;
@@ -234,7 +239,7 @@ function surroundings(dt){
  ui('pan').hidden=true;
  if(burning()&&!run.shield){
   run.fire+=dt;
-  if(run.fire>=1){run.fire-=1;if(!run.shield)fireRune();changeHP(-5*(1-gearStats(kitKeys()).fire/100),'Fuego');if(!hp)return}
+  if(run.fire>=1){run.fire-=1;if(!run.shield)fireRune();changeHP(-5*(1-gearStats(kitKeys()).fire/100),'Fuego',true);if(!hp)return}
  }else run.fire=0;
  const hint=run.shield?'Protección · '+Math.ceil(run.shield)+' s':burning()?'¡Fuego! Sal de las llamas':run.cook?'Cocinando…':food===0?'Inanición · Come ahora':food<=20?'Hambre crítica · F para comer':hp<=20?'Vida crítica':'';
  if(hint!==warning){ui('danger').textContent=warning=hint}
@@ -373,7 +378,7 @@ function seasons(dt){
  if(fireDistance()<=66)txt=burning()?'Fuego · −5 de vida/s':'Fogata · E para cocinar';
  if(nearestPack()>=0)txt='Mochila · E para recuperar';
  if(riverNear()&&!cast)txt='P · Pescar o abrir el álbum';const station=nearestSite(),pickup=z.floor.find(a=>a.caveId===cave?.id&&distanceTo(a)<52);
- if(station)txt='E · '+names[station.k];
+ if(station)txt='E · '+(station.k==='reinforcedChest'?station.name+' · '+station.slots.filter(Boolean).length+'/30'+(station.slots.every(Boolean)?' · Lleno':''):names[station.k]);
  if(pickup)txt='E · Recoger '+names[pickup.o.k];
  if(nearestPack()>=0)txt='Mochila · E para recuperar';
  const animal=wildlife&&nearbyPets()[0];
@@ -505,7 +510,7 @@ for(const [k,[name,cost,width,height,depth]] of Object.entries(works)){
  descriptions[k]='Coloca desde la mochila y pulsa E para gestionar pedidos.'
 }
 for(const [k,[name,site,cost,num,time]] of Object.entries(metalJobs))descriptions[k]=names[site]+' · '+time+' s · '+Object.entries(cost).map(([m,n])=>n+' '+names[m]).join(' + ')+' → '+num+' '+name;
-descriptions.mineCompass='Eco del explorador · Equípala en el cinturón. Bajo tierra indica salas a 10 casillas y vibra cerca de secretos.';
+descriptions.mineCompass='Eco del explorador · Equípala en el cinturón. Pulsa su icono para alternar exploración, retorno y descenso descubierto. Alcance de 10 casillas. Aro dorado cerca de secretos.';
 descriptions.reinforcedChest='30 espacios · Deposita similares y protege favoritos con clic derecho.';
 descriptions.minePlan='Estúdialo en la mochila para obtener 25 puntos de conocimiento.';
 descriptions.ancientKey='Botín de cueva. Abre un cofre antiguo.';
@@ -537,13 +542,15 @@ let wardenGround,shrine,ruins,blocks,chant=0;
 let z,scene,selected=0,hand,placing,ghost,hitBar,halo,sprites=[],artMap={},audioCtx,callbacks=[],ticks=0,hold=null;
 const {tone,soundscape}=createAudio(()=>audioCtx,()=>z,()=>clock,()=>player);
 const sum=(a,k)=>a.reduce((n,o)=>n+(o?.k===k?o.n:0),0);
-const cap=k=>relicStack(z,baseCap(k));
+const mineralKeys=new Set(ores.map(o=>o[0]));
+const cap=(k,bagSlot=true)=>relicStack(z,baseCap(k))+(bagSlot&&z.slots.length===45&&mineralKeys.has(k)?6:0);
+const positionLock=(a,i)=>a===z.slots&&a.length===45&&z.bagLocks?.[i]===true;
 const baseCap=k=>['torch','resinTorch'].includes(k)?16:limits[k]?1:stations.includes(k)?5:foods[k]||k==='rope'?32:64;
 const tool=o=>o&&limits[o.k];
-const pieces=(o)=>isLamp(o.k)&&o.life<limits[o.k]?1:cap(o.k);
-function insert(a,o){
- for(let b of a)if(!o.worn&&!b?.worn&&!!o.favorite===!!b?.favorite&&b?.k===o.k&&b.life===o.life&&o.n){let n=Math.min(o.n,Math.max(0,pieces(b)-b.n));o.n-=n;b.n+=n}
- while(o.n&&a.includes(null)){let n=Math.min(o.n,pieces(o));a[a.indexOf(null)]={...o,n};o.n-=n}
+const pieces=(o,bagSlot=true)=>isLamp(o.k)&&o.life<limits[o.k]?1:cap(o.k,bagSlot);
+function insert(a,o,bagSlot=a===z.slots){
+ for(let b of a)if(!o.worn&&!b?.worn&&!!o.favorite===!!b?.favorite&&b?.k===o.k&&b.life===o.life&&o.n){let n=Math.min(o.n,Math.max(0,pieces(b,bagSlot)-b.n));o.n-=n;b.n+=n}
+ while(o.n&&a.includes(null)){let n=Math.min(o.n,pieces(o,bagSlot));a[a.indexOf(null)]={...o,n};o.n-=n}
  return o.n
 }
 function drop(o,x=player?.x||restored.x||450,y=player?.y||restored.y||280){if(o.n){const obj={x,y,o:{...o}};if(cave){obj.caveId=cave.id;caveBag(obj)}z.floor.push(obj);if(scene)worldObjects()}}
@@ -582,7 +589,7 @@ function init3(){bag={...defaults,...bag};
   z.initialized=true;
   for(const k of Object.keys(bag))if(bag[k]){track(k,bag[k],product[k]?'make':'find');if(k==='axe'||k==='pickaxe'||k==='workbench')z.tech=[0,1,3,4]}
  }
- selected=z.sel||0;sync();loadKit(z,equipped);recount();migrateOrders();goalsTick();
+ selected=z.sel||0;sync();loadKit(z,equipped);recount();migrateOrders();migrateExpedition(z);goalsTick();
 }
 const label=o=>names[o.k]+' × '+o.n+(isLamp(o.k)?' · '+lampTime(o):tool(o)?' · '+Math.ceil(o.life)+' / '+tool(o):'');
 function tile(o,i,selected=false){
@@ -603,8 +610,12 @@ function draw3(){
  ui('belt').innerHTML=z.hot.map((k,i)=>tile(hotItem(i),i,selected===i).replace('title=', 'data-number="'+(i+1)+'" title=')).join('');
  ui('belt').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>selectHot(i));
  if(z.compass){
-  const pin=document.createElement('button');pin.className='cell wearing';pin.title='Brújula · Guardar en mochila';pin.innerHTML=icon('mineCompass');
-  pin.onclick=()=>{if(!inMenu())removeCompass()};ui('belt').append(pin)
+  const pin=document.createElement('button');pin.className='cell wearing';pin.title='Brújula · '+(compassModes[z.compassMode]||compassModes[0])+' · Clic para cambiar modo · Guarda desde la mochila';pin.innerHTML=icon('mineCompass');
+  pin.onclick=()=>{
+   if(inMenu())return;
+   z.compassMode=((z.compassMode||0)+1)%3;
+   persist();say('Brújula · '+compassModes[z.compassMode]+(cave?'':' · Solo en minas'));if(cave)cave.guideState=null
+  };ui('belt').append(pin)
  }
  goalsTick();paint()
 }
@@ -654,6 +665,7 @@ function openInventory(i=0){if(frontMenu)return;
  if(lamps[k].recharge&&o.life<limits[k])side+=B('Recargar · 1 carbón vegetal + 1 resina',()=>{
  if(pay({coal:1,wax:1})){o.life=limits[k];persist();openInventory(i)}
  },'green',!can({coal:1,wax:1}));
+ if(k==='mineLamp'&&o.life<limits[k])side+=partialButtons(o,()=>z.slots[i]===o,()=>openInventory(i));
  if(cave&&o.life&&!o.worn&&!o.favorite)side+=B('Instalar aquí',()=>{installLamp(o);closeModal()})
  }else if(tool(o))side+='<p>'+Math.ceil(o.life)+' / '+tool(o)+' usos</p>';
  if(k==='minePlan')side+=B('Estudiar · +25 PC',()=>{
@@ -671,39 +683,55 @@ function openInventory(i=0){if(frontMenu)return;
  },'green',!!z.compass);
  side+=B('Soltar',()=>{discard(i);openInventory(i)})+(k==='mineCompass'?'':'<h4>Asignar al cinturón</h4>'+z.hot.map((_,j)=>B(j+1,()=>{z.hot[j]=k;persist();openInventory(i)},z.hot[j]===k?'green':'')).join(''))
  }
+ if(a.length===45)side+=B(positionLock(a,i)?'Desbloquear posición':'Fijar posición',()=>{
+  z.bagLocks??={};z.bagLocks[i]=!positionLock(a,i);persist();openInventory(i)
+ })+'<small>Fija la casilla al ordenar y arrastrar. Minerales · +10 % de apilamiento.</small>';
  page(icon('bag')+' MOCHILA · '+a.filter(Boolean).length+'/'+a.length,'<div class="split"><div>'+B('Mejoras',()=>packMenu())+B('Personaje · U',()=>character())+planButton()+(z.compass?B(icon('mineCompass')+' Guardar brújula',()=>{if(removeCompass())openInventory()},'',!a.includes(null)):'')+'<div class="bagScroll"><div class="leatherPack"><canvas width="225" height="'+(185+(a.length/5-3)*35)+'"></canvas><strong>'+packs[sizes.indexOf(a.length)][0]+'</strong>'+grid(a,'personal',i)+'</div></div>'+B('Ordenar',()=>{sortBag(a);persist();openInventory(0)})+'<small> Arrastra para mover.</small></div><section>'+side+'</section></div>');
  drawPack(card.querySelector('.leatherPack canvas').getContext('2d'));
  bindGrid('personal',a,i=>openInventory(i),()=>openInventory(i))
 }
 function discard(i){const o=z.slots[i];if(!o)return;delete o.worn;drop(o);z.slots[i]=null;persist()}
-function sortBag(a){
+function sortBag(a,mode=0){
  const group=k=>foods[k]?1:stations.includes(k)?2:infoTool(k)?3:tool({k})?4:0;
- const all=a.filter(Boolean).sort((a,b)=>group(a.k)-group(b.k)||names[a.k].localeCompare(names[b.k]));
- const trial=a.map(()=>null);
- if(all.some(o=>insert(trial,{...o})))a.splice(0,a.length,...all,...Array(a.length-all.length).fill(null));
- else a.splice(0,a.length,...trial)
+ const rank=k=>{
+  const idx=expeditionKeys.indexOf(k);
+  if(idx>=0)return idx===8?4:1+Math.floor(idx/3);
+  const ore=ores.findIndex(o=>o[0]===k);
+  return ore>=0?[0,0,0,1,2,2,3,4][ore]:Math.min(4,Math.floor((infoTool(k)?.t||0)/2))
+ };
+ arrangeStorage(a,i=>positionLock(a,i),(u,v)=>(mode===1?v.n-u.n:mode===2?rank(v.k)-rank(u.k):group(u.k)-group(v.k))||names[u.k].localeCompare(names[v.k]),(trial,o)=>insert(trial,o,a===z.slots))
 }
 let dragging;
 function bindGrid(id,a,click,redraw){
  ui(id).querySelectorAll('button').forEach((b,i)=>{
+ if(positionLock(a,i)){b.style.outline='2px solid #fdb84b';b.title+=' · Posición fija';b.draggable=false}
  b.onclick=e=>click(i,e);b.oncontextmenu=e=>{e.preventDefault();click(i,e)};
  b.ondragstart=e=>{dragging={a,i};e.dataTransfer.setData('text/plain',i)};
  b.ondragover=e=>e.preventDefault();b.ondragend=()=>dragging=null;
  b.ondrop=e=>{e.preventDefault();if(!dragging)return;
  const {a:from,i:j}=dragging;dragging=null;
- if(a===from&&i===j)return;
+ if(a===from&&i===j||positionLock(a,i)||positionLock(from,j))return;
  const o=from[j],p=a[i];if(!o)return;
- if(p&&!o.worn&&!p.worn&&!!o.favorite===!!p.favorite&&p.k===o.k&&o.life===p.life&&p.n<pieces(p)){const n=Math.min(o.n,pieces(p)-p.n);p.n+=n;o.n-=n;if(!o.n)from[j]=null}
- else {if(from!==a){delete o.worn;if(p)delete p.worn} [from[j],a[i]]=[p,o]}
+ if(p&&!o.worn&&!p.worn&&!!o.favorite===!!p.favorite&&p.k===o.k&&o.life===p.life&&p.n<pieces(p,a===z.slots)){const n=Math.min(o.n,pieces(p,a===z.slots)-p.n);p.n+=n;o.n-=n;if(!o.n)from[j]=null}
+ else {if(from!==a){if(o.n>pieces(o,a===z.slots)||p&&p.n>pieces(p,from===z.slots))return notify('La pila supera la capacidad de destino. Usa clic para dividirla.');delete o.worn;if(p)delete p.worn} [from[j],a[i]]=[p,o]}
  persist();redraw()}
  })
 }
 function chest(s){
  function move(a,i,b){const o=a[i];if(o){const copy={...o,worn:false};if(!insert(b,copy))a[i]=null;else o.n=copy.n}}
- if(s.k==='reinforcedChest')return storageUI({s,z,icon,page,B,grid,bindGrid,move,sortBag,persist,take,insert});
+ if(s.k==='reinforcedChest')return storageUI({s,z,icon,page,B,grid,bindGrid,move,sortBag,persist,take,insert,refresh:()=>worldObjects()});
  const view=()=>{persist();chest(s)};
  page(icon('chest')+' '+s.name,'<div class="split"><section><h3>Mochila</h3>'+grid(z.slots,'left')+'</section><section><h3>Cofre</h3>'+grid(s.slots,'right')+'</section></div><p>Clic o Mayús + clic para transferir. Arrastra para intercambiar.</p>'+
  B('Ordenar',()=>{sortBag(s.slots);view()})+B('Transferir materiales',()=>{z.slots.forEach((o,i)=>{if(o&&!tool(o)&&!foods[o.k]&&!stations.includes(o.k))move(z.slots,i,s.slots)});view()},'green')+
+ B('Mejorar · Intercambiar por cofre reforzado',()=>{
+  const cam=scene.cameras.main,prev=placing;
+  placing={k:'reinforcedChest',moving:s};
+  const {ok,reason}=locationAt({x:s.x-cam.scrollX,y:s.y-cam.scrollY-siteSize.reinforcedChest.depth/2});
+  placing=prev;
+  if(!ok)return notify('Hace falta más espacio · '+reason);
+  if(!exchangeChest(s,z.slots,(a,o)=>insert(a,o,true)))return notify('Libera espacio para recuperar el cofre anterior');
+  worldObjects();view()
+ },'green',s.fixed||!z.slots.some(o=>o?.k==='reinforcedChest'&&!o.favorite))+
  B('Renombrar',()=>{let n=prompt('Nombre del cofre',s.name);if(n?.trim())s.name=n.replace(/[^\p{L}\d _-]/gu,'').slice(0,20)||'Cofre';view()})+B('Recoger',()=>take(s),'',s.slots.some(Boolean)));
  bindGrid('left',z.slots,i=>{move(z.slots,i,s.slots);view()},view);bindGrid('right',s.slots,i=>{move(s.slots,i,z.slots);view()},view)
 }
@@ -737,13 +765,17 @@ function migrateOrders(){
 function hammerActive(item){
  const h=worn(z,4);return h?.k==='heavyHammer'&&h!==item
 }
+function repairDuration(a,n){
+ return serviceSeconds(n,hammerActive(a),worn(z,9)?.k==='digGloves')
+}
+function repairLabel(a,n){return +(repairDuration(a,n)*relicTime(z)).toFixed(2)+' s'}
 function repairNote(item,cost){
  if(!hammerActive(item))return '';
- return '<div style="color:#ffe9a1;background:#402a28;padding:5px">'+icon('heavyHammer')+' Maestro del taller · 20 %<br>'+
+ return '<div style="color:#ffe9a1;background:#402a28;padding:5px">'+icon('heavyHammer')+' Maestro del taller · +'+(worn(z,9)?.k==='digGloves'?20:15)+' % de velocidad en estación<br>'+
  Object.entries(cost).map(([k,n])=>{
   const prev=z.repairBank?.[k]||0;
-  return names[k]+' · '+prev+'/5 acumulados · Aportas '+n
- }).join('<br>')+'<br>Recuperas 1 de cada 5 al terminar.</div>'
+  return names[k]+' · '+prev+'/5 acumulados · Pagas '+n+' · Retorno estimado '+Math.floor((prev+n)/5)
+ }).join('<br>')+'<br>Pagas al iniciar. Recuperas 1 de cada 5 al terminar, según el orden de entrega.</div>'
 }
 function hammerReward(cost,stock){
  const back=repairCredit(z,cost),summary=Object.entries(back);
@@ -762,12 +794,13 @@ function service(s,i,a,cost,key,life,seconds,label){
  if(!s||carried()[i]!==a||queueFull(s))return say('Sin espacio en la cola');
  if(!pay(cost))return;
  const result={...a,k:key,life};delete result.worn;
+ if(['Reparación','Restauración'].includes(label))seconds=repairDuration(a,seconds);
  reserveService(s,a,cost,result,seconds,label);
  if(['Reparación','Restauración'].includes(label)&&hammerActive(a))s.work.orders.at(-1).rebate=true;
  if(hotWork(s.k)&&s.work.automatic){autoFuel(s.work,bag);sync()}
  removeCarried(i);
  if(a.worn&&partOf(a.k)===4)z.combat.weapon='fists';
- persist();workshop(s,'',1,true,label+' en cola · '+seconds+' s')
+ persist();workshop(s,'',1,true,label+' en cola · '+ +(seconds*relicTime(z)).toFixed(2)+' s')
 }
 
 
@@ -839,12 +872,12 @@ function toolBench(i){
    },'green',!near(site)||queueFull(near(site))||!can(price))+(near(site)?'':'Acércate a '+names[site])+ '</section>'
  }else upgrade='<section><h3>'+(m.exclusive?'Plano técnico':'Nivel máximo · Ascua')+'</h3><div class="toolHero">'+icon(a.k)+'</div>'+m.bonus+'</section>';
  const repairs='<section class="repairNote"><h3>Ficha de taller</h3>'+meter(a.life)+
- '<b>Reparación rápida · '+(near('workbench')?'Mesa':'Martillo')+'</b>'+meter(fast)+repairNote(a,cost)+needs(cost)+B(near('workbench')?'Reparar en mesa · 3 s':'Reparar',()=>{
+ '<b>Reparación rápida · '+(near('workbench')?'Mesa':'Martillo')+'</b>'+meter(fast)+repairNote(a,cost)+needs(cost)+B(near('workbench')?'Reparar en mesa · '+repairLabel(a,3):'Reparar',()=>{
   if(near('workbench'))return service(near('workbench'),i,a,cost,a.k,fast,3,'Reparación');
   if(a!==carried()[i]||!hammer||!pay(cost))return;
   a.life=fast;if(hammerActive(a))hammerReward(cost);wear(hammer);finish()
  },'green',(near('workbench')?queueFull(near('workbench')):!hammer)||a.life>=max||!can(cost))+
- '<hr><b>Restauración completa · Yunque</b>'+meter(max)+(a.life<max?repairNote(a,fullCost)+needs(fullCost):'')+B('Restaurar · 4 s',()=>{
+ '<hr><b>Restauración completa · Yunque</b>'+meter(max)+(a.life<max?repairNote(a,fullCost)+needs(fullCost):'')+B('Restaurar · '+repairLabel(a,4),()=>{
   service(anvil,i,a,fullCost,a.k,max,4,'Restauración')
  },'green',!anvil||queueFull(anvil)||a.life>=max||!can(fullCost))+'</section>';
  page('TALLER · '+m.name,carried().map((o,j)=>tool(o)&&!isLamp(o.k)?B('<span title="'+names[o.k]+'">'+icon(o.k)+'</span>',()=>repair(j),j===i?'green':''):'').join('')+
@@ -863,7 +896,7 @@ function repair(i){
  const possible=!!repairSite||!!bestTool(carried(),['hammer'],0,a);
  const [mat,n]=Object.entries(product[k]?.[1]||stationJobs[k][2]).sort((a,b)=>b[1]-a[1])[0],num=Math.max(1,Math.round(n/4));
  page('FICHA DE TALLER · '+names[k],carried().map((b,j)=>tool(b)&&!isLamp(b.k)?B(icon(b.k),()=>repair(j),j===i?'green':''):'').join('')+
- '<div class="split"><section><h3>Reparar</h3>'+a.life+' → '+Math.min(max,a.life+max/2)+' / '+max+repairNote(a,cost)+needs(cost)+B(repairSite?'Reparar +50 % · 3 s':'Reparar +50 %',()=>{
+ '<div class="split"><section><h3>Reparar</h3>'+a.life+' → '+Math.min(max,a.life+max/2)+' / '+max+repairNote(a,cost)+needs(cost)+B(repairSite?'Reparar +50 % · '+repairLabel(a,3):'Reparar +50 %',()=>{
  if(repairSite)return service(repairSite,i,a,cost,k,Math.min(max,a.life+max/2),3,'Reparación');
  if(!pay(cost))return;a.life=Math.min(max,a.life+max/2);
  if(hammerActive(a))hammerReward(cost);if(!repairSite)wear(bestTool(carried(),['hammer'],0,a));
@@ -1070,7 +1103,7 @@ function workshop(s,key='',n=1,detail=false,msg=''){
  '<div>'+active+'<div class="workTrack"><i id="jobBar" style="width:'+100*progress+'%"></i></div><strong id="jobTime"></strong></div>'+
  '<div class="outbox">'+(output||'Depósito vacío')+'<br>'+B('Recoger todo',collectAll,'green',!output)+'</div></div>';
  const recipe='<section class="spec"><h3>'+icon(key)+' '+title+' ×'+yieldN*n+'</h3>'+needs(cost,n)+
- '<small>'+Number((secs*n*relicTime(z)/speed).toFixed(1))+' s · '+(fire?'Carga para '+'<span id="yieldFuel">'+Math.floor(w.heat*speed/(rate*secs))*yieldN+'</span> uds. de esta receta':'Sin combustible')+'</small><br>'+
+ '<small>'+Number((secs*n*relicTime(z)/speed).toFixed(1))+' s · '+(fire?'Calor necesario · '+ +(secs*n*rate/speed).toFixed(2)+' · Carga para '+'<span id="yieldFuel">'+Math.floor(w.heat*speed/(rate*secs))*yieldN+'</span> uds. de esta receta':'Sin combustible')+'</small><br>'+
  (lock?'<p>'+lock+'</p>':'')+(single?[]:[1,5,10,max]).map((m,i)=>B(i===3?'Máx. '+max:'×'+m,()=>workshop(s,key,m,detail),m===n?'green':'',!m)).join('')+
  B(known(tech)?'Encolar ×'+n:'Investiga '+research[tech][0],queue,'green',!known(tech)||max<n||w.orders.length>=limit)+
  (fire?B(icon('coal')+' Combustible',fuel):'')+(s.k==='furnace'?B('Aleaciones',()=>smithBook(()=>reopen())):'')+
@@ -1147,6 +1180,10 @@ function workVisual(dt){
  const beat=workBeat>=1;if(beat)workBeat=0;
  workPose=Math.max(0,workPose-dt);
  for(const s of [...localSites,z.camp]){
+  if(!cave&&s.k==='reinforcedChest'){
+   g.fillStyle(0x180f22).fillRect(s.x-10,s.y-62,20,7).fillStyle(chestDye(s)[1]).fillRect(s.x-9,s.y-61,18,5);
+   if(s.slots.every(Boolean))g.fillStyle(0xff5646).fillRect(s.x-9,s.y-55,18,3)
+  }
   if(!s.work)continue;
   const w=smithState(s),state=workState(s),{x,y}=s,h=siteSize[s.k].height;
   const live=state==='Trabajando',burn=hotWork(s.k)&&(live||w.heat>0);
@@ -1546,7 +1583,7 @@ function wardrobe(){
 }
 let portraitTimer,turnHero=0,bootTime=0;
 const kitKeys=()=>parts.map((_,i)=>worn(z,i)?.k||'');
-const visualKit=keys=>[...keys.map((k,i)=>z.hidden[i]?(i===6?'hidden':''):k),keys[5]==='mineLamp'&&worn(z,5)?.life<=300,!!cave,!!z.reduceFX||z.quality===0,z.slots.length===45];
+const visualKit=keys=>[...keys.map((k,i)=>z.hidden[i]?(i===6?'hidden':''):k),keys[5]==='mineLamp'&&worn(z,5)?.life<=450,!!cave,!!z.reduceFX||z.quality===0,z.slots.length===45];
 function equipSlot(i,o){
  if(z.equipment[i]&&(!o||o.n>1)&&!z.slots.includes(null))return 'Mochila llena. Libera una casilla para guardar '+names[z.equipment[i].k]+'.';
  if(!dress(z,i,o))return 'Pieza incompatible o rota.';
@@ -1600,7 +1637,7 @@ function reserveRecipe(w,k,n,cost,seconds){
   w.orders.push({k,n,left:seconds,base,cost:materials})
  }else{
   if(!pay(cost,n))return false;
-  w.orders.push({k,n,left:seconds})
+  w.orders.push({k,n,left:seconds,cost:{...cost}})
  }
  return true
 }
@@ -1612,7 +1649,7 @@ function enqueueExpedition(i){
  persist();
  workshop(site,expeditionKeys[i],1,false,hotWork(site.k)&&!w.heat?'Añade combustible para iniciar el pedido.':'Pedido añadido')
 }
-const planContext={
+const planContext={get made(){return expeditionKeys.filter(k=>z.stats[k]>0).length},
  get sonarKey(){return sonarKey()},
  icon,reason:planReason,near:i=>!!planStation(i),
  seconds(i){
@@ -1723,10 +1760,13 @@ function character(slot=-1,index=-1,msg=''){
  stats.map(([name,v,unit],i)=>{const next=after[i][1],diff=next-v;return '<div class="statLine">'+name+'<b>'+v+unit+(preview?'<span style="color:'+(diff>0?'#a2ed6c':diff<0?'#ff8373':'#fff')+'"> → '+next+unit+'</span>':'')+'</b></div>'}).join('');
  if(item){
   info+='<div class="folioNote"><b>'+icon(item.k)+names[item.k]+'</b><br>'+(descriptions[item.k]||usage(item.k))+(isLamp(item.k)?'<br>Luz · '+lampTime(item):tool(item)?'<br>Durabilidad · '+Math.ceil(item.life)+' / '+tool(item):'')+'</div>';
+  if(item.k==='runeCharm')info+='<div class="folioNote">Última Ascua · '+(z.emberReady>clock?'Recarga '+Math.ceil(z.emberReady-clock)+' s':item.life<limits.runeCharm*.15?'Durabilidad insuficiente':'Lista')+' · Sobrevive al fuego con 1 PV y 3 s de inmunidad. Consume 15 % de durabilidad. Recarga en 10 min.</div>';
+  if(item.k==='digGloves')info+='<small>Ahorro total · '+(z.wearSaved||0).toFixed(2)+' usos</small>';
   if(slot>=0)info+=B(preview?'Equipar':'Desequipar',()=>character(slot,-1,equipSlot(slot,preview?item:null)),'green',preview&&!item.life);
   if(!preview&&lamps[item.k]?.recharge&&item.life<limits[item.k])info+=B('Recargar · 1 carbón vegetal + 1 resina',()=>{
    if(z.equipment[5]===item&&pay(lamps[item.k].recharge)){item.life=limits[item.k];z.lit=true;persist();character(5)}
   },'green',!can(lamps[item.k].recharge));
+  if(!preview&&item.k==='mineLamp'&&item.life<limits[item.k])info+=partialButtons(item,()=>z.equipment[5]===item,()=>{z.lit=true;character(5)});
   if(tool(item)&&!isLamp(item.k))info+=B('Taller',()=>repair(carried().indexOf(item)));
  }else if(slot>=0){
   const k=['helm','armor','pants','boots','sword','shield','cape','ring','charm','digGloves'][slot];
@@ -1734,7 +1774,7 @@ function character(slot=-1,index=-1,msg=''){
  }
  const portrait='<div class="avatar"><div class="sparks"></div><canvas width="88" height="88"></canvas><div class="rotate"><button id="spinL" aria-label="Girar a la izquierda">◀</button><b>'+outfits[z.look]+'</b><button id="spinR" aria-label="Girar a la derecha">▶</button></div>'+'<div class="accessoryPair">'+cell(8)+cell(9)+'</div></div>';
  page('PERSONAJE · '+outfits[z.look],'<div class="gearLayout"><div class="doll"><div>'+[0,1,2,3].map(cell).join('')+'</div>'+portrait+'<div>'+[4,5,6,7].map(cell).join('')+'</div></div><section class="readout">'+info+'</section><div class="kitBag"><b>'+icon('pack'+sizes.indexOf(z.slots.length))+' Mochila · '+z.slots.filter(Boolean).length+'/'+z.slots.length+'</b>'+grid(z.slots,'kitBag',index)+'<small>El equipo no ocupa espacio. Haz doble clic para equipar.</small></div></div>'+
- '<div class="kitMsg" role="status">'+(msg||z.equipment.filter(o=>o?.worn&&o.life<=limits[o.k]*(o.k==='mineLamp'?.1:.15)).map(o=>names[o.k]+(isLamp(o.k)?' · Poca luz':' · Reparar pronto')).join(' · '))+'</div>'+
+ '<div class="kitMsg" role="status">'+(msg||z.equipment.filter(o=>o?.worn&&o.life<=limits[o.k]*.15).map(o=>names[o.k]+(isLamp(o.k)?' · Poca luz':' · Reparar pronto')).join(' · '))+'</div>'+
  '<div class="hideKit">'+[[0,'Casco'],[1,'Armadura'],[6,'Capa']].map(([i,n])=>'<label><input data-hide="'+i+'" type="checkbox" '+(z.hidden[i]?'':'checked')+'> '+n+'</label>').join('')+'</div>'+
  '<div class="kitNav">'+B('Equipo',()=>character(),'green')+B('Reliquias · '+z.relics.found.filter(Boolean).length+'/7'+(z.relics.unread.some(Boolean)?' ✦':''),openRelics)+planButton()+B('Apariencia',wardrobe)+B('Mochila',()=>openInventory())+B('Mejoras',()=>packMenu())+B('Combate',combatMenu)+'</div>','forge');
  const canvas=card.querySelector('.avatar canvas'),ctx=canvas.getContext('2d');
@@ -1964,13 +2004,14 @@ function battleTick(dt){
   }
   if(plan.action==='hit'||plan.damage){
    if(!guardian)strikeSound(extra?5:2);
-   if((plan.connect||plan.damage)&&!grace&&!run.shield){
+   const fire=guardian&&plan.damageType==='fire';
+   if((plan.connect||plan.damage)&&!grace&&!run.shield&&!(fire&&z.emberShield>clock)){
     const armor=worn(z,1),res=defend(plan.damage||def[2],guarding,guardTime,roll,armor,energy);
     if(res.damage){
-     const stats=gearStats(kitKeys()),fire=guardian&&[5,15].includes(plan.damage);
+     const stats=gearStats(kitKeys());
      res.damage=Math.max(1,Math.round((res.cost?res.damage/(armor?65:100):(plan.damage||def[2])/100)*(100-stats.def)*(fire?1-stats.fire/100:1)));
      if(fire)fireRune();
-     for(const i of fire?[0,2,6,8]:[0,2])wear(worn(z,i))
+     for(const i of fire?[0,2,6]:[0,2])wear(worn(z,i))
     }
     energy-=res.cost;
     if(res.cost&&!res.damage)fx.perfect(player.x+(facing===3?-15:15),player.y-19);
@@ -1979,7 +2020,7 @@ function battleTick(dt){
     if(res.cost){wear(itemReady('shield'));strikeSound(1);if(!res.damage){f.timer=2;if(guardian){f.phase='rest';f.combo=true;f.balls=[]}}}
     if(res.damage&&armor)wear(armor);
     if(res.result!=='Impacto')notify(res.result);
-    grace=.45;changeHP(-res.damage,def[0]);if(!hp)return;
+    grace=.45;changeHP(-res.damage,def[0],fire);if(!hp)return;
    }
   }
  }
@@ -2043,12 +2084,20 @@ function start3(s){
  draw3()
 }
 let lastTick=-1;
+function partialButtons(o,valid,refresh){
+ const label=lampTime({k:o.k,life:partialFuel(o)});
+ return B('Parcial · 1 carbón vegetal → '+label,()=>{
+  if(valid()&&o.life<limits[o.k]&&pay({coal:1})){
+   o.life=partialFuel(o);persist();refresh()
+  }
+ },'green',!can({coal:1}))
+}
 function lampHUD(){
  const obj=worn(z,5),el=ui('torch'),key=obj?.k;
  const active=z.lit&&isLamp(key);
  const text=active?(key==='emberLamp'?'Ascua':key==='mineLamp'?'Mina':key==='ironLamp'?'Farol':key==='resinTorch'?'Resina':'Luz')+' · '+lampTime(obj):'';
  if(el.textContent!==text)el.textContent=text;
- el.classList.toggle('lowLight',!!active&&obj.life<=limits[key]*(key==='mineLamp'?.1:.15))
+ el.classList.toggle('lowLight',!!active&&obj.life<=limits[key]*.15)
 }
 function updateLamps(dt){
  const obj=worn(z,5);
@@ -2056,7 +2105,7 @@ function updateLamps(dt){
  if(!isLamp(obj?.k))z.lit=false;
  if(z.lit){
  const event=burnLamp(obj,dt*relicLight(z));
- if(event==='low'){notify(names[obj.k]+(obj.k==='mineLamp'?' al 10 % · ':' al 15 % · ')+lampTime(obj));tone(340)}
+ if(event==='low'){notify(names[obj.k]+' al 15 % · '+lampTime(obj));tone(340)}
  if(event==='out'){
  z.lit=false;
  if(!lamps[obj.k].recharge)dockItem(z,5,null);
@@ -2492,34 +2541,37 @@ function pulseScan(){
  if(!ready||frontMenu||action||roll||swing||meal||!ui('side').hidden)return;
  const pick=worn(z,4);
  if(pick?.k!=='sonarPick')return say('Equipa el pico de sondeo en U');
- if(!startScan(z,clock,pick))return say(pick.life<2?'Repara el pico · Necesitas 2 usos':'Sondeo · '+Math.ceil(z.sonarUntil-clock)+' s');
+ if(!startScan(z,clock,pick))return say(pick.life<scanCost(z)?'Repara el pico · Necesitas '+scanCost(z)+' usos':'Sondeo · '+Math.ceil(z.sonarUntil-clock)+' s');
  const {x,y}=player;
  const targets=scanOres(resources,x,y,r=>{
   if(!cave)return true;
   const cell=Math.floor((r.y-oyC)/32)*cave.plan.w+Math.floor((r.x-oxC)/32);
-  return !cave.hidden.has(cell)
+  return !cave.hidden.has(cell)&&veinInSight(cave.plan.grid,x-oxC,y-oyC,r.x-oxC,r.y-oyC)
  });
  pulse={x,y,targets,cave,start:clock};
- tone(490,.28);persist();say(targets.length?'Vetas cercanas · '+targets.length:'Sin vetas a 8 casillas')
+ if(scanCost(z)<2)z.wearSaved=(z.wearSaved||0)+.3;
+ tone(targets.some(r=>r.ore>=4)?880:490,.28);persist();say(targets.length?'Vetas cercanas · '+targets.length:'Sin vetas a 9 casillas')
 }
 function drawSonar(g){
  const el=ui('sonarHud'),pick=worn(z,4),wait=Math.ceil((z.sonarUntil||0)-clock);
  el.hidden=pick?.k!=='sonarPick';
  if(!el.hidden){
-  const text=sonarKey()+' · '+(pick.life<2?'Reparar':wait>0?wait+' s':'Sondear');
+  const progress=wait>0?Math.max(0,Math.round((1-wait/(z.scanSpan||15))*360)):360;
+  const ring='<i style="display:inline-block;width:14px;height:14px;margin-right:4px;border-radius:50%;background:radial-gradient(#171529 42%,transparent 45%),conic-gradient(#8ffaff '+progress+'deg,#574455 0)"></i>';
+  const text=ring+sonarKey()+' · '+(pick.life<scanCost(z)?'Reparar':wait>0?wait+' s':'Sondear · '+scanCost(z))+(pulse&&pulse.cave===cave?' · '+pulse.targets.filter(r=>r.active).length+' vetas':'');
   if(el.dataset.text!==text){el.dataset.text=text;el.innerHTML=icon('sonarPick')+text}
  }
  if(!pulse)return;
  const t=clock-pulse.start;
- if(t>=4||t<0||pulse.cave!==cave){pulse=null;return}
+ if(t>=5||t<0||pulse.cave!==cave){pulse=null;return}
  const reduced=z.reduceFX||z.quality===0;
  if(!reduced)for(const delay of [0,.18,.36]){
   const f=(t-delay)/.94;
-  if(f>=0&&f<=1)g.lineStyle(3,0x57ebff,1-f).strokeCircle(pulse.x,pulse.y-6,f*256)
+  if(f>=0&&f<=1)g.lineStyle(3,0x57ebff,1-f).strokeCircle(pulse.x,pulse.y-6,f*288)
  }
  for(const r of pulse.targets)if(r.active){
   const w=deposits[r.tier][3];
-  g.lineStyle(3,0x54faff,reduced?1:.78+.21*Math.sin(t*7)).strokeCircle(r.x,r.y-w*.36,w*.58)
+  g.lineStyle(3,scanTint(r.ore),reduced?1:.78+.21*Math.sin(t*7)).strokeCircle(r.x,r.y-w*.36,w*.58)
  }
 }
 let shieldEnd=0;
@@ -2528,8 +2580,8 @@ function fireRune(){
 }
 function runeEffects(g){
  const x=player.x,y=player.y-22,reduced=z.reduceFX||z.quality===0;
- if(shieldEnd>clock&&shieldEnd-clock<=.52){
-  const radius=reduced?27:26+10*(1-(shieldEnd-clock)/.52);
+ if(z.emberShield>clock||(shieldEnd>clock&&shieldEnd-clock<=.52)){
+  const radius=reduced?27:z.emberShield>clock?31+3*Math.sin(clock*7):26+10*(1-(shieldEnd-clock)/.52);
   g.lineStyle(3,0xff9238,.9).strokeCircle(x,y,radius);
   for(let i=0;i<6;i++){
    const a=i*Math.PI/3+(reduced?0:clock);
@@ -2537,14 +2589,25 @@ function runeEffects(g){
   }
  }
  if(!cave||!z.compass)return;
- const {angle,secret}=compassReading(cave.features,player.x,player.y);
- if(angle===null&&!secret)return;
+ const guideMode=z.compassMode||0;
+ const {angle,secret,distance}=compassGuide(cave.features,cave.points,player.x,player.y,guideMode,p=>cave.seen.has(Math.floor((p.y-oyC)/32)*cave.plan.w+Math.floor((p.x-oxC)/32)));
+ const state=guideMode+'-'+(angle===null);
+ if(cave.guideState!==state){
+  cave.guideState=state;
+  if(angle===null)notify(compassModes[guideMode]+' · Sin objetivos conocidos a 10 casillas')
+ }
+ if(angle===null&&!secret&&!(cave.runeFlash>clock))return;
  const u=x+(secret&&!reduced?Math.round(Math.sin(clock*30)*3):0),v=y-50;
  g.fillStyle(0x142234,.94).fillCircle(u,v,15).lineStyle(2,secret?0xffb344:0x68f5fa).strokeCircle(u,v,15);
  if(secret)g.lineStyle(2,0xffbb50,.7).strokeCircle(u,v,19);
+ if(cave.runeFlash>clock&&!reduced)g.lineStyle(2,0xffd467,(cave.runeFlash-clock)/.75).strokeCircle(u,v,19+(clock-cave.runeFlash+.75)*32);
+ if(angle!==null){
+  const color=[0x53f6ff,0xa7ff82,0xe9b3ff][guideMode];
+  for(let j=0;j<3;j++)g.fillStyle(distance<=320-j*106?color:0x3b3649).fillRect(u-10+j*7,v+21,6,3)
+ }
  if(angle!==null){
   const a=Math.cos(angle),b=Math.sin(angle);
-  g.fillStyle(0x53f6ff).fillTriangle(u+13*a,v+13*b,u-5*a+5*b,v-5*b-5*a,u-5*a-5*b,v-5*b+5*a)
+  g.fillStyle([0x53f6ff,0xa7ff82,0xe9b3ff][guideMode]).fillTriangle(u+13*a,v+13*b,u-5*a+5*b,v-5*b-5*a,u-5*a-5*b,v-5*b+5*a)
  }
  g.fillStyle(0xffb344).fillCircle(u,v,3)
 }
@@ -2560,7 +2623,13 @@ function mineVisuals(){
   if(r.type!=='vein'||!r.active)continue;
   const cam=scene.cameras.main;if(r.x<cam.scrollX-60||r.x>cam.scrollX+960||r.y<cam.scrollY||r.y>cam.scrollY+650)continue;
   const w=deposits[r.tier][3],x=r.x,y=Math.round(r.y-w*.35);
-  if(z.quality!==0&&r.ore!==2&&(r.tier===3||r.ore>=4||Math.sin(clock*2+x)>.8)){
+  if(cave&&z.lit&&worn(z,5)?.k==='mineLamp'&&Math.hypot(player.x-x,player.y-r.y)<198&&
+     !cave.hidden.has(Math.floor((r.y-oyC)/32)*cave.plan.w+Math.floor((x-oxC)/32))&&
+     veinInSight(cave.plan.grid,player.x-oxC,player.y-oyC,x-oxC,r.y-oyC)){
+   const h=z.reduceFX||!z.quality?3:Math.round(4+2*Math.sin(clock*4+x));
+   g.fillStyle(0xffe487).fillRect(x-h,y-1,h*2,2).fillRect(x-1,y-h,2,h*2)
+  }
+  if(z.quality!==0&&!z.reduceFX&&r.ore!==2&&(r.tier===3||r.ore>=4||Math.sin(clock*2+x)>.8)){
    const l=Math.round(2+2*Math.sin(clock*5+x));
    for(const sign of [-1,1]){
     const u=Math.round(x+sign*w*.31),v=y+sign*6;
@@ -2601,6 +2670,10 @@ function strikeVein(r){
  for(let j=0;j<10;j++){
   const p=scene.add.rectangle(x,y,4,4,j%2?color:good?0xffdd58:0xc9b9a7).setDepth(705);
   scene.tweens.add({targets:p,x:x+Math.cos(j*2.4)*34,y:y-12+Math.sin(j*2.4)*26,alpha:0,duration:330,onComplete:()=>p.destroy()})
+ }
+ if(worn(z,9)?.k==='digGloves'&&!z.reduceFX&&z.quality){
+  const fleck=scene.add.rectangle(player.x+10,player.y-17,5,5,0x77ffc9).setDepth(705);
+  scene.tweens.add({targets:fleck,y:player.y-34,angle:90,alpha:0,duration:350,onComplete:()=>fleck.destroy()})
  }
  if(good){
   const label=scene.add.text(x,y-40,'¡Perfecto! ×2',{fontFamily:'monospace',fontSize:'16px',color:'#ffdf52',stroke:'#251329',strokeThickness:4}).setOrigin(.5).setDepth(706);
@@ -2739,7 +2812,7 @@ function hitWall(p){
  p.r.open=true;p.active=false;hold=null;p.block.body.enable=false;p.cover?.clear();
  if(p.i)for(const k of p.w.cells)cave.hidden.delete(k);
  for(let j=-1;j<=1;j++)cave.plan.grid[p.w.y][p.w.x+j]=1;
- if(p.dest){p.dest.locked=false;p.dest.img.setVisible(true)}
+ if(p.dest){p.dest.locked=false;p.dest.img.setVisible(true);if(z.compass)cave.runeFlash=clock+.75}
  notify(['Atajo abierto','Galería olvidada','Santuario secreto'][p.i])
  }else p.start=clock+.18;
  drawGate(p);persist()
@@ -3535,7 +3608,12 @@ function animateHarvest(delta){
    impacts.splice(i,1);
    for(const [k,n] of Object.entries(items))bag[k]+=n;
    say(Object.entries(items).map(([k,n])=>'+'+n+' '+names[k]).join(' · '));
-   releaseEffect(e);renderBag();receive(items);save()
+   releaseEffect(e);renderBag();receive(items);
+   if(z.slots.length===45){
+    const free=z.slots.filter(o=>!o).length;
+    notify((free<=4?'Mochila casi llena · ':'Expedición · ')+(free?free+' espacios libres':'Sin espacio'))
+   }
+   save()
   }
  }
 }
@@ -3579,7 +3657,7 @@ function update(time,delta){
  mineVisuals();if(!cave)natureTick(delta);animateHarvest(delta);seasons(delta/1000);surroundings(delta/1000);if(!hp)return;
  tickFishing(delta/1000);if(cast||inMenu()){player.body.setVelocity(0,0);step(delta/1000,false,false);return}
  if(meal){showGear();chew(delta);step(delta/1000,false,false);return}
- elapsed+=delta*(action?1+(infoTool(handTool)?.speed||0)/100:1);
+ elapsed+=delta*(action?.type==='vein'&&worn(z,9)?.k==='digGloves'?1.08:1)*(action?1+(infoTool(handTool)?.speed||0)/100:1);
  let vx=0,vy=0;
  if(action){
   // Un solo impacto por acción. La entrega se anima por separado.
@@ -3599,7 +3677,7 @@ function update(time,delta){
  if(!hp)return;
  if((vx||vy)&&worn(z,3)&&(bootTime+=delta/1000)>=20){bootTime=0;wear(worn(z,3))}
  const rough=!!cave&&cave.features.some(f=>f.barrier&&f.r.open&&roomDist(f)<36);
- const speed=(rough?.95:1)*(vaultAffliction(1)?.75:1)*(worn(z,3)?.k==='boots'?1.1:1)*expeditionSpeed(z,!!cave,rough)*(hp<=20?.8:hp<=40?.9:1)*(mode===2?settings.runSpeed:settings.walkSpeed)/(Math.hypot(vx,vy)||1);
+ const speed=(rough&&worn(z,3)?.k!=='explorerBoots'?.95:1)*(vaultAffliction(1)?.75:1)*(worn(z,3)?.k==='boots'?1.1:1)*expeditionSpeed(z,!!cave,rough)*(hp<=20?.8:hp<=40?.9:1)*(mode===2?settings.runSpeed:settings.walkSpeed)/(Math.hypot(vx,vy)||1);
  if(roll)player.body.setVelocity(rollDir[0]*330,rollDir[1]*330);
  else player.body.setVelocity(vx*speed*(guarding?.5:1),vy*speed*(guarding?.5:1));
  

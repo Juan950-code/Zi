@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {repairCredit,scanOres,startScan} from '../src/technical.mjs';
+import {veinInSight,scanTint,repairCredit,scanOres,startScan} from '../src/technical.mjs';
 import {infoTool,bestTool,requiredPick} from '../src/implements.mjs';
 import {planDefs} from '../src/plans.mjs';
 import {partOf} from '../src/kit.mjs';
@@ -19,9 +19,9 @@ test('Las herramientas de plano respetan las recetas y no saltan el nivel de ace
  assert.equal(bestTool([pick],['pickaxe'],requiredPick[7]),undefined);
 });
 test('Resonancia mineral respeta el radio, las vetas agotadas y los pasajes ocultos',()=>{
- const edge={type:'vein',x:256,y:10,active:true};
+ const edge={type:'vein',x:288,y:10,active:true};
  const hidden={...edge,x:5};
- const resources=[edge,hidden,{...edge,x:257},{...edge,type:'rock'},{...edge,active:false}];
+ const resources=[edge,hidden,{...edge,x:289},{...edge,type:'rock'},{...edge,active:false}];
  assert.deepEqual(scanOres(resources,0,10,r=>r!==hidden),[edge]);
  assert.deepEqual(scanOres(resources,0,10,()=>false),[]);
 });
@@ -46,4 +46,13 @@ test('Maestro del taller acumula por material y no premia cancelaciones',()=>{
  add();refundOrder(w,0);assert.equal(z.repairBank.wood,4);
  add();let back;advanceWork(s,5,c=>{back=repairCredit(z,c)});
  assert.deepEqual(back,{wood:1});assert.deepEqual(z.repairBank,{wood:0,stone:1})
+});
+
+test('Sondeo con guantes, rarezas y paredes',()=>{
+ const z={equipment:{9:{k:'digGloves',life:1}}},pick={k:'sonarPick',life:1.7};
+ assert.ok(startScan(z,2,pick));assert.equal(pick.life,0);assert.equal(z.sonarUntil,15);
+ assert.equal(new Set(Array.from({length:8},(_,i)=>scanTint(i))).size,5);
+ assert.ok(veinInSight([[1,1,1]],5,10,70,10));
+ assert.ok(!veinInSight([[1,0,1]],70,10,5,10));
+ assert.ok(!veinInSight([[1,0],[0,1]],16,16,48,48));
 });

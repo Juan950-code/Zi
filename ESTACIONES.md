@@ -1,5 +1,9 @@
 # Pedidos de estación · T.2.4.2d.2a.1
 
+## T.2.4.2d.2b.3b.3a
+
+El tiempo de reparación se fija al encargar el trabajo con el martillo equipado. El reembolso se calcula al terminar según el saldo acumulado de cada material. Cancelar conserva la pieza original y devuelve los materiales reservados.
+
 Acércate a la estación, pulsa E, elige una receta y pulsa Encolar. También puedes iniciar la receta desde C cerca de una estación compatible. La barra indica el avance de la unidad en fabricación. El tiempo de cola suma el trabajo restante sin contar interrupciones por falta de combustible o espacio.
 
 Cada estación conserva su propia cola y depósito durante la exploración y al guardar. Las estaciones funcionan en paralelo durante el juego activo y en el panel de producción. Con la partida cerrada o en pausa no se descuenta tiempo. Recoger todo transfiere lo que cabe en la mochila. Cancelar devuelve los materiales pendientes y el objeto original al depósito.

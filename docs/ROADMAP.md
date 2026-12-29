@@ -24,3 +24,5 @@ Cada entrada futura debe indicar responsable, dependencias, criterio de aceptaci
 14. T.2.4.2d.2b.3b.2b · Prueba sobre f9563df. Arte, interfaz y mecánicas delegados, integración y validación por coordinación. Siguiente fase 3b.2c de placas rúnicas.
 
 15. T.2.4.2d.2b.3b.2c · Prueba local sobre e4de2c2. Placas rúnicas. Arte e interfaz delegados. Próximo bloque 3b.3 de equilibrio de los nueve objetos.
+
+16. T.2.4.2d.2b.3b.3a · Equilibrio sobre 2024877. Próximas etapas 3b.3b (propuestas de interfaz, rarezas y sinergias) y 3b.3c (estadísticas, rendimiento y regresión). Dominio aplazado.

@@ -22,3 +22,29 @@ test('Un pedido subterráneo bloquea duplicados',()=>{
  const z={packLevel:4,sites:[],caves:{a:{rooms:{b:{sites:[{work}]}}}}};
  assert.ok(packReason(z));work.orders=[];assert.equal(packReason(z),'');
 });
+
+import {compassGuide,lastEmber} from '../src/runes.mjs';
+test('Última Ascua exige el coste, guarda los dos relojes y no reinicia al cambiar de amuleto',()=>{
+ const z={},amulet={k:'runeCharm',life:11};
+ assert.equal(lastEmber(z,20,5,5,amulet,80),false);
+ amulet.life=12;
+ assert.equal(lastEmber(z,20,6,5,amulet,80),false);
+ assert.equal(lastEmber(z,20,5,5,amulet,80),true);
+ assert.equal(amulet.life,0);
+ const reload=JSON.parse(JSON.stringify(z));
+ assert.equal(reload.emberShield,23);
+ amulet.life=80;
+ assert.equal(lastEmber(reload,619,5,9,amulet,80),false);
+ assert.equal(lastEmber(reload,620,5,9,amulet,80),true);
+ assert.equal(amulet.life,68)
+});
+test('Brújula de retorno y descenso solo orienta a accesos conocidos en alcance',()=>{
+ const points=[{x:0,y:320,code:'up'},{x:32,y:0,code:'down'}];
+ const guide=(mode,seen,y=0)=>compassGuide([{x:30,y:20,locked:true}],points,0,y,mode,()=>seen);
+ assert.equal(guide(1,false).angle,Math.PI/2);
+ assert.equal(guide(1,false,-1).angle,null);
+ assert.equal(guide(2,false).angle,null);
+ assert.equal(guide(2,true).angle,0);
+ assert.equal(guide(2,true).distance,32);
+ assert.equal(guide(0,false).secret,true)
+});

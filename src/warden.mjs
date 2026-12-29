@@ -26,7 +26,9 @@ export function advanceWarden(f,a,p,dt,s){
  f.balls??=[];f.fires??=[];f.age=(f.age||0)+dt;
  const rage=f.hp<=(f.max??280)/2,d=Math.hypot(p.x-a.x,p.y-a.y);
  const result={action:'wait',damage:0};
- const hit=n=>{result.damage=Math.max(n,result.damage)};
+ const hit=(n,type='physical')=>{
+  if(n>result.damage){result.damage=n;result.damageType=type}
+ };
  f.timer=Math.max(0,f.timer-dt);
  if(!['prepare','release','rest','seek'].includes(f.phase)){
   f.phase='seek';f.timer=.45;
@@ -65,13 +67,13 @@ export function advanceWarden(f,a,p,dt,s){
  }else if(f.phase==='rest'&&!f.timer){f.phase='seek';f.timer=.72}
  for(const fire of f.fires){
   fire.t-=dt;
-  if(fire.t>0&&Math.hypot(p.x-fire.x,p.y-fire.y)<=17)hit(5);
+  if(fire.t>0&&Math.hypot(p.x-fire.x,p.y-fire.y)<=17)hit(5,'fire');
  }
  f.fires=f.fires.filter(v=>v.t>0);
  f.balls=f.balls.filter(b=>{
   const travel=dt*(rage?330:290);
   const step=Math.min(travel,Math.max(0,(p.x-b.x)*b.dx+(p.y-b.y)*b.dy));
-  if(Math.hypot(p.x-b.x-b.dx*step,p.y-b.y-b.dy*step)<16){hit(15);return false}
+  if(Math.hypot(p.x-b.x-b.dx*step,p.y-b.y-b.dy*step)<16){hit(15,'fire');return false}
   const next={x:b.x+b.dx*travel,y:b.y+b.dy*travel};
   if(!arenaInside(s,next)||next.y<s.y-138&&Math.abs(next.x-s.x)<145){
    if(b.burn)f.fires.push({x:b.x,y:b.y,t:2.4});

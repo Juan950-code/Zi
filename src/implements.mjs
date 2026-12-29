@@ -26,11 +26,11 @@ for(const [f,[label]] of Object.entries(families)){
 // Estas dos piezas usan las reglas del acero y su propia receta, icono y habilidad.
 export const technicalTools={
  sonarPick:{...implementsByKey[toolId('pickaxe',5)],k:'sonarPick',exclusive:true,
-  name:'Pico de sondeo',cost:{steelBar:3,wood:2,emberGem:1},color:'#397899',edge:'#77faff',
-  bonus:'Resonancia mineral · Detecta vetas a 8 casillas durante 4 s. Consume 2 usos y se recarga en 15 s.'},
+  name:'Pico de sondeo',cost:{steelBar:3,wood:2,copperBar:2},color:'#397899',edge:'#77faff',
+  bonus:'Resonancia mineral · Detecta vetas a 9 casillas durante 5 s. Consume 2 usos y se recarga en 15 s.'},
  heavyHammer:{...implementsByKey[toolId('hammer',5)],k:'heavyHammer',exclusive:true,
   name:'Martillo reforzado',cost:{steelBar:3,wood:2,rivets:4},color:'#48506a',edge:'#ffc95e',
-  bonus:'Maestro del taller · Equipado, reduce un 20 % el coste de reparación. Recupera 1 de cada 5 unidades de cada material.'}
+  bonus:'Maestro del taller · Equipado, acelera un 15 % la reparación en taller. Recupera 1 de cada 5 unidades de cada material.'}
 };
 export const infoTool=k=>technicalTools[k]??implementsByKey[k];
 export function bestTool(slots,fs,min=0,except){

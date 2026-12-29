@@ -2,14 +2,14 @@
 // Los costes son de consulta. El aprendizaje nunca descuenta materiales.
 export const planDefs=[
  {name:'Farol de mina',benefit:'50 min de luz con mayor alcance.',station:'smithy',time:25,cost:{ironBar:3,coal:2,wax:2}},
- {name:'Botas de explorador',benefit:'+12 % de velocidad en minas.',station:'tannery',time:20,cost:{leather:4,rope:2,rivets:4}},
- {name:'Guantes de excavación',benefit:'−15 % de desgaste de herramientas.',station:'tannery',time:25,cost:{leather:3,plate:2}},
- {name:'Pico de sondeo',benefit:'Detecta minerales cercanos con pulsaciones.',station:'anvil',time:40,cost:{steelBar:3,wood:2,emberGem:1}},
- {name:'Martillo reforzado',benefit:'−20 % de coste de reparación.',station:'anvil',time:35,cost:{steelBar:3,wood:2,rivets:4}},
- {name:'Cofre reforzado',benefit:'30 espacios de almacenamiento.',station:'bench',time:45,cost:{wood:20,plate:4,rivets:8}},
- {name:'Brújula minera',benefit:'Orienta hacia salas cercanas sin explorar.',station:'jeweler',time:45,cost:{copperBar:2,silverBar:2,emberGem:1}},
- {name:'Amuleto de Ascua rúnico',benefit:'−30 % de daño de fuego.',station:'emberForge',time:60,cost:{charm:1,obsidian:3,goldBar:2,emberCore:1}},
- {name:'Mochila de expedición',benefit:'Amplía la mochila a 45 espacios.',station:'tannery',time:75,cost:{leather:8,rope:4,emberCore:2},requiresPack:4}
+ {name:'Botas de explorador',benefit:'+15 % en minas y +5 % en superficie.',station:'tannery',time:20,cost:{leather:4,rope:2,rivets:4}},
+ {name:'Guantes de excavación',benefit:'−15 % de desgaste y +8 % de velocidad al extraer.',station:'tannery',time:25,cost:{leather:3,plate:2}},
+ {name:'Pico de sondeo',benefit:'Detecta minerales cercanos con pulsaciones.',station:'anvil',time:40,cost:{steelBar:3,wood:2,copperBar:2}},
+ {name:'Martillo reforzado',benefit:'+15 % de velocidad y devolución del 20 % por material.',station:'anvil',time:35,cost:{steelBar:3,wood:2,rivets:4}},
+ {name:'Cofre reforzado',benefit:'30 espacios, nombre, color y clasificación.',station:'bench',time:45,cost:{wood:20,plate:4,rivets:6}},
+ {name:'Brújula minera',benefit:'Exploración, retorno y descenso.',station:'jeweler',time:45,cost:{copperBar:2,silverBar:2,emberGem:1}},
+ {name:'Amuleto de Ascua rúnico',benefit:'−30 % de daño de fuego y rescate ante fuego letal.',station:'emberForge',time:60,cost:{charm:1,obsidian:3,goldBar:2,emberCore:1}},
+ {name:'Mochila de expedición',benefit:'45 espacios y +10 % de apilamiento de minerales.',station:'tannery',time:75,cost:{leather:8,rope:4,emberCore:1},requiresPack:4}
 ];
 
 const validPlanIndex=i=>Number.isInteger(i)&&i>=0&&i<planDefs.length;
@@ -61,4 +61,24 @@ export function registerExpedition(product,jobs,baseSpeed){
   delete product[k];
   jobs[k]=[d.name,d.station,d.cost,1,d.time*(d.station==='emberForge'?2:baseSpeed),null,-1];
  }
+}
+
+// Los encargos de 3b.2c sin coste propio conservan su devolución original.
+export function migrateExpedition(z){
+ if(z.expeditionRevision>=1)return;
+ const old={
+  sonarPick:{steelBar:3,wood:2,emberGem:1},
+  reinforcedChest:{wood:20,plate:4,rivets:8},
+  expeditionPack:{leather:8,rope:4,emberCore:2}
+ };
+ const sites=[...z.sites,z.camp];
+ for(const level of Object.values(z.caves||{}))
+  for(const room of Object.values(level.rooms||{}))sites.push(...(room.sites||[]));
+ for(const s of sites)for(const q of s?.work?.orders||[]){
+  if(!q.item&&!q.cost&&Object.hasOwn(old,q.k))q.cost={...old[q.k]};
+ }
+ z.expeditionRevision=1;
+}
+export function serviceSeconds(base,hammer,gloves){
+ return base/(hammer?(gloves?1.2:1.15):1)
 }

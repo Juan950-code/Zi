@@ -3,13 +3,13 @@ import {planIcon} from './planArt.mjs';
 
 export function planPanel(p,i,inv,filter='all',labels={},packLevel=0,ctx={}){
  const gear=['mineLamp','explorerBoots','digGloves','sonarPick','heavyHammer','reinforcedChest','mineCompass','runeCharm','expeditionPack'];
- const abilities=['Luz profunda','Paso ligero','Agarre firme','Resonancia mineral','Maestro del taller','Almacenamiento avanzado','Eco del explorador','Protección ancestral','Expedicionario legendario'];
- const hintsGear=['Mano secundaria · Recarga con carbón y resina. Aviso al 10 %. La forja requiere combustible aparte.','Pies · Se activa al entrar en la mina. Reduce la penalización del terreno difícil.','Guantes · Protegen las herramientas sin ocupar ninguna mano.',
-  'Mano principal · '+(ctx.sonarKey||'Z')+' · Pulso de 8 casillas durante 4 s. Recarga en 15 s. Consume 2 de durabilidad.',
+ const abilities=['Luz reveladora','Paso firme','Agarre firme','Resonancia mineral','Maestro del taller','Almacenamiento avanzado','Orientación ancestral','Última Ascua','Bolsillos de expedición'];
+ const hintsGear=['Mano secundaria · Recarga con carbón y resina. Aviso al 15 %. La forja requiere combustible aparte.','Pies · Ignora escombros y ahorra un 15 % de hambre al correr en minas.','Guantes · Protegen las herramientas sin ocupar ninguna mano.',
+  'Mano principal · '+(ctx.sonarKey||'Z')+' · Pulso de 9 casillas durante 5 s. Coste 2 y recarga 15 s. Con guantes, 1,7 y 13 s.',
   'Mano principal · Equípalo antes de reparar para ver el ahorro de materiales.',
   'Colócalo desde la mochila. Deposita similares, ordena y protege favoritos.',
-  'En la mochila (I), elige Equipar en cinturón. Detecta salas a 10 casillas y vibra cerca de un secreto.',
-  'Guarda el amuleto básico en la mochila para mejorarlo. Resistencia al fuego del 30 %, o del 37 % con capa.',
+  'Equipa en I y pulsa la brújula del cinturón para cambiar de modo. Alcance de 10 casillas.',
+  'Guarda el amuleto básico en la mochila para mejorarlo. 37 % con capa. Rescate cada 10 min por 15 % de durabilidad.',
   'Requiere la mochila legendaria. Al recoger el pedido se desbloquean 45 espacios de forma permanente.'];
  const image=j=>gear[j]&&p.learned[j]&&ctx.icon?ctx.icon(gear[j]):planIcon(j,!known(j));
  const types=['Pergamino','Plano técnico','Placa rúnica'];
@@ -59,7 +59,7 @@ export function planPanel(p,i,inv,filter='all',labels={},packLevel=0,ctx={}){
     ${unlocked?'':'<small>El aprendizaje es permanente. Podrás encolar el objeto en su estación.</small>'}`;
   }
  }
- return `<div id="plan-ui"><div class="pl-total">Hallados ${planDefs.filter((_,j)=>known(j)).length}/9 · Aprendidos ${p.learned.filter(Boolean).length}/9</div>
+ return `<div id="plan-ui"><div class="pl-total">Hallados ${planDefs.filter((_,j)=>known(j)).length}/9 · Aprendidos ${p.learned.filter(Boolean).length}/9 · Fabricados ${ctx.made??0}/9</div>
  <div class="pl-tabs">${tabsHTML}</div><div class="pl-book"><div class="pl-cards">${cards}</div>
  <div class="pl-sheet" aria-live="polite">${detail}</div></div></div>`
 }

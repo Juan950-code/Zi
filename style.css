@@ -717,3 +717,9 @@ main{display:block;width:min(100%,160.71dvh);max-width:none;padding:0;margin:0}
 .toolRoom .repairNote{max-height:57vh;overflow:auto;scrollbar-color:#966039 #472e28}
 .toolRoom .repairNote>div[style]{font:13px/1.2 monospace}
 .steelStorage .cell.favTool:before{z-index:3;pointer-events:none}
+@media(min-width:1000px){
+ .forge .gearLayout .readout{max-height:clamp(345px,54dvh,490px);overflow-y:auto;scrollbar-color:#bc803e #211929}
+ .forge .gearLayout #kitBag{max-height:min(36dvh,280px)}
+ .steelPanes .slots{max-height:49dvh}
+ #modal .steelActions button{padding:6px 5px;font-size:13px}
+}

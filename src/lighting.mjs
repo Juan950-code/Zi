@@ -11,9 +11,10 @@ export function lampTime(o){
  const s=Math.ceil(o.life);
  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
 }
+export const partialFuel=o=>Math.min(lamps.mineLamp.life,o.life+1200);
 export function burnLamp(o,dt){
  if(o.k==='emberLamp'||!o.life)return '';
- const threshold=lamps[o.k].life*(o.k==='mineLamp'?0.1:0.15),prev=o.life;
+ const threshold=lamps[o.k].life*.15,prev=o.life;
  o.life=Math.max(0,o.life-dt);
  return !o.life?'out':prev>threshold&&o.life<=threshold?'low':''
 }

@@ -12,8 +12,8 @@ export const packs=[
 export const parts=['Cabeza','Torso','Piernas','Pies','Mano principal','Mano secundaria','Espalda','Anillo','Amuleto','Guantes'];
 export const extraGear={
  runeCharm:['Amuleto de Ascua rúnico',8,{charm:1,obsidian:3,goldBar:2,emberCore:1},'Protección ancestral · 30 % contra fuego, 37 % con la capa.'],
- explorerBoots:['Botas de explorador',3,{leather:4,rope:2,rivets:4},'Paso ligero · +12 % de velocidad en minas. Atenúa la ralentización en terreno difícil.'],
- digGloves:['Guantes de excavación',9,{leather:3,plate:2},'Agarre firme · Reduce un 15 % el desgaste de herramientas.'],
+ explorerBoots:['Botas de explorador',3,{leather:4,rope:2,rivets:4},'Paso firme · +15 % en minas, +5 % en superficie. Ignora escombros y ahorra 15 % de comida al correr bajo tierra.'],
+ digGloves:['Guantes de excavación',9,{leather:3,plate:2},'Agarre firme · −15 % de desgaste y +8 % de velocidad de extracción.'],
  helm:['Casco de cuero',0,{hide:1,fiber:2},'Reduce el daño físico un 5 %.'],
  pants:['Grebas de cuero',2,{hide:2,rope:1},'Reduce el daño físico un 8 %.'],
  boots:['Botas de viaje',3,{hide:1,rope:1},'Aumentan la velocidad de movimiento un 10 %.'],
@@ -91,19 +91,20 @@ export function loadKit(z,old){
 }
 // Las botas de viaje y de explorador comparten ranura y nunca suman bonificaciones.
 export function expeditionSpeed(z,underground,rough=false){
- if(!underground||worn(z,3)?.k!=='explorerBoots')return 1;
- return rough?1.17:1.12;
+ if(worn(z,3)?.k!=='explorerBoots')return 1;
+ return underground?1.15:1.05;
 }
 export function wearTool(z,o,amount=1){
  const tool=infoTool(o.k)||['bucket','net','shears'].includes(o.k);
  const protectedTool=tool&&worn(z,9)?.k==='digGloves';
  // Conserva fracciones incluso con el golpe perfecto y la bendición del santuario.
  const loss=protectedTool?amount*.85:amount;
+ if(protectedTool)z.wearSaved=(z.wearSaved||0)+Math.min(amount,o.life)-Math.min(loss,o.life);
  o.life=Math.max(0,Math.round((o.life-loss)*1e9)/1e9);
  return o.life;
 }
 export function gearStats(a,underground=false){
- return {def:(a[0]?5:0)+(a[1]?35:0)+(a[2]?8:0),speed:a[3]==='boots'?1.1:a[3]==='explorerBoots'&&underground?1.12:1,crit:a[7]==='silverRing'?8:a[7]?5:0,fire:a[8]==='runeCharm'?(a[6]==='cape'?37:30):(a[6]==='cape'?10:0)+(a[8]?15:0)};
+ return {def:(a[0]?5:0)+(a[1]?35:0)+(a[2]?8:0),speed:a[3]==='boots'?1.1:a[3]==='explorerBoots'?(underground?1.15:1.05):1,crit:a[7]==='silverRing'?8:a[7]?5:0,fire:a[8]==='runeCharm'?(a[6]==='cape'?37:30):(a[6]==='cape'?10:0)+(a[8]?15:0)};
 }
 export function kitArt(art){
  const style=document.createElement('style');document.head.append(style);

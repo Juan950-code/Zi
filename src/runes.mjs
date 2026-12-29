@@ -23,3 +23,25 @@ export function unlockPack(z,w){
  while(z.slots.length<45)z.slots.push(null);
  return true
 }
+
+// El enfriamiento pertenece a la partida para impedir que cambiar de amuleto lo reinicie.
+export function lastEmber(z,clock,hp,damage,amulet,maxLife){
+ const cost=maxLife*.15;
+ if(!hp||damage<hp||amulet?.k!=='runeCharm'||!(amulet.life>=cost)||clock<z.emberReady)return false;
+ amulet.life-=cost;
+ z.emberReady=clock+600;
+ z.emberShield=clock+3;
+ return true
+}
+export const compassModes=['Exploración','Retorno','Descenso'];
+export function compassGuide(features,points,x,y,mode,known){
+ const {angle,secret}=compassReading(features,x,y);
+ const choices=mode===1||mode===2?points.filter(p=>p.code===(mode===1?'up':'down')&&(mode===1||known(p))):
+ features.filter(f=>!f.locked&&!f.barrier&&!f.r.visited);
+ let distance=Infinity,bearing=null;
+ for(const p of choices){
+  const d=Math.hypot(p.x-x,p.y-y);
+  if(d<=320&&d<distance){distance=d;bearing=Math.atan2(p.y-y,p.x-x)}
+ }
+ return {angle:mode?bearing:angle,secret,distance}
+}

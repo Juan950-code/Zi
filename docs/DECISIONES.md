@@ -1,5 +1,9 @@
 # Decisiones vigentes
 
+## T.2.4.2d.2b.3b.3a
+
+Coordinación integró economía, pedidos y guardado. Tres especialistas revisaron minería, almacenamiento y runas. Al correr se gasta hambre, así que las botas reducen ese gasto en minas. Mejorar un cofre requiere un reforzado fabricado, conserva la ubicación y los objetos y devuelve el cofre normal. Las posiciones fijas protegen frente a ordenación y arrastre. El favorito protege frente al depósito automático.
+
 ## T.2.4.2d.2b.3b.2c
 
 La brújula ocupa un anclaje independiente. La mejora de la mochila exige la legendaria y se aplica al recoger el pedido incluso con el inventario lleno. Se bloquean encargos duplicados entre superficie y cuevas. El amuleto original queda reservado hasta completar la mejora o cancelar el pedido.

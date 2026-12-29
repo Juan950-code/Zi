@@ -1,5 +1,9 @@
 # Referencia de talleres · T.2.4.2d.2a.1
 
+## T.2.4.2d.2b.3b.3a
+
+Farol de 50 min con aviso al 15 % y recarga parcial de 20 min por un carbón vegetal. Botas de +5 % en superficie y +15 % en minas, sin penalización de escombros. Guantes con +8 % de velocidad de extracción y ahorro del 15 %. Sondeo de 9 casillas durante 5 s, coste 2 y espera de 15 s o 1,7 y 13 s con guantes. Martillo con velocidad ×1,15 o ×1,20 con guantes. Devuelve una unidad de cada cinco por material. La mochila admite 70 minerales por pila antes de reliquias. El pico usa dos lingotes de cobre en lugar de un cristal. El cofre usa seis remaches y la mochila un núcleo.
+
 ## T.2.4.2d.2b.3b.2c
 
 Brújula en joyería, 45 s. Amuleto en forja de Ascua, 60 s con combustible. Mochila en curtiduría, 75 s. Tiempos antes de bonificaciones. El amuleto protege un 30 % contra fuego y un 37 % con capa.
