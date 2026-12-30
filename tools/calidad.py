@@ -26,7 +26,7 @@ def main():
     if ref and (ref.is_relative_to(out) or not ref.is_file()):
         parser.error('Se requiere una referencia existente fuera del directorio de salida')
     os.chdir(ROOT)
-    info={'studio':'ZS.2.1','juego':re.search(r"release: '([^']+)'",(ROOT/'src/config.mjs').read_text(encoding='utf8'))[1],
+    info={'studio':'ZS.2.3.1','juego':re.search(r"release: '([^']+)'",(ROOT/'src/config.mjs').read_text(encoding='utf8'))[1],
           'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sistema':platform.platform(),'node':run('node','-v')}
     try: info['revision']=run('git','rev-parse','HEAD')
     except Exception:info['revision']='Copia de trabajo sin Git'
@@ -68,7 +68,8 @@ def main():
     nav=info.get('navegador',{})
     if nav:
         art=nav['arte']
-        lines+=[f"Arte · {art['recortes']} recortes idénticos en ambas versiones, {art['personaje']} del personaje. Control externo · {art['referencia']}."]
+        lines+=[f"Arte · {art['recortes']} recortes idénticos en ambas versiones, {art['personaje']} del personaje. Referencia externa · {art['referencia']}."]
+        lines+=['Cinco exportaciones PNG por versión y diez vistas del taller coinciden. El campamento conserva el almacenamiento de partida.']
         lines+=['## Chromium '+nav['chromium']+' · 1280 × 800 · renderizado por software',
                 '| Versión | Escena | FPS medios | p95 en ms |','|---|---|---:|---:|']
         for mode in ['modular','autonomo']:

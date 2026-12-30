@@ -3,6 +3,7 @@ import os, tempfile, subprocess, shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from rendimiento import medir
+from piloto import comprobar_taller, comprobar_campamento, require
 from arte import OBSERVADOR, MEDIR_ARTE, CLAVES, control
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -32,15 +33,18 @@ VISUAL="""async () => {
 
 def probar(out,phaser,referencia=None):
     muestras={}
+    stages={}
     report={}
     with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         standalone=Path(tmp)/'juego.html'
         subprocess.run(['node','build.mjs',str(phaser),str(standalone)],cwd=ROOT,check=True)
         executable=os.getenv('ZS_BROWSER') or shutil.which('chromium')
-        browser=pw.chromium.launch(executable_path=executable,args=['--disable-dev-shm-usage','--disable-gpu'])
+        browser=pw.chromium.launch(executable_path=executable,args=['--disable-dev-shm-usage','--disable-gpu',
+            '--disable-background-networking','--disable-component-update','--disable-sync',
+            '--no-first-run','--host-resolver-rules=MAP * ~NOTFOUND'])
         report['chromium']=browser.version
         for mode in ['modular','autonomo']:
-            page=browser.new_page(viewport={'width':1280,'height':800})
+            page=browser.new_page(offline=True,service_workers='block',viewport={'width':1280,'height':800})
             page.add_init_script(OBSERVADOR)
             page.set_default_timeout(35000)
             errors=[]
@@ -61,6 +65,7 @@ def probar(out,phaser,referencia=None):
             if mode=='autonomo':
                 page.add_init_script("""if(!sessionStorage.seed){sessionStorage.seed='1';localStorage.setItem('supervivencia2d_mvp1',JSON.stringify({wood:7}))}""")
             page.goto(('http://localhost/index.html' if mode=='modular' else standalone.as_uri())+'?debug')
+            stages[mode]=comprobar_taller(page,out,mode)
             page.click('#enterForest')
             page.wait_for_timeout(800)
             muestras[mode]=page.evaluate(MEDIR_ARTE,CLAVES)
@@ -99,9 +104,12 @@ def probar(out,phaser,referencia=None):
                 page.keyboard.press('e')
                 page.wait_for_function("!document.querySelector('#biome').textContent.includes('Gruta superficial')")
                 report['gruta']='Entrada y salida verificadas'
+            report[mode]['campamento']=comprobar_campamento(page,out,mode)
             if errors:raise RuntimeError(errors[:2])
             report[mode]['recarga']=True
             page.context.close()
         browser.close()
+    require(stages['modular']==stages['autonomo'],'los diez lienzos de día y noche difieren entre versiones')
+    report['escenas']=stages['modular']
     report['arte']=control(muestras,out,referencia)
     return report

@@ -1,5 +1,13 @@
 # Historial
 
+## ZS.2.3.1 · Escala del explorador y recolección
+
+El explorador guarda la misma proporción al pasar de la espada al hacha, al pico o a las manos y al volver a caminar. Se han añadido las tres secuencias al Taller de arte, con doce cuadros y ocho orientaciones por acción. La prueba de bosque incluye las dos herramientas. También se conserva el cuerpo del piloto al equipar herramientas, defenderse, rodar, colocar estructuras, comer y pescar. El visor permite ampliar la escala de juego para inspeccionar el agarre. La animación de muerte conserva el dibujo clásico.
+
+## Zirion Studio · ZS.2.2 y ZS.2.3
+
+El Taller de arte del título y la pausa reproduce los fotogramas del juego, permite compararlos con los originales y exporta PNG transparentes. El campamento temporal del título incluye espada, cofre con madera y mesa con cinco martillos en producción. Se probaron un personaje en ocho direcciones, espada con estela, fresno, cofre y mesa de trabajo. Se conservan los movimientos clásicos de otras acciones.
+
 ## Zirion Studio · ZS.2.1
 
 Cuatro especialidades nuevas de arte. Guía para presentar y conservar sprites y animaciones reales. Controles del catálogo, límites por fotograma y comparación entre versiones con referencia opcional. Conserva la versión jugable T.2.4.2d.2b.3b.3b.1.

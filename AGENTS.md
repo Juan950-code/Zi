@@ -1,4 +1,4 @@
-# Zirion Studio · ZS.2.1
+# Zirion Studio · ZS.2.3.1
 
 El usuario dirige la parte creativa. Responde en español. Al empezar confirma rama y revisión, lee docs/DECISIONES.md y docs/ROADMAP.md y consulta los documentos del área. Para operar el equipo usa docs/ZIRION_STUDIO.md.
 

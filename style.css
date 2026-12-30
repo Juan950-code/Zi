@@ -776,3 +776,76 @@ button.cell[data-rank]:is(.active,:hover,:focus-visible),#modal.forge button.soc
  .syBook .sySheet{gap:3px}.syBook .syEffect{font-size:12px}.syBook .syRule{font-size:11px}
  .syBook .sySpread{margin:5px 0;gap:4px}
 }
+/* Taller de arte. El lienzo nativo mide 384 × 240 y se reduce en móviles. */
+#modal.welcome .pilotLaunch{position:fixed;top:12px;left:14px;z-index:4;font-size:clamp(14px,2vw,21px);padding:6px 12px}
+#modal.pilotStage{padding:6px;background:#120e1cdd}
+#modal.pilotStage .modal-card{width:min(814px,100%);max-height:98dvh;background:repeating-linear-gradient(#985128 0 4px,#864220 4px 7px,#78361c 7px 8px);border:4px solid #160f1b;padding:8px;box-shadow:inset 0 0 0 2px #f4ac57,0 6px #120c14,0 10px 40px #060609c2;scrollbar-color:#bb753b #271b2d}
+#modal.pilotStage .modal-inner{background:#261d2c;border:2px solid #48261d;padding:10px;box-shadow:inset 0 0 0 1px #bb7942}
+#modal.pilotStage .modal-head{background:linear-gradient(#492633,#371f28);border-bottom:2px solid #ad683a;color:#ffe3a6;margin:-8px -8px 10px;padding:5px 8px 5px 14px;letter-spacing:1px;font:bold clamp(15px,2.5vw,20px)/1.1 monospace;text-shadow:2px 2px #180d18}
+#modal.pilotStage #close{margin:0;padding:1px 4px;box-shadow:inset 0 0 0 2px #e58058;background:#9a3528}
+#modal.pilotStage [hidden]{display:none!important}
+.artLab{font:bold 14px/1.25 monospace;color:#ffebbf;--brass:#e4a651;--cyan:#91f3f3;--rim:#90542c;--night:#191424}
+.artLab nav,.artTools,.artSpread,.artTimeline,#artTurn{display:grid;gap:6px}
+.artLab nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+#modal .artLab button,.artLab select{display:flex;justify-content:center;align-items:center;gap:6px;cursor:pointer;font:bold 14px/1.18 monospace;padding:6px;min-width:0;min-height:34px;margin:0;color:#fff0c8;background:linear-gradient(#583446,#422637);border:2px solid var(--rim);box-shadow:inset 0 2px #ffddaa1f,inset 0 -2px #180e1d91,0 2px #150c1a;text-shadow:1px 1px #120b1b}
+#modal .artLab [aria-pressed=true]{color:#ffe691;border-color:#ffca65;background:linear-gradient(#94532d,#63331f)}
+#modal .artLab button:is(:hover,:focus-visible),#modal .artLab :is(select,input):focus-visible,#modal.welcome .pilotLaunch:focus-visible{outline:2px solid #86fbff;outline-offset:-1px}
+.artLab nav .px{width:24px;height:24px}
+.artSpread{grid-template-columns:404px 1fr;gap:10px;margin-top:10px}
+.artScreen,.artSpec{min-width:0;border:2px solid #68423d;background:var(--night);padding:8px}
+.artScreen{display:grid;align-content:center;gap:9px}
+.artBorder{position:relative;box-shadow:0 0 0 2px var(--rim),0 0 0 4px #090816;background:#100e18}
+.artBorder:before{content:'';pointer-events:none;position:absolute;inset:-3px;background:linear-gradient(var(--brass),var(--brass)) 0 0/8px 4px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 0/8px 4px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 100%/8px 4px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/8px 4px no-repeat}
+#artStage{width:100%;height:auto;aspect-ratio:8/5;image-rendering:pixelated}
+.artTimeline{grid-template-columns:34px auto 34px minmax(0,1fr);align-items:center}
+#modal .artLab :is(#artPrev,#artNext){font-size:19px;padding:1px}
+#artScrub{min-width:0;width:100%;height:28px;margin:0;cursor:pointer;accent-color:#f9bf59}
+.artSpec{display:flex;flex-direction:column;gap:8px;padding:11px 12px}
+.artHero,#artMove,.artBottom,.artSpec dl div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.artHero{flex-wrap:wrap;color:var(--brass);font-size:18px;line-height:1.2}
+#artSize{font-size:13px;color:var(--cyan);white-space:nowrap}
+.artSpec dl{margin:0;padding:3px 9px;background:#312336;border-left:3px solid var(--rim);font-size:13px}
+.artSpec dl div{padding:4px 0}
+.artSpec dl div+div{border-top:1px solid #523947}
+.artSpec dt{color:#d5ac91}
+.artSpec dd{margin:0;text-align:right;color:#fff1ce;font-variant-numeric:tabular-nums}
+#artAction{width:62%;color:#ffe3a6;background:#352037}
+#artTurn{grid-template-columns:36px auto 36px;align-items:center;text-align:center;font-size:14px;color:var(--cyan)}
+.artTools{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:auto}
+.artBottom{margin-top:10px;color:#debd99;font-size:12px}
+#modal .artLab :is(#artExport,#artPlay){border-color:#9fbe63;background:linear-gradient(#407731,#285732);color:#f8ffdb;padding-inline:12px}
+#modal .artLab #artExport{white-space:nowrap;flex:none}
+@media(max-width:775px){
+ .artSpread{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ .artSpec{padding:7px}
+ #modal .artLab button,.artLab select{font-size:12px;padding:5px 3px}
+ .artLab nav .px{width:20px;height:20px}
+}
+@media(max-width:625px){
+ #modal.pilotStage .modal-card{padding:5px}
+ #modal.pilotStage .modal-inner{padding:9px}
+ .artLab nav{gap:3px}
+ #modal .artLab [data-art]{flex-direction:column;gap:3px;font-size:clamp(9px,2.6vw,12px);padding-inline:0}
+ .artSpread{grid-template-columns:1fr;margin-top:7px;gap:6px}
+ .artScreen{width:min(404px,100%);margin:auto}
+ .artSpec{gap:5px}
+ .artLab select{padding:2px}
+ .artBottom{margin-top:6px;font-size:11px}
+ .artSpec dl div{padding:2px 0}
+ #modal.welcome .pilotLaunch{left:6px;padding:6px 7px}
+}
+.px.px-sword{background-image:var(--px-sword)}
+.artLab [hidden]{display:none!important}
+.artLab #artEquip{width:100%;min-height:28px;font-size:14px;padding:3px}
+.artLab button:disabled{opacity:.55}
+#exitCamp{position:absolute;left:50%;top:1.5%;transform:translateX(-50%);z-index:3;color:#ffeca4;font:bold clamp(10px,1.35cqw,18px) monospace;background:#2b1b2b;border:2px solid #ce8543;padding:5px 10px}
+#modal .artLab #testCamp{color:#ffe78b;border-color:#f3b846}
+.artBottom span{flex:1}
+@media(max-width:625px){
+ .artBottom{flex-wrap:wrap}
+ .artBottom span{display:none}
+ .artSpec{gap:4px;padding:4px 6px}
+ #modal .artLab button,.artLab select{min-height:30px}
+ .artSpec dl{padding:2px 6px}
+ #exitCamp{top:auto;bottom:20%;left:2%;transform:none}
+}

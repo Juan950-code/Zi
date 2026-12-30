@@ -1,5 +1,17 @@
 # Auditoría inicial ZS.1 · 783c07b
 
+## ZS.2.3.1 · Escala del explorador y recolección
+
+Al pulsar E, la imagen dejaba de usar el explorador del piloto y volvía al atlas anterior. Con la ampliación heredada de 2×, en el campamento se observaron 94 píxeles antes de recoger, 68 en el contacto y 96 al terminar. El explorador queda ahora a 1×. Las doce poses de cada trabajo se calculan sobre el cuerpo del piloto. El giro norte desplaza ligeramente el agarre para que la cabeza no oculte el hacha.
+
+Para repetir el caso, usa E en el campamento junto al árbol (229, 291), la roca (140, 334) y el arbusto (486, 399). Comprueba que el cuerpo y los pies mantienen su escala antes, durante y después del contacto. Los tres casos figuran en tools/piloto.py. En la primera prueba de unidad el recuento del cabello omitía dos píxeles al limitar arbitrariamente la fila. El control corregido cuenta las franjas de un píxel de alto de todo el flequillo y comprueba las botas por separado.
+
+## ZS.2.3
+
+Al salir del título después de usar una partida, los eventos de ocultación repetían el guardado al abrir la demostración. La navegación al campamento ahora inhibe esa escritura y la prueba compara cada valor de almacenamiento antes y después de volver. La escena temporal no crea un administrador de partidas.
+
+La cámara comprueba las dimensiones del dibujo durante la colocación, además de comprobar la huella para los choques. La antorcha conserva la dirección de la corriente al reflejar el personaje. La estela se genera desde el mismo puño que el arma. El visor dispone de una textura de prueba separada para evitar cambios en el equipo activo. Las regresiones están en tests/pilot.test.mjs y tools/piloto.py.
+
 ## Zirion Studio · ZS.2.1
 
 El control anterior exigía exactamente diez perfiles y rechazaba identificadores con guion bajo. El validador ahora exige los catorce perfiles registrados. El control visual rechaza un cuadro de 129 px, recortes fuera de la hoja, píxeles modificados y la sobrescritura de referencias. Revisar el icono del pico y su versión en la mano por separado al iniciar el piloto. El reposo actual usa 4 poses. Los ataques usan 6 poses por dirección en 220 ms. Revisar el contacto sin alterar el momento del daño durante un cambio gráfico.

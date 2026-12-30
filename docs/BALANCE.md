@@ -1,5 +1,13 @@
 # Referencia de talleres · T.2.4.2d.2a.1
 
+## ZS.2.3.1 · Escala del explorador y recolección
+
+El golpe de recogida se resuelve a los 520 ms de un ciclo de 780 ms. Para el hacha son 525 de 840 ms y para el pico 500 de 800 ms. Las bonificaciones aceleran conjuntamente el reloj del golpe y el de la pose. La resolución de impacto conserva su protección contra golpes repetidos. No cambian daño, aguante, distancia de interacción, experiencia, botín, recetas, velocidad ni guardado.
+
+## ZS.2.2 y ZS.2.3
+
+Se conservan las velocidades de marcha y carrera de 175 y 260, el ataque de 220 ms, las recetas y los tiempos de estación. El golpe visual no dispara daño adicional. Solo en el campamento de prueba, J también ensaya una estocada sin objetivo, sin gasto ni recompensa. Los materiales y productos temporales se descartan al salir.
+
 ## T.2.4.2d.2b.3b.3b.1
 
 Minero experto conserva 13 s y 1,7 de desgaste, Maestro artesano mantiene +20 % y Protección de Ascua 37 % en total. Explorador nocturno multiplica el combustible por 0,90. Expedición profunda multiplica el hambre en mina por 0,90 y junto a las botas al correr por 0,765. Buscador ancestral añade un segundo aro a 144 px sin ampliar el radio.

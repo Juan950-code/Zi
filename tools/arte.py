@@ -39,7 +39,8 @@ MEDIR_ARTE = """async keys=>{
 
 # Ampliar el registro con cada nuevo recurso. El identificador de cuadro distingue las poses.
 CLAVES = ['motion','v3mineLamp','v3explorerBoots','v3digGloves','v3sonarPick',
-          'v3heavyHammer','v3reinforcedChest','v3mineCompass','v3runeCharm','v3expeditionPack']
+          'v3heavyHammer','v3reinforcedChest','v3mineCompass','v3runeCharm','v3expeditionPack',
+          'zsHero','zsSwordHero','zsTree','zsChest','zsBench','v3sword','v3chest','v3workbench']
 
 def validar(tabla):
     if not isinstance(tabla,dict) or not tabla:
@@ -82,5 +83,5 @@ def control(muestras,out,referencia=None):
     with tempfile.NamedTemporaryFile('w',dir=out,delete=False,encoding='utf8') as temp:
         json.dump(base,temp,sort_keys=True,indent=2)
     Path(temp.name).replace(registro)
-    return dict(texturas=len(CLAVES),recortes=len(base),personaje=sum(k.startswith('motion#') for k in base),
+    return dict(texturas=len(CLAVES),recortes=len(base),personaje=sum(k.startswith(('motion#','zsHero#','zsSwordHero#')) for k in base),
                 referencia=f'{cantidad}/{len(base)} recortes coincidentes' if referencia else 'sin referencia externa')

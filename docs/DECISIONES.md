@@ -1,5 +1,13 @@
 # Decisiones vigentes
 
+## ZS.2.3.1 · Escala del explorador y recolección
+
+Se usa el mismo explorador a escala 1× para todas las acciones en vida. La hoja de trabajo tiene doce fotogramas de 96 × 96 por orientación y herramienta. El cuerpo en reposo mide unos 48 píxeles. La colisión sigue en el contenedor. Ni los árboles ni las construcciones ni los animales se han redimensionado. El hacha y el pico de prueba se entregan únicamente en el campamento. El 29 de diciembre de 2026 se aprobó integrar el piloto y la corrección ZS.2.3.1 sobre e15776f en JSupervivencia. La versión de juego y el esquema de guardado se mantienen.
+
+## ZS.2.2 y ZS.2.3
+
+Piloto local de JSupervivencia sobre e15776f. Se eligieron el explorador, espada, fresno, cofre común y mesa de trabajo. Los recortes de referencia de 39e8490 se mantienen intactos. Se conserva el arte del cofre reforzado. Las secuencias de trabajo aprobadas se describen en ZS.2.3.1. La guía de prueba está en PILOTO.md.
+
 ## Zirion Studio · ZS.2.1
 
 Alcance aprobado para el estudio sobre JSupervivencia, base 39e8490. Catorce perfiles disponibles en la configuración con un máximo de tres simultáneos. El arte nuevo usa un máximo de 128 × 128 por sprite y por fotograma. Ver [Dirección de arte](ARTE_PIXEL.md) para las referencias, evidencia y aprobación. Sin cambios en fuentes del juego, partidas o equilibrio.

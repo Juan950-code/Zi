@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def catalogo(cwd,home):
     messages=[
-      dict(id=1,method='initialize',params=dict(clientInfo=dict(name='zirion_studio',version='2.1'))),
+      dict(id=1,method='initialize',params=dict(clientInfo=dict(name='zirion_studio',version='2.3.1'))),
       dict(method='initialized',params={}),
       dict(id=2,method='config/read',params=dict(cwd=str(cwd),includeLayers=True))]
     env=dict(os.environ)

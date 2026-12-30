@@ -96,55 +96,7 @@ const arm=i=>{
   if(two)sleeve(-1,bx,by);
   sleeve(1,gx,gy);
   c.save();c.translate(Math.round(gx),Math.round(gy));c.rotate(angle);
-  const steel=meta?.color||'#bbcadd',gold=meta?.edge||'#f4a53b',wood=meta?.t>=6?'#532741':'#ad5c28';
-  if(k==='sword'||k==='knife'){
-   const n=k==='knife'?9:17;
-   box(-5,-2,10,4,wood);box(3,-5,3,11,gold);
-   box(6,-2,n,5,steel);r(7,-1,n-2,1,'#f8ffff');r(n+6,-1,2,3,ink);r(n+6,0,1,1,steel);
-  }else if(k==='spear'){
-   box(-17,-1,35,3,wood);box(13,-2,4,5,gold);
-   for(let i=0;i<8;i++){const h=3-Math.floor(i/2);r(17+i,-h,1,h*2+1,ink);if(h)r(17+i,1-h,1,h*2-1,steel)}
-  }else if(k==='bow'){
-   for(let i=-13;i<=13;i++){
-    const X=-Math.round(i*i/24);
-    r(X-1,i,3,2,ink);r(X,i,1,1,gold);
-    r(-dist+(dist-7)*Math.abs(i)/13,i,1,1,'#fff4cf');
-   }
-   if(striking&&f<4){r(-dist,0,dist+8,1,wood);r(6,-1,2,3,steel)}
-  }else if(k==='shield'){
-   for(let i=-9;i<=9;i++){let w=7-Math.floor(Math.abs(i)**2/16);r(-w,i,2*w+1,1,ink);r(1-w,i,2*w-1,1,steel);if(w>3)r(2-w,i,2*w-3,1,'#4e5173')}
-   box(-2,-2,5,5,gold);
-  }else if(k&&k!=='fists'){
-   const length=k==='rod'||k==='rod2'?20:13;
-   box(mining?-8:-4,-1,length+(mining?9:5),3,k==='rod2'?'#e0ab5a':wood);
-   if(k==='axe'||k==='saxe'){box(9,-4,6,10,steel);r(10,4,4,1,'#fcf4cc')}
-   if(k==='pickaxe'||k==='spick'){box(10,-7,4,15,steel);r(9,-8,3,2,ink);r(9,7,3,2,ink)}
-   if(k==='hammer')box(9,-5,7,11,steel);
-   if(k==='shovel'){box(11,-3,8,7,steel);r(19,-2,1,5,ink)}
-   if(k==='sickle'){for(let i=0;i<15;i++)r(9+5*Math.cos(i*.24),-4+5*Math.sin(i*.24),2,2,steel)}
-   if(k==='rod'){box(2,-4,5,5,steel);r(4,-3,1,2,gold);r(18,0,2,8,gold);r(18,7,3,3,'#e53120')}
-   if(k==='torch'){box(10,-3,5,7,wood);if(lit){r(14,-3,5,6,'#f35216');r(16,-1,5,2,'#ffff7b')}}
-   if(k==='net'){box(12,-6,11,13,'#795d46');for(let j=13;j<23;j+=3)r(j,-5,1,11,steel);for(let j=-5;j<6;j+=3)r(13,j,9,1,steel)}
-  }
-  if(meta){
-   r(4,-1,3,2,meta.t===5?'#1b9491':gold);
-   r(11,-1,2,2,gold);
-   if(meta.t>=6){r(9,-2,2,3,meta.edge);r(10,-1,2,1,meta.t===7?'#ff4216':'#ba57ff')}
-   if(chipped){r(12,0,1,3,ink);r(13,-1,1,2,ink)}
-  }
-  // El transformado de la empuñadura también orienta el cristal y los flejes.
-  if(item==='sonarPick'){
-   box(6,-2,4,5,'#df8724');
-   for(const sign of [-1,1]){
-    for(let i=0;i<5;i++)r(12+i,sign*(3+i)-1,3,3,ink);
-    for(let i=0;i<5;i++)r(13+i,sign*(3+i),1,1,i<2?'#97a1c1':'#e5edff')
-   }
-   box(13,-3,6,7,'#0857bf');r(15,-2,3,5,'#11d9ff');r(16,-1,2,2,kit[12]||f%3?'#88ffff':'#ffffff')
-  }else if(item==='heavyHammer'){
-   box(8,-7,8,15,'#4b4c69');r(9,-6,4,13,'#858da8');r(9,-6,1,13,'#e9f5ff');
-   for(const y of [-4,3]){r(9,y,6,2,'#f59320');r(9,y,2,2,'#ffeb70')}
-   r(11,0,2,2,ink);r(11,0,1,1,'#fff38c')
-  }
+  drawHeldItem(r,box,item,meta,k,dist,f,mining,striking,lit,chipped,kit);
   c.restore();
   if(two)fist(bx,by);
   if(k!=='shield')fist(gx,gy);
@@ -247,4 +199,58 @@ c.restore()
   }
  }
  tex.refresh();return tex
+}
+
+// La silueta, los materiales y el desgaste se comparten con el explorador del piloto.
+export function drawHeldItem(r,box,item,meta,k,dist,f,mining,striking,lit,chipped,kit){
+ const ink='#211322';
+  const steel=meta?.color||'#bbcadd',gold=meta?.edge||'#f4a53b',wood=meta?.t>=6?'#532741':'#ad5c28';
+  if(k==='sword'||k==='knife'){
+   const n=k==='knife'?9:17;
+   box(-5,-2,10,4,wood);box(3,-5,3,11,gold);
+   box(6,-2,n,5,steel);r(7,-1,n-2,1,'#f8ffff');r(n+6,-1,2,3,ink);r(n+6,0,1,1,steel);
+  }else if(k==='spear'){
+   box(-17,-1,35,3,wood);box(13,-2,4,5,gold);
+   for(let i=0;i<8;i++){const h=3-Math.floor(i/2);r(17+i,-h,1,h*2+1,ink);if(h)r(17+i,1-h,1,h*2-1,steel)}
+  }else if(k==='bow'){
+   for(let i=-13;i<=13;i++){
+    const X=-Math.round(i*i/24);
+    r(X-1,i,3,2,ink);r(X,i,1,1,gold);
+    r(-dist+(dist-7)*Math.abs(i)/13,i,1,1,'#fff4cf');
+   }
+   if(striking&&f<4){r(-dist,0,dist+8,1,wood);r(6,-1,2,3,steel)}
+  }else if(k==='shield'){
+   for(let i=-9;i<=9;i++){let w=7-Math.floor(Math.abs(i)**2/16);r(-w,i,2*w+1,1,ink);r(1-w,i,2*w-1,1,steel);if(w>3)r(2-w,i,2*w-3,1,'#4e5173')}
+   box(-2,-2,5,5,gold);
+  }else if(k&&k!=='fists'){
+   const length=k==='rod'||k==='rod2'?20:13;
+   box(mining?-8:-4,-1,length+(mining?9:5),3,k==='rod2'?'#e0ab5a':wood);
+   if(k==='axe'||k==='saxe'){box(9,-4,6,10,steel);r(10,4,4,1,'#fcf4cc')}
+   if(k==='pickaxe'||k==='spick'){box(10,-7,4,15,steel);r(9,-8,3,2,ink);r(9,7,3,2,ink)}
+   if(k==='hammer')box(9,-5,7,11,steel);
+   if(k==='shovel'){box(11,-3,8,7,steel);r(19,-2,1,5,ink)}
+   if(k==='sickle'){for(let i=0;i<15;i++)r(9+5*Math.cos(i*.24),-4+5*Math.sin(i*.24),2,2,steel)}
+   if(k==='rod'){box(2,-4,5,5,steel);r(4,-3,1,2,gold);r(18,0,2,8,gold);r(18,7,3,3,'#e53120')}
+   if(k==='torch'){box(10,-3,5,7,wood);if(lit){r(14,-3,5,6,'#f35216');r(16,-1,5,2,'#ffff7b')}}
+   if(k==='net'){box(12,-6,11,13,'#795d46');for(let j=13;j<23;j+=3)r(j,-5,1,11,steel);for(let j=-5;j<6;j+=3)r(13,j,9,1,steel)}
+  }
+  if(meta){
+   r(4,-1,3,2,meta.t===5?'#1b9491':gold);
+   r(11,-1,2,2,gold);
+   if(meta.t>=6){r(9,-2,2,3,meta.edge);r(10,-1,2,1,meta.t===7?'#ff4216':'#ba57ff')}
+   if(chipped){r(12,0,1,3,ink);r(13,-1,1,2,ink)}
+  }
+  // El transformado de la empuñadura también orienta el cristal y los flejes.
+  if(item==='sonarPick'){
+   box(6,-2,4,5,'#df8724');
+   for(const sign of [-1,1]){
+    for(let i=0;i<5;i++)r(12+i,sign*(3+i)-1,3,3,ink);
+    for(let i=0;i<5;i++)r(13+i,sign*(3+i),1,1,i<2?'#97a1c1':'#e5edff')
+   }
+   box(13,-3,6,7,'#0857bf');r(15,-2,3,5,'#11d9ff');r(16,-1,2,2,kit[12]||f%3?'#88ffff':'#ffffff')
+  }else if(item==='heavyHammer'){
+   box(8,-7,8,15,'#4b4c69');r(9,-6,4,13,'#858da8');r(9,-6,1,13,'#e9f5ff');
+   for(const y of [-4,3]){r(9,y,6,2,'#f59320');r(9,y,2,2,'#ffeb70')}
+   r(11,0,2,2,ink);r(11,0,1,1,'#fff38c')
+  }
 }
