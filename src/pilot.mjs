@@ -1,3 +1,4 @@
+import {paint241} from './art241.mjs';
 import {zsActions,zsPose,zsFrame,zsCycles,zsJobs,zsAtlas,posesPerDirection,zsSource} from './spriteEngine.mjs';
 import {paintHeroFrame,paintSword,zsHeldPainter} from './pilotHero.mjs';
 import {paintWorldFrame} from './pilotWorld.mjs';
@@ -42,13 +43,18 @@ export function zsCostume(scene,look,kit,armed,dir,action,i,preview=false,item='
  if(scene.zsVariants.get(key)!==id){
   if(work){
    const paint=zsHeldPainter(item,action,kit);
-   zsAtlas(scene,key,96,96,zsCycles[action].count,(ctx,n)=>paintHeroFrame(ctx,action,dir,n,look,kit,false,paint,item))
+   // El contacto usa el mismo arco y el mismo puño que la transición 12B.
+   zsAtlas(scene,key,96,96,zsCycles[action].count,(ctx,n)=>{
+    if(action==='chop'||action==='mine')paint241(ctx,12,10+n,dir,'B',look,kit,item);
+    else paintHeroFrame(ctx,action,dir,n,look,kit,false,paint,item)
+   })
   }else zsBodyAtlas(scene,key,armed,look,kit,dir,item);
   scene.zsVariants.set(key,id)
  }
  return [key,String(work?i:zsPose(0,action,i))]
 }
 export function zsShowBody(img,look,kit,armed,dir,action,ms,item=''){
+ img.zs241=null;
  const i=zsFrame(action,ms,action!=='attack'&&!zsJobs[action]);
  const [key,frame]=zsCostume(img.scene,look,kit,armed,dir,action,i,false,item);
  const {size,x,y,scale}=zsHeroSpec;

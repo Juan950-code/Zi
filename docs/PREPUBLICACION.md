@@ -1,4 +1,8 @@
 # Control de entrega
+
+## ZS.2.4.1 · Movimiento del explorador
+
+Antes de publicar una actualización de movimiento consulta [la guía de verificación](MOVIMIENTO_241.md). Conserva el paquete de propuestas y el registro de texturas previo fuera de la carpeta de resultados. Prueba el campamento a 30 y 60 FPS simulados, verifica el archivo autónomo sin conexión y revisa la tala en sus cuadros de elevación. La comprobación de perfiles aislados describe la configuración. La activación de un equipo completo requiere su propia ronda.
 - [ ] Confirmar versión, rama JSupervivencia, revisión de partida y ausencia de conflictos.
 - [ ] Revisar calidad.md y calidad.json generados para esta revisión. Resolver los fallos antes de publicar.
 - [ ] Revisar capturas, controles y partidas. Comparar FPS y p95 con la misma máquina y configuración. Registrar riesgos pendientes.

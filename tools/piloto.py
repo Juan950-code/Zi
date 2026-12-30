@@ -53,18 +53,18 @@ def comprobar_campamento(page,out,mode):
     page.click('#openPilot')
     page.click('#testCamp')
     page.wait_for_selector('#exitCamp')
-    page.wait_for_function("window.__zsTextures?.game.scene.scenes[0].children.list.some(v=>v.list?.[0]?.texture?.key==='zsSwordHero')")
+    page.wait_for_function("window.__zsTextures?.game.scene.scenes[0].children.list.some(v=>v.list?.[0]?.zs241?.id===1&&v.list[0].zs241.item==='sword')")
     page.keyboard.press('F3')
     page.wait_for_timeout(400)
     page.screenshot(path=out/('campamento-'+mode+'.png'))
     page.evaluate("""()=>{
        const list=__zsTextures.game.scene.scenes[0].children.list;
-       const hero=list.find(o=>o.list?.[0]?.texture?.key==='zsSwordHero');
+       const hero=list.find(o=>o.list?.[0]?.zs241?.item==='sword');
        const img=key=>list.find(o=>o.texture?.key===key);
        window.camp={hero,bench:img('zsBench'),chest:img('zsChest'),frames:new Set(),attacked:false};
        hero.scene.events.on('postupdate',()=>{
          camp.frames.add(camp.bench.frame.name);
-         if(+hero.list[0].frame.name%42>=30)camp.attacked=true;
+         if(hero.list[0].texture.key==='zsSwordHero'&&+hero.list[0].frame.name%42>=30)camp.attacked=true;
        })
     }""")
     require(page.evaluate("""()=>{const {hero,bench,chest}=camp;
@@ -88,7 +88,8 @@ def comprobar_campamento(page,out,mode):
     page.click('#artEquip')
     page.keyboard.press('Escape')
     page.wait_for_selector('#modal',state='hidden')
-    require(page.evaluate("camp.hero.list[0].texture.key==='zsSwordHero'"),'el visor alteró el equipo')
+    page.wait_for_function("camp.hero.list[0].zs241?.id===1",timeout=4000)
+    require(page.evaluate("camp.hero.list[0].zs241?.id===1 && camp.hero.list[0].zs241.item==='sword'"),'el visor alteró el equipo')
     comprobar_recoleccion(page,out,mode)
     page.click('#exitCamp')
     page.wait_for_selector('#enterForest')
@@ -116,7 +117,7 @@ def comprobar_recoleccion(page,out,mode):
         }""",[x,y])
         page.wait_for_timeout(160)
         page.keyboard.press('e')
-        page.wait_for_function("camp.poses.length && camp.hero.list[0].texture.key==='zsSwordHero'",timeout=8500)
+        page.wait_for_function("camp.poses.length && camp.hero.list[0].zs241?.id===1 && camp.hero.list[0].zs241.item==='sword'",timeout=8500)
         poses=page.evaluate("camp.poses")
         name='zsWork'+str(direction)
         require(all(a[0]==name and a[2:]==[1,1,48,58,18,10,x,y] for a in poses),'escala, orientación o ancla de '+task)

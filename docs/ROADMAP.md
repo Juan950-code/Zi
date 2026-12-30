@@ -34,3 +34,5 @@ Cada entrada futura debe indicar responsable, dependencias, criterio de aceptaci
 19. ZS.2.2 y ZS.2.3 · Motor y piloto sobre e15776f. Integración conjunta con el ajuste ZS.2.3.1. El Taller permite revisar y exportar el mismo arte que se utiliza en el juego.
 
 20. ZS.2.3.1 · Integración aprobada en JSupervivencia. El integrador conserva la escala del explorador al recoger, talar y picar. Las comprobaciones incluyen el ancla, la colisión y el cotejo entre Taller y partida. La animación de muerte conserva su arte clásico. Siguen las fichas, comparaciones y filtros de 3b.3b.2 y los indicadores de 3b.3b.3.
+
+21. ZS.2.4.1 · Movimiento del explorador sobre 0932c01. El integrador y los especialistas de animación, interfaz, pruebas y revisión visual reúnen las 12 familias y los 10 criterios adicionales. Se verificaron escala, agarres, interacción, guardado y correspondencia de los fotogramas. [Integración aprobada en JSupervivencia](MOVIMIENTO_241.md) el 30 de diciembre de 2026.

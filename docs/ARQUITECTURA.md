@@ -1,5 +1,9 @@
 # Mapa técnico
 
+## ZS.2.4.1 · Movimiento del explorador
+
+art241 selecciona el dibujo de motion, acro, guard o ritual. runtime241 administra los relojes y mantiene dos cachés de Phaser independientes, con hasta 24 hojas para el mundo y 4 para el visor. Las hojas se generan al primer uso según orientación, variante, atuendo, equipo, herramienta, ración y superficie. El pivote y la colisión pertenecen al explorador. La lógica de daño, alimentación y golpes se conserva en game. pilot comparte el tramo central de 12B para la tala y la minería. El nuevo estado temporal reside en la escena. La preferencia de mochila se guarda en el campo existente hidden.
+
 ## ZS.2.3.1 · Escala del explorador y recolección
 
 zsHeroSpec fija la escala 1×, el apoyo en (48, 58) y la huella de 18 × 10. spriteEngine conserva los índices del atlas original y calcula el inicio de las doce poses de trabajo a partir de los tiempos de animations. zsCostume reutiliza por dirección una hoja de 42 poses para equipo y otra de 12 para trabajo. La previsualización mantiene sus dos hojas separadas. Se reutiliza drawHeldItem para los materiales y el desgaste. La mano cubre el mango tras dibujar la herramienta. El giro frontal se refleja para la izquierda. La hoja clásica de caída se actualiza solo al morir.

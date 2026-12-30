@@ -1,5 +1,7 @@
 # Zirion Studio · Piloto de arte ZS.2.3.1
 
+Esta página documenta el piloto anterior. La guía actual de [movimiento del explorador](MOVIMIENTO_241.md) describe también la nueva caída y reaparición.
+
 Versión aprobada el 29 de diciembre de 2026. Base jugable T.2.4.2d.2b.3b.3b.1 sobre JSupervivencia, e15776f. La integración incluye el ajuste de escala y las tres animaciones de trabajo del parche.
 
 ## Prueba en el juego

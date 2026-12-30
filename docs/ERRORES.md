@@ -1,5 +1,9 @@
 # Auditoría inicial ZS.1 · 783c07b
 
+## ZS.2.4.1 · Movimiento del explorador
+
+Se corrigió el retroceso no deseado al pulsar L sin dirección. La esquiva sigue la orientación del explorador incluso en diagonal. Durante el bocado se impide soltar la ración con Q y se valida la pila antes de consumirla. El hacha podía cruzar el ojo al pasar de la preparación al golpe. La tala comparte ahora los cuadros 10 a 21 de 12B con la muestra y se valida su agarre en las ocho direcciones. Al romperse la herramienta se omite el gesto de guardarla.
+
 ## ZS.2.3.1 · Escala del explorador y recolección
 
 Al pulsar E, la imagen dejaba de usar el explorador del piloto y volvía al atlas anterior. Con la ampliación heredada de 2×, en el campamento se observaron 94 píxeles antes de recoger, 68 en el contacto y 96 al terminar. El explorador queda ahora a 1×. Las doce poses de cada trabajo se calculan sobre el cuerpo del piloto. El giro norte desplaza ligeramente el agarre para que la cabeza no oculte el hacha.

@@ -1,4 +1,4 @@
-// Verifica el formato limitado de los perfiles ZS.2.3.1 sin dependencias externas.
+// Verifica el formato limitado de los perfiles ZS.2.4.1 sin dependencias externas.
 import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const root = new URL('../', import.meta.url);
@@ -27,4 +27,4 @@ for(const role of ['pixel_artist','animator','technical_artist','visual_qa']){
 }
 assert.ok(read('AGENTS.md').includes('docs/ARTE_PIXEL.md'));
 assert.ok(read('docs/ARTE_PIXEL.md').includes('128 × 128'));
-console.log(`ZS.2.3.1 OK · ${roles.length} perfiles, configuración y documentación. Comprueba la activación en Codex.`);
+console.log(`ZS.2.4.1 OK · ${roles.length} perfiles, configuración y documentación. Comprueba la activación en Codex.`);

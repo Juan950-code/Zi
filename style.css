@@ -849,3 +849,7 @@ button.cell[data-rank]:is(.active,:hover,:focus-visible),#modal.forge button.soc
  .artSpec dl{padding:2px 6px}
  #exitCamp{top:auto;bottom:20%;left:2%;transform:none}
 }
+
+/* Acciones del personaje sobre el mismo recorte que se ve en el mundo. */
+.modal-head .use241{margin-left:auto;margin-right:8px;width:152px;height:96px;object-fit:contain;flex:none;image-rendering:pixelated;background:#251d31;border:2px solid #98613b}
+@media(max-width:540px),(max-height:600px){.modal-head .use241{width:95px;height:60px;margin-right:3px}.modal-head:has(.use241){font-size:14px}}

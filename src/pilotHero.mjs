@@ -27,7 +27,7 @@ export function zsHeldPainter(item,action,kit){
 }
 // Piloto ZS.2.3. Coordenadas enteras en torno al apoyo (48,58).
 // El icono y la espada en mano comparten contorno, bisel, guarda y gema.
-function zirconBlade(c,x,y,a,scale){
+export function zirconBlade(c,x,y,a,scale){
  const u=Math.cos(a),v=Math.sin(a),radius=Math.ceil(26*scale);
  const ink='#17162b',brass='#d66b24',gold='#ffbd43',pale='#fff3a1';
  function sample(l,t){
@@ -77,7 +77,7 @@ const zirconFringe=[
  ' #d#                #d#',
  '  ##                 ##'
 ];
-const zirconHair=zirconFringe.map(row=>[...row.matchAll(/(.)\1*/g)].filter(m=>m[1]!==' ').map(m=>[m.index,m[0].length,m[1]]));
+export const zirconHair=zirconFringe.map(row=>[...row.matchAll(/(.)\1*/g)].filter(m=>m[1]!==' ').map(m=>[m.index,m[0].length,m[1]]));
 export function paintHeroFrame(ctx,action,dir,i,look=0,kit=[],armed=true,paintTool=null,item=''){
  const {round:R,cos,sin,abs,max,PI}=Math;
  const run=action==='run',move=action==='walk'||run,hit=action==='attack';

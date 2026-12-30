@@ -1,5 +1,9 @@
 # Referencia de talleres · T.2.4.2d.2a.1
 
+## ZS.2.4.1 · Movimiento del explorador
+
+Los 15 PV de daño efectivo marcan solo el cambio de gesto. La reacción visual dura 240 ms. El ciclo del visor de alimentación ocupa 900 ms y en juego se adapta a los 850 ms del bocado. La rodada conserva 240 ms, la caída y el renacimiento duran 1.200 ms cada uno, y se conservan los 5 s de protección al reaparecer. La herramienta se prepara dentro del tiempo de trabajo. Una secuencia de golpes encadenados evita volver a sacarla. No se cambian precios, recetas, recompensas ni tiempos de producción.
+
 ## ZS.2.3.1 · Escala del explorador y recolección
 
 El golpe de recogida se resuelve a los 520 ms de un ciclo de 780 ms. Para el hacha son 525 de 840 ms y para el pico 500 de 800 ms. Las bonificaciones aceleran conjuntamente el reloj del golpe y el de la pose. La resolución de impacto conserva su protección contra golpes repetidos. No cambian daño, aguante, distancia de interacción, experiencia, botín, recetas, velocidad ni guardado.

@@ -1,5 +1,9 @@
 # Historial
 
+## ZS.2.4.1 · Movimiento del explorador
+
+Doce familias de movimiento en ocho direcciones y un Taller ampliado. El explorador rueda, se cubre, bloquea, reacciona a los golpes, cae, revive, come y trabaja con los fotogramas aprobados. Se añadió visibilidad de mochila en U y se equipó al campamento temporal con escudo y alimentos. Integración en JSupervivencia sobre 0932c01. Véase [el detalle de los 22 puntos](MOVIMIENTO_241.md).
+
 ## ZS.2.3.1 · Escala del explorador y recolección
 
 El explorador guarda la misma proporción al pasar de la espada al hacha, al pico o a las manos y al volver a caminar. Se han añadido las tres secuencias al Taller de arte, con doce cuadros y ocho orientaciones por acción. La prueba de bosque incluye las dos herramientas. También se conserva el cuerpo del piloto al equipar herramientas, defenderse, rodar, colocar estructuras, comer y pescar. El visor permite ampliar la escala de juego para inspeccionar el agarre. La animación de muerte conserva el dibujo clásico.

@@ -1,26 +1,19 @@
-# Supervivencia 2D — MVP 1
+# Zirion · The First Flame
 
-Primer prototipo jugable de supervivencia con vista superior y estética pixel-art.
+Juego de supervivencia y exploración en pixel art. **ZS.2.4.1** renueva el movimiento del explorador sobre la versión jugable **T.2.4.2d.2b.3b.3b.1** de la rama JSupervivencia. La revisión de partida es `0932c01`. El formato de las partidas se conserva.
 
-## Cómo jugar
-- **WASD** o **flechas**: mover el personaje.
-- **E**: recolectar el recurso cercano.
-- **I**: abrir el inventario.
-- **C**: abrir fabricación.
-- **Esc**: cerrar ventanas.
+## Prueba sin afectar tu progreso
 
-## Recursos y fabricación
-- Árboles: madera.
-- Rocas: piedra.
-- Arbustos: fibra y bayas.
-- Hacha: 5 de madera + 2 de piedra.
-- Pico: 3 de madera + 5 de piedra.
-- Mesa de trabajo: 10 de madera + 4 de piedra + 3 de fibra.
+1. Abre el HTML autónomo en el navegador de escritorio. En la pantalla inicial elige **Taller de arte**.
+2. En **Personaje**, elige una acción. Usa la barra de tiempo, las ocho direcciones, el selector de atuendo, los efectos y la mochila para examinar el movimiento. **Exportar PNG** guarda el fotograma transparente a su tamaño nativo.
+3. Elige **Probar en el bosque**. Aparecerás entre un cofre y una mesa, con espada, hacha, pico, escudo y comida. Este campamento es temporal. El botón **Prueba · Salir** vuelve al título.
+4. Usa **WASD** o las flechas para moverte, **Mayús** para correr y **L** para rodar. Prueba **E** al lado de un árbol, una roca, el cofre y la mesa. Mantén **E** al talar para encadenar golpes.
+5. Pulsa **F** para comer. En **U** equipa el escudo y ajusta la visibilidad de la mochila. Mantén **K** para defenderte o pulsa justo antes del impacto para bloquear. **J** ataca y **Esc** pausa.
 
-Las herramientas mejoran la cantidad de material obtenida al recolectar. El progreso se guarda automáticamente en el almacenamiento local del navegador.
+**Continuar** abre una partida normal. Cada origen del navegador gestiona su propio almacenamiento. El HTML descargado puede tener ranuras distintas a las de Pages.
 
-## Ejecutar
-Abre `index.html` en un navegador con conexión a internet. Phaser 3 se carga desde jsDelivr mediante CDN. También se puede publicar con GitHub Pages.
+## Desarrollo
 
-## Alcance de este MVP
-Incluye movimiento, mapa de bosque, recursos recolectables, inventario, fabricación básica y guardado local. Todavía no incluye combate, enemigos, hambre, vida, minería por niveles ni nuevas zonas.
+Desde la raíz del proyecto, ejecuta `python -m http.server 8000` y abre la página local en el puerto 8000. La versión modular carga Phaser 3.80.1 desde jsDelivr. Para construir la versión sin conexión ejecuta `node build.mjs phaser.js Zirion-ZS.2.4.1.html` con la distribución de Phaser 3.80.1 de index.html.
+
+La [guía de movimiento](docs/MOVIMIENTO_241.md) recoge la selección aprobada, los criterios de aceptación y los comandos de prueba. La [guía del equipo](docs/ZIRION_STUDIO.md) describe los perfiles de Zirion Studio.

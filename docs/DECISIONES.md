@@ -1,5 +1,9 @@
 # Decisiones vigentes
 
+## ZS.2.4.1 · Movimiento del explorador
+
+Selección aprobada el 30 de diciembre de 2026. B para respiración, caminata y carrera, A para la rodada, B para la guardia y el bloqueo perfecto. A y B según el daño, B para la caída, A para Primera Llama y alimento según la ración. Los dos gestos de interacción y ambas transiciones se conservan. La estela y el sello permanecen en el Taller. El campamento de prueba es temporal. El usuario autorizó la integración de ZS.2.4.1 en JSupervivencia después de recibir la versión de prueba.
+
 ## ZS.2.3.1 · Escala del explorador y recolección
 
 Se usa el mismo explorador a escala 1× para todas las acciones en vida. La hoja de trabajo tiene doce fotogramas de 96 × 96 por orientación y herramienta. El cuerpo en reposo mide unos 48 píxeles. La colisión sigue en el contenedor. Ni los árboles ni las construcciones ni los animales se han redimensionado. El hacha y el pico de prueba se entregan únicamente en el campamento. El 29 de diciembre de 2026 se aprobó integrar el piloto y la corrección ZS.2.3.1 sobre e15776f en JSupervivencia. La versión de juego y el esquema de guardado se mantienen.

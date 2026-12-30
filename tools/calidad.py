@@ -26,7 +26,7 @@ def main():
     if ref and (ref.is_relative_to(out) or not ref.is_file()):
         parser.error('Se requiere una referencia existente fuera del directorio de salida')
     os.chdir(ROOT)
-    info={'studio':'ZS.2.3.1','juego':re.search(r"release: '([^']+)'",(ROOT/'src/config.mjs').read_text(encoding='utf8'))[1],
+    info={'studio':'ZS.2.4.1','juego':re.search(r"release: '([^']+)'",(ROOT/'src/config.mjs').read_text(encoding='utf8'))[1],
           'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sistema':platform.platform(),'node':run('node','-v')}
     try: info['revision']=run('git','rev-parse','HEAD')
     except Exception:info['revision']='Copia de trabajo sin Git'
