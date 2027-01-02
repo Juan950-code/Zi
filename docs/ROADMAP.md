@@ -36,3 +36,5 @@ Cada entrada futura debe indicar responsable, dependencias, criterio de aceptaci
 20. ZS.2.3.1 · Integración aprobada en JSupervivencia. El integrador conserva la escala del explorador al recoger, talar y picar. Las comprobaciones incluyen el ancla, la colisión y el cotejo entre Taller y partida. La animación de muerte conserva su arte clásico. Siguen las fichas, comparaciones y filtros de 3b.3b.2 y los indicadores de 3b.3b.3.
 
 21. ZS.2.4.1 · Movimiento del explorador sobre 0932c01. El integrador y los especialistas de animación, interfaz, pruebas y revisión visual reúnen las 12 familias y los 10 criterios adicionales. Se verificaron escala, agarres, interacción, guardado y correspondencia de los fotogramas. [Integración aprobada en JSupervivencia](MOVIMIENTO_241.md) el 30 de diciembre de 2026.
+
+22. ZS.2.4.2 · [Oficios, pesca y combate](ACCIONES_242.md) sobre dd67c2e. Integración aprobada en JSupervivencia. El equipo conectó las 19 acciones al juego y al Taller. Las pruebas verificaron las 2.000 poses en las dos distribuciones, la posición de las manos y la compatibilidad con partidas anteriores.

@@ -54,7 +54,7 @@ export function zsCostume(scene,look,kit,armed,dir,action,i,preview=false,item='
  return [key,String(work?i:zsPose(0,action,i))]
 }
 export function zsShowBody(img,look,kit,armed,dir,action,ms,item=''){
- img.zs241=null;
+ img.zs242=null;img.zs241=null;
  const i=zsFrame(action,ms,action!=='attack'&&!zsJobs[action]);
  const [key,frame]=zsCostume(img.scene,look,kit,armed,dir,action,i,false,item);
  const {size,x,y,scale}=zsHeroSpec;
@@ -63,6 +63,7 @@ export function zsShowBody(img,look,kit,armed,dir,action,ms,item=''){
  img.setOrigin(x/size,y/size).setScale(scale).setRotation(0)
 }
 export function classicBody(img){
+ img.zs242=img.zs241=null;
  if(img.texture.key!=='motion')img.setTexture('motion','0').setOrigin(.5,50/88);
  img.setScale?.(1.35);
  return img

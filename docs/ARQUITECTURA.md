@@ -1,5 +1,9 @@
 # Mapa técnico
 
+## ZS.2.4.2 · Oficios, pesca y combate
+
+La tabla de elecciones de choices242 y los intervalos de runtime242 gobiernan las 19 animaciones. El código de partida resuelve herramienta, dirección y resultado. El Taller y la escena usan los mismos pintores. El reloj de simulación mantiene la autoridad sobre costes, daño, producción y botín. El pie del lienzo de acción se fija en (64, 80), con escala 1× y colisión 18 × 10. Los estados visuales son efímeros. Los atlas del visor y la partida tienen límites de cuatro y dieciocho hojas, respectivamente. [Controles y pruebas](ACCIONES_242.md).
+
 ## ZS.2.4.1 · Movimiento del explorador
 
 art241 selecciona el dibujo de motion, acro, guard o ritual. runtime241 administra los relojes y mantiene dos cachés de Phaser independientes, con hasta 24 hojas para el mundo y 4 para el visor. Las hojas se generan al primer uso según orientación, variante, atuendo, equipo, herramienta, ración y superficie. El pivote y la colisión pertenecen al explorador. La lógica de daño, alimentación y golpes se conserva en game. pilot comparte el tramo central de 12B para la tala y la minería. El nuevo estado temporal reside en la escena. La preferencia de mochila se guarda en el campo existente hidden.

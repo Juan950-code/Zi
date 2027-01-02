@@ -1,7 +1,9 @@
+import {zs242Moves,zs242Index,zs242Show,zs242Frame} from './runtime242.mjs';
+import {zs242Icons} from './icons242.mjs';
 import {zs241Show,zs241Clip,zs241Index,zs241Hurt,zs241Vector,zs241Ground,zs241Breath,zs241Gait,zs241Lid,zs241Interaction} from './runtime241.mjs';
 import {initPilotIcons,installPilot,zsShowBody,zsPlaceImage,zsPortrait,zsWorld,zsHeroSpec} from './pilot.mjs';
-import {zsFrame,zsJobName,zsContact,zsEnd,zsCycles} from './spriteEngine.mjs';
-import {pilotView} from './pilotView.mjs';
+import {zsSource,zsFrame,zsJobName,zsContact,zsEnd,zsCycles} from './spriteEngine.mjs';
+import {pilotView,paintStock242} from './pilotView.mjs';
 import {pilotHTML} from './pilotUI.mjs';
 import {synergyRows,discoverSets,depthFactor,lampFactor} from './synergies.mjs';
 import {synergyPanel} from './synergyUI.mjs';
@@ -82,7 +84,7 @@ for(const k in lamps)names[k]=lamps[k].name;
 for(const k in names)defaults[k]??=0;
 bag={...defaults};
 const icons=Object.fromEntries(Object.keys(names).map(k=>[k,icon(k)]));
-sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);battleArt(itemArt);kitArt(itemArt);oreArt(itemArt);smithArt(itemArt);toolArt(itemArt);lampArt(itemArt);treasureArt(itemArt);relicArt(itemArt);expeditionArt(itemArt);technicalArt(itemArt);runeArt(itemArt);initPilotIcons(itemArt);new Phaser.Game(config)};
+sheet.onload=()=>{initArt(sheet,itemArt,names);ranchArt(itemArt);battleArt(itemArt);kitArt(itemArt);oreArt(itemArt);smithArt(itemArt);toolArt(itemArt);lampArt(itemArt);treasureArt(itemArt);relicArt(itemArt);expeditionArt(itemArt);technicalArt(itemArt);runeArt(itemArt);initPilotIcons(itemArt);zs242Icons(itemArt);new Phaser.Game(config)};
 const ui=id=>document.getElementById(id);
 let night=0,hp=100,food=100,preferred='berries',equipped='auto',timer=0,hurt=0,starve=0,clock=0,auto=0,restored={},meal=null,ready=false,lastHUD='',faunaState=[];
 
@@ -141,10 +143,85 @@ function reaction241(delta,cancelRise=false){
  if(a.id===9)img.setAlpha(1);
  a.age+=delta;return true
 }
-function siteMotion241(s){
- if(!s||!player||!hp||!inMenu()||!['chest','reinforcedChest','workbench','bench','anvil','smithy'].includes(s.k))return;
+// El reloj del gesto no concede objetos ni modifica los tiempos de la simulación.
+let job242=null,gesture242=null,impact242=null,punch242=0,offset242=0;
+const rich242=()=>!z.reduceFX&&z.quality!==0;
+function toolPose242(r){
+ const m=infoTool(handTool);
+ if(!m)return null;
+ const key=r.perfect?'perfect':m.exclusive?m.k:m.f;
+ if(!zs242Moves[key])return null;
+ const kit=showGear(handTool);
+ if(key==='sonarPick')kit[17]='mine';
+ return {key,kit,tier:m.t,shown:false}
+}
+function cancelAction242(){
+ const r=action;
+ if(!r||r.hit)return;
+ if(r.type==='vein'||r.barrier)r.start=clock+.31;
+ r.pick=r.using=null;r.queued=0;r.perfect=false;
+ if(handTool)stowing241={item:handTool,dir:zsDirection,age:0};
+ action=hold=job242=null;mode=elapsed=0;repeating241=false;
+ say('Acción cancelada')
+}
+function pose242(key,dir,tool,first=0,miss=false){
+ const k=tool?.k||'';
+ return {key,dir,age:zs242Moves[key].starts[first],tier:infoTool(k)?.t||0,kit:showGear(k),miss,frame:-1}
+}
+function startGesture242(...args){
+ gesture242=pose242(...args);stowing241=null
+}
+function showPose242(a,i){
+ zs242Show(player.getAt(0),a.key,i,a.dir,z.look,a.kit,a.tier,a.miss)
+}
+function tickGesture242(dt,busy){
+ const a=gesture242;
+ if(!a)return false;
+ if(a.age>=zs242Moves[a.key].duration||busy&&!(a.key==='shield'&&guarding)){
+  gesture242=null;return false
+ }
+ showPose242(a,zs242Index(a.key,a.age));a.age+=dt;return true
+}
+function stationHammer242(){
+ const o=worn(z,4);
+ return infoTool(o?.k)?.f==='hammer'&&o.life?o:bestTool(carried(),['hammer'])
+}
+const hammerKey242=o=>o?.k==='heavyHammer'?'heavyHammer':'hammer';
+function panel242(key,dir,tool,first=0,miss=false,site=null,freeze=false,kit=null){
+ if(!inMenu()||!player||!hp)return;
+ clearSite241();
+ const canvas=document.createElement('canvas');
+ canvas.width=152;canvas.height=96;canvas.className='use241';canvas.setAttribute('aria-hidden','true');
+ ui('close').before(canvas);
+ station241={...pose242(key,dir,tool,first,miss),canvas,s:site,freeze};
+ if(kit)station241.kit=kit;
+ stowing241=gesture242=null;zsDirection=dir;player.body.setVelocity(0,0);
+ siteTick241(0)
+}
+function panelTick242(a,dt){
+ if(!a.freeze)a.age+=dt;
+ const i=zs242Index(a.key,a.age);
+ if(i===a.frame)return;
+ a.frame=i;showPose242(a,i);
+ const body=player.getAt(0);
+ if(a.s)return zs241Interaction(a.canvas,body,false,i,a.kit,a.s.k);
+ const c=a.canvas.getContext('2d'),f=zsSource(scene,body.texture.key,body.frame.name);
+ c.imageSmoothingEnabled=false;c.clearRect(0,0,152,96);
+ const ranch=a.key==='milk'||a.key==='shears';
+ const [u]=zs241Vector(a.dir),sign=u<-.2?-1:1;
+ const x=ranch?76-sign*17:76;
+ if(ranch){
+  const [, ,marks]=zs242Frame(scene,a.key,7,a.dir,z.look,a.kit,a.tier);
+  paintStock242(c,a.key,x+marks.end[0]-64,70+marks.end[1]-80,sign,i)
+ }
+ c.drawImage(f.image,f.x,f.y,f.w,f.h,x-64,-10,128,128)
+}
+function siteMotion241(s,point=s,hammer=stationHammer242()){
+ if(!s||!player||!hp||!inMenu()||!['chest','reinforcedChest','workbench','bench','anvil','smithy','emberForge'].includes(s.k))return;
  const chest=s.k==='chest'||s.k==='reinforcedChest';
- const dir=octant(Math.atan2(s.y-player.y-(chest?4:14),s.x-player.x));
+ const dir=Number.isFinite(point?.x)&&Number.isFinite(point?.y)?octant(Math.atan2(point.y-player.y-(chest?4:14),point.x-player.x)):zsDirection;
+ if(!chest)return panel242(hammerKey242(hammer),dir,hammer,0,false,s);
+ clearSite241();
  const canvas=document.createElement('canvas');
  canvas.width=152;canvas.height=96;canvas.className='use241';canvas.setAttribute('aria-hidden','true');
  ui('close').before(canvas);
@@ -155,6 +232,7 @@ function siteMotion241(s){
 function siteTick241(dt){
  const a=station241;
  if(!a||!inMenu())return;
+ if(a.key)return panelTick242(a,dt);
  a.age=Math.min(900,a.age+dt);
  const i=zs241Index(11,a.age);
  if(i===a.frame)return;
@@ -172,7 +250,7 @@ function leavePilot(){
  overlay.classList.remove('pilotStage');zsOpen=null;clearSite241()
 }
 function openPilot(){
- page('TALLER DE ARTE · ZS.2.4.1',pilotHTML(),'pilotStage');
+ page('TALLER DE ARTE · ZS.2.4.2',pilotHTML(),'pilotStage');
  const kit=visualKit(kitKeys());
  kit[14]=!!z.lit;kit[15]=zsDraft();
  if(frontMenu&&!zsCamp){
@@ -339,7 +417,7 @@ function outOfHealth(cause='Inanición'){
  resetBattle();
  player.body.setVelocity(0,0);
  cast=null;run.cause=cause;run.deaths++;run.cook=0;
- meal=null;gesture241=null;stowing241=null;clearSite241();
+ meal=null;gesture241=stowing241=job242=gesture242=impact242=null;clearSite241();
  cancelPlace();hold=null;z.lit=false;action=null;mode=0;elapsed=0;
  for(const e of impacts.splice(0)){
   for(const [k,n] of Object.entries(e.items))bag[k]+=n;
@@ -502,7 +580,14 @@ function modal(title,html){leavePilot();workPanel=null;overlay.classList.remove(
  document.getElementById('modal-content').innerHTML=html;
  overlay.style.display='flex';
 }
-function closeModal(){leavePilot();workPanel=null;clearInterval(portraitTimer);calls.stop();if(!hp)return;
+function closeModal(){
+ const a=station241;
+ if(a?.key==='rod'||a?.key==='net'){
+  const first=a.key==='rod'?13:9;
+  if(a.freeze)gesture242={key:a.key,dir:a.dir,kit:a.kit,tier:a.tier,miss:true,age:zs242Moves[a.key].starts[first]};
+  else if(a.age<zs242Moves[a.key].duration)gesture242={key:a.key,dir:a.dir,kit:a.kit,tier:a.tier,miss:a.miss,age:a.age}
+ }
+ leavePilot();workPanel=null;clearInterval(portraitTimer);calls.stop();if(!hp)return;
  if(frontMenu){if(!overlay.classList.contains('welcome'))titleScreen();return}reelStop=null;
  if(overlay.classList.contains('leaving'))return;
  stopJob();overlay.classList.add('leaving');
@@ -895,7 +980,7 @@ function service(s,i,a,cost,key,life,seconds,label){
  if(hotWork(s.k)&&s.work.automatic){autoFuel(s.work,bag);sync()}
  removeCarried(i);
  if(a.worn&&partOf(a.k)===4)z.combat.weapon='fists';
- persist();workshop(s,'',1,true,label+' en cola · '+ +(seconds*relicTime(z)).toFixed(2)+' s')
+ persist();workshop(s,'',1,true,label+' en cola · '+ +(seconds*relicTime(z)).toFixed(2)+' s');siteMotion241(s)
 }
 
 
@@ -921,7 +1006,7 @@ function openCraft(k='stick',cat='Todo',n=1){if(frontMenu)return;
  if(site){
  const w=smithState(site);w.orders.push({k,n,left:stationJobs[k][4]});
  if(hotWork(site.k)&&w.automatic){autoFuel(w,bag);sync()}
- persist();return workshop(site,k,1,true,'Pedido añadido')
+ persist();workshop(site,k,1,true,'Pedido añadido');return siteMotion241(site)
  }
  z.queue.push({k,n,left:2.5});draw3();save();openCraft(k,cat)
  },'green',!!reason)+'</p><b class="lack">'+reason+'</b>';
@@ -970,7 +1055,7 @@ function toolBench(i){
  '<b>Reparación rápida · '+(near('workbench')?'Mesa':'Martillo')+'</b>'+meter(fast)+repairNote(a,cost)+needs(cost)+B(near('workbench')?'Reparar en mesa · '+repairLabel(a,3):'Reparar',()=>{
   if(near('workbench'))return service(near('workbench'),i,a,cost,a.k,fast,3,'Reparación');
   if(a!==carried()[i]||!hammer||!pay(cost))return;
-  a.life=fast;if(hammerActive(a))hammerReward(cost);wear(hammer);finish()
+  a.life=fast;if(hammerActive(a))hammerReward(cost);wear(hammer);finish();panel242(hammerKey242(hammer),zsDirection,hammer)
  },'green',(near('workbench')?queueFull(near('workbench')):!hammer)||a.life>=max||!can(cost))+
  '<hr><b>Restauración completa · Yunque</b>'+meter(max)+(a.life<max?repairNote(a,fullCost)+needs(fullCost):'')+B('Restaurar · '+repairLabel(a,4),()=>{
   service(anvil,i,a,fullCost,a.k,max,4,'Restauración')
@@ -994,8 +1079,8 @@ function repair(i){
  '<div class="split"><section><h3>Reparar</h3>'+a.life+' → '+Math.min(max,a.life+max/2)+' / '+max+repairNote(a,cost)+needs(cost)+B(repairSite?'Reparar +50 % · '+repairLabel(a,3):'Reparar +50 %',()=>{
  if(repairSite)return service(repairSite,i,a,cost,k,Math.min(max,a.life+max/2),3,'Reparación');
  if(!pay(cost))return;a.life=Math.min(max,a.life+max/2);
- if(hammerActive(a))hammerReward(cost);if(!repairSite)wear(bestTool(carried(),['hammer'],0,a));
- persist();tone();repair(i)},'green',!possible||repairSite&&queueFull(repairSite)||a.life===max||!can(cost))+'</section><section><h3>Desmantelar</h3><p>Recupera '+num+' '+names[mat]+'</p>'+B('Desmantelar',()=>{removeCarried(i);recount();grant({[mat]:num});openInventory()},'',!possible)+'</section></div>'+(possible?'':'Necesitas una mesa cercana o un martillo funcional.'),'book')
+ if(hammerActive(a))hammerReward(cost);const mallet=bestTool(carried(),['hammer'],0,a);wear(mallet);
+ persist();tone();repair(i);panel242(hammerKey242(mallet),zsDirection,mallet)},'green',!possible||repairSite&&queueFull(repairSite)||a.life===max||!can(cost))+'</section><section><h3>Desmantelar</h3><p>Recupera '+num+' '+names[mat]+'</p>'+B('Desmantelar',()=>{removeCarried(i);recount();grant({[mat]:num});openInventory()},'',!possible)+'</section></div>'+(possible?'':'Necesitas una mesa cercana o un martillo funcional.'),'book')
 }
 function techMap(){
  if(!hp)return;
@@ -1291,7 +1376,15 @@ function runWork(dt){
    save(true)
   }
  }
- if(workPanel){if(redraw)workPanel.reopen();else workPanel.refresh()}
+ if(workPanel){
+  if(!redraw)return workPanel.refresh();
+  // Al terminar un pedido se reconstruye el panel, nunca el reloj del golpe.
+  const current=workPanel.s,a=station241;
+  workPanel.reopen();
+  if(a?.key&&a.s===current&&workPanel?.s===current){
+   station241=a;ui('close').before(a.canvas)
+  }
+ }
 }
 function workVisual(dt){
  workClock+=dt;const g=workFX.clear();workBeat+=dt;
@@ -1376,9 +1469,11 @@ function chooseTool(r){
 function impactTool(m,r){
  if(!m)return;
  tone([125,180,325,425,505,630,855,1030][m.t],.095,m.t<2?'square':'triangle');
+ if(!rich242())return;
+ const chip=m.f==='shovel'?0xb18048:r.type==='tree'?0xe6a766:r.type==='bush'?0x80c944:0xc9b9a7;
  for(let j=0;j<4;j++){
-  const bit=scene.add.rectangle(r.x,r.y-16,3,3,parseInt((j%2?m.color:m.edge).slice(1),16)).setDepth(704);
-  scene.tweens.add({targets:bit,x:r.x-21+j*14,y:r.y-28-Math.random()*20,alpha:0,duration:255,onComplete:()=>bit.destroy()})
+  const bit=scene.add.rectangle(r.x,r.y-16,3,3,j%2?chip:parseInt((j?m.color:m.edge).slice(1),16)).setDepth(704);
+  scene.tweens.add({targets:bit,x:r.x-21+j*14,y:r.y-28-(j*13%20),alpha:0,duration:255,onComplete:()=>bit.destroy()})
  }
 }
 function strike(r){
@@ -1395,7 +1490,7 @@ function strike(r){
  r.progress=(r.progress||0)+1/blows;
  wear(o);tone(r.type==='rock'?226:128,.12,'square');
  if(r.progress<.999){
-  r.container.setAngle(3);scene.time.delayedCall(95,()=>r.container.setAngle(0));
+  if(rich242()){r.container.setAngle(3);scene.time.delayedCall(95,()=>r.container.setAngle(0))}
   hitBar.clear().fillStyle(0x20171c).fillRect(r.x-31,r.y-78,62,10).fillStyle(0xffcf53).fillRect(r.x-29,r.y-76,58*(1-r.progress),6);
   ticks=1.5;draw3();save(true);return
  }
@@ -1631,7 +1726,7 @@ function farmMenu(msg='',selectedPart){
  }else controls='Acércate a una pieza para abrir la puerta, llenar depósitos o desmontar.';
  const bucket=itemReady('bucket');
  const supplies=B('Preparar 4 forrajes · 2 fibras',()=>{if(pay({fiber:2})){grant({fodder:4});farmMenu('Forraje preparado')}},'',bag.fiber<2)+
- B('Recoger 6 aguas en el río',()=>{wear(bucket);grant({water:6});farmMenu('Cubeta llena')},'',!riverNear()||!bucket)+
+ B('Recoger 6 aguas en el río',()=>{wear(bucket);grant({water:6});farmMenu('Cubeta llena');panel242('bucket',zsDirection,bucket)},'',!riverNear()||!bucket)+
  B('Fabricar cubeta',()=>openCraft('bucket'))+B('Fabricar tijeras',()=>openCraft('shears'));
  const stockRows=Object.values(z.bonds).filter(a=>a.tame&&stock[a.id]).map(a=>{
   const pen=pasture.at(a),[house,key,toolKey]=stock[a.id],near=distanceTo(a)<=112;
@@ -1639,7 +1734,8 @@ function farmMenu(msg='',selectedPart){
   const status=!pen?'Fuera de corral cerrado':a.order!=='wait'?'Ordena esperar':stage(a,clock)!==2?'En crecimiento':
    !pen.items.some(i=>i.k===house)?'Falta '+builds[house][0]:!a.ration?'Necesita agua y forraje':a.full<25||a.health<50?'Requiere cuidados':'Produciendo · '+Math.ceil(60-(a.yieldTime||0))+' s';
   return '<p><b>'+petName(a)+'</b> · '+status+'<br>'+B(icon(key)+' Recoger '+names[key]+' × '+(a.goods||0),()=>{
-   if(tool)wear(tool);const n=a.goods;a.goods=0;grant({[key]:n});reload()
+   if(tool)wear(tool);const n=a.goods;a.goods=0;grant({[key]:n});reload();
+   if(tool)panel242(key==='milk'?'milk':'shears',Number.isFinite(a.x)&&Number.isFinite(a.y)?octant(Math.atan2(a.y-player.y,a.x-player.x)):zsDirection,tool)
   },'',!near||!a.goods||!!toolKey&&!tool)+B('Abono × '+(a.manure||0),()=>{const n=a.manure;a.manure=0;grant({compost:n});reload()},'',!near||!a.manure)+'</p>';
  }).join('');
  const pens=pasture.pens.map(pen=>'<p>Corral '+pen.number+' · '+pen.cells.size+' casillas · '+pen.items.map(i=>builds[i.k][0]+(['trough','silo','basin'].includes(i.k)?' ('+i.n+')':'')).join(', ')+'</p>').join('');
@@ -1804,7 +1900,7 @@ function enqueueExpedition(i){
  if(!reserveRecipe(w,expeditionKeys[i],1,d.cost,stationJobs[expeditionKeys[i]][4]))return openPlans(i);
  if(hotWork(site.k)&&w.automatic){autoFuel(w,bag);sync()}
  persist();
- workshop(site,expeditionKeys[i],1,false,hotWork(site.k)&&!w.heat?'Añade combustible para iniciar el pedido.':'Pedido añadido')
+ workshop(site,expeditionKeys[i],1,false,hotWork(site.k)&&!w.heat?'Añade combustible para iniciar el pedido.':'Pedido añadido');siteMotion241(site)
 }
 const planContext={get made(){return expeditionKeys.filter(k=>z.stats[k]>0).length},
  get sonarKey(){return sonarKey()},
@@ -1984,7 +2080,20 @@ function combatMenu(){
 function resetBattle(){
  if(player)player.getAt(0).setAngle(0);ui('combatBar').hidden=true;
  guarding=false;roll=swing=guardTime=attackLock=rollLock=grace=0;shot=null;energy=100;
- wardenGround?.clear();fx?.reset();gesture241=stowing241=null;workPose=0;ui('bossHud').hidden=true;ui('wardenCue').hidden=true;player?.getAt(0).setPosition(0,0);battleFX?.clear();
+ wardenGround?.clear();fx?.reset();gesture241=stowing241=job242=gesture242=impact242=null;punch242=offset242=0;workPose=0;ui('bossHud').hidden=true;ui('wardenCue').hidden=true;player?.getAt(0).setPosition(0,0);battleFX?.clear();
+}
+function swingPose242(weapon,feedback){
+ attackKind=weapon;swing=.22;gesture242=null;
+ offset242=weapon==='fists'?12*(punch242++%2):0;
+ const clip=zs242Moves[weapon],duration=clip.starts[12]||clip.duration;
+ impact242={at:clip.contact/duration,feedback,paint:false}
+}
+function swingFeedback242(){
+ const a=impact242;
+ if(a?.feedback&&1-swing/.22>=a.at){
+  const play=a.feedback;a.feedback=null;a.paint=true;play()
+ }
+ if(!swing)impact242=null
 }
 function combatKey(code){
  if(cave&&code!=='KeyH')return;
@@ -2004,32 +2113,37 @@ function combatKey(code){
   const l=Math.hypot(x,y);
   rollDir=l?[x/l,y/l]:zs241Vector(zsDirection);
   zsDirection=octant(Math.atan2(rollDir[1],rollDir[0]));
-  gesture241=stowing241=null;
+  gesture242=gesture241=stowing241=null;
   guarding=false;energy-=25;roll=.24;rollLock=.8;return;
  }
  if(code!=='KeyJ'||roll||attackLock||guarding)return;
  const weapon=currentWeapon(),[,baseDamage,range,delay,cost]=arsenal[weapon];
  const critical=!!worn(z,7)&&Math.random()<(worn(z,7).k==='silverRing'?.08:.05),damage=critical?Math.round(baseDamage*1.5):baseDamage;
  const target=visibleFoes().filter(a=>a.fight&&distanceTo(a)<=range&&pathClear(player,a)).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
- if(!target&&zsCamp&&weapon==='sword'){
-  attackKind=weapon;swing=.22;attackLock=delay;aim=zsDirection*Math.PI/4;
-  strikeSound(0);return
+ if(!target&&zsCamp){
+  attackLock=delay;aim=zsDirection*Math.PI/4;
+  shot=weapon==='bow'?{x:player.x,y:player.y,tx:player.x+range*Math.cos(aim),ty:player.y+range*Math.sin(aim)}:null;
+  swingPose242(weapon,()=>strikeSound(weapon==='bow'?3:0));return
  }
  if(!target)return say('No hay un enemigo a tu alcance · H para equiparte');
  if(energy<cost)return say('Recupera resistencia');
  if(weapon==='bow'&&!pay({arrow:1}))return say('Necesitas flechas');
- equipped='auto';attackKind=weapon;shot=null;swing=.22;attackLock=delay;energy-=cost;
+ equipped='auto';shot=null;attackLock=delay;energy-=cost;
  aim=Math.atan2(target.y-player.y,target.x-player.x);facing=direction(target.x-player.x,target.y-player.y);
  if(weapon!=='fists')wear(itemReady(weapon));if(critical)wear(worn(z,7));
- if(weapon==='bow'){shot={x:player.x,y:player.y,tx:target.x,ty:target.y};strikeSound(3)}
- else strikeSound(0);
+ if(weapon==='bow')shot={x:player.x,y:player.y,tx:target.x,ty:target.y};
  const f=target.fight;z.combat.seen[target.id]=true;
- f.hp=Math.max(0,f.hp-damage);target.flash=.18;z.combat.life[target.uid]=f.hp;
+ f.hp=Math.max(0,f.hp-damage);z.combat.life[target.uid]=f.hp;
  target.kick=aim;
- fx.burst(target.x,target.y-20,weapon==='bow'?0x74ffff:elementColor(target.id));
  if(target.id==='warden'&&f.hp>0&&f.hp<=f.max/2&&f.hp+damage>f.max/2){fx.ignite(target);notify('Fase II · Furia de la Brasa')}
- const label=scene.add.text(target.x+14,target.y-(target.id==='warden'?94:64),(critical?'¡Crítico! −':'−')+damage,{fontFamily:'monospace',fontSize:'16px',color:weapon==='bow'?'#90ffff':'#ffe49b',stroke:'#221321',strokeThickness:4}).setDepth(780);
- scene.tweens.add({targets:label,y:label.y-21,alpha:0,duration:560,onComplete:()=>label.destroy()});
+ const {x,y}=target;
+ swingPose242(weapon,()=>{
+  strikeSound(weapon==='bow'?3:0);
+  if(!target.down)target.flash=.18;
+  if(rich242())fx.burst(x,y-20,weapon==='bow'?0x74ffff:elementColor(target.id));
+  const label=scene.add.text(x+14,y-(target.id==='warden'?94:64),(critical?'¡Crítico! −':'−')+damage,{fontFamily:'monospace',fontSize:'16px',color:weapon==='bow'?'#90ffff':'#ffe49b',stroke:'#221321',strokeThickness:4}).setDepth(780);
+  scene.tweens.add({targets:label,y:label.y-21,alpha:0,duration:560,onComplete:()=>label.destroy()})
+ });
  if(!f.hp){
   z.combat.fallen[target.uid]=target.id==='warden'?-1:clock+300;
   z.combat.kills[target.id]=(z.combat.kills[target.id]||0)+1;
@@ -2056,8 +2170,9 @@ function drawEquipment(g){
  if(!swing)return;
  const bow=weapon==='bow';
  if(bow&&shot){
-  if(u<.69)return;
-  const v=(u-.69)/.31;
+   const launch=zs242Moves.bow.starts[9]/zs242Moves.bow.duration;
+  if(u<launch)return;
+  const v=(u-launch)/(1-launch);
   const a=Math.atan2(shot.ty-shot.y,shot.tx-shot.x),X=shot.x+(shot.tx-shot.x)*v,Y=shot.y+(shot.ty-shot.y)*v-18;
   const dx=Math.cos(a),dy=Math.sin(a);
   g.lineStyle(2,0x7bf9ff,.75).lineBetween(X,Y,X-32*dx,Y-32*dy).lineStyle(3,0xffeda3).lineBetween(X,Y,X-14*dx,Y-14*dy);
@@ -2086,7 +2201,7 @@ function battleTick(dt){
  rollLock=Math.max(0,rollLock-dt);attackLock=Math.max(0,attackLock-dt);
  roll=Math.max(0,roll-dt);swing=Math.max(0,swing-dt);grace=Math.max(0,grace-dt);
  if(!roll&&!attackLock&&!guarding)energy=Math.min(100,energy+dt*21);
- drawEquipment(g);
+ swingFeedback242();drawEquipment(g);
  if(!swing)shot=null;
  let danger=false;
  for(const a of [...wildlife.live.values(),...special.values()]){
@@ -2177,6 +2292,7 @@ function battleTick(dt){
     if(res.damage&&armor)wear(armor);
     if(res.result!=='Impacto')notify(res.result);
     grace=.45;changeHP(-res.damage,def[0],fire);if(!hp)return;
+    if(res.cost&&res.damage){gesture241=null;startGesture242('shield',guardDir241,null,6)}
    }
   }
  }
@@ -2327,7 +2443,7 @@ function tick3(dt){
  if(!station){
  const worker=stations.includes(q.k)?bestTool(carried(),['hammer']):null;
  q.left-=dt/relicTime(z)*(1+(infoTool(worker?.k)?.speed||0)/100);msg=names[q.k]+' × '+q.n+' · '+Math.round(100-40*q.left)+'%';
- if(q.left<=0){if(worker)wear(worker);if(--q.n)q.left=2.5;else z.queue.shift();track(q.k,n,'make');if(q.k==='armor'&&!z.rangerNotice){z.rangerNotice=true;notify('Guardabosques disponible · H → Personalizar')}spend(.5);grant({[q.k]:n});tone(650);receive({[q.k]:n})}
+ if(q.left<=0){if(worker){if(infoTool(worker.k)?.f==='hammer'&&!action&&!cast)startGesture242(hammerKey242(worker),zsDirection,worker);wear(worker)}if(--q.n)q.left=2.5;else z.queue.shift();track(q.k,n,'make');if(q.k==='armor'&&!z.rangerNotice){z.rangerNotice=true;notify('Guardabosques disponible · H → Personalizar')}spend(.5);grant({[q.k]:n});tone(650);receive({[q.k]:n})}
  }else msg='Pedido pendiente · Acércate a '+names[station]
  }
  if(st){st.left-=dt;msg='Investigando · '+research[st.i][0];if(st.left<=0){z.tech.push(st.i);z.study=null;notify('Investigación lista · '+research[st.i][0]);tone(990);save(true)}}
@@ -2346,7 +2462,7 @@ heading.onclick=document.getElementById('inventory').onclick=openInventory;
 heading.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openInventory()}};
 function openPause(){if(!hp)return;
  if(zsCamp){
-  modal('CAMPAMENTO DE PRUEBA','<p>WASD para moverte, Mayús para correr, J para ensayar la espada y E junto al cofre o la mesa.</p><p>Al salir se descartan los cambios de esta prueba.</p><button class="green" id="resume">Continuar</button>');
+  modal('CAMPAMENTO DE PRUEBA','<p>Muévete con WASD. Pulsa E junto al cofre de la izquierda para tomar herramientas y armas de prueba. Usa U para equiparte.</p><p>E para recolectar, J para atacar, K para defenderte, P para pescar junto al río y G para ganadería.</p><p>Al salir se descartan los cambios de esta prueba.</p><button class="green" id="resume">Continuar</button>');
   slotButton();ui('resume').onclick=closeModal;return
  }
  modal('<i aria-hidden="true" class="px px-pause"></i> MENÚ DE PAUSA','<div class="actions"><button class="green" id="resume"><i aria-hidden="true" class="px px-play"></i> Continuar</button><button id="pause-save"><i aria-hidden="true" class="px px-save"></i> Guardar partida</button><button id="pause-close"><i aria-hidden="true" class="px px-back"></i> Menú principal</button></div>');slotButton();document.getElementById('resume').onclick=closeModal;document.getElementById('pause-close').onclick=()=>{if(save(true)||!saves)titleScreen()};document.getElementById('pause-save').onclick=()=>{save();closeModal()}}
@@ -2405,10 +2521,24 @@ function beginCast(target){
  let roll=Math.random()*weights.reduce((a,b)=>a+b),id=weights.findIndex(w=>(roll-=w)<0);
  if(bait)pay({[bait]:1});
  facing=x>player.x?1:3;cast={x,y,gear:gear.k,id:Math.max(0,id),t:0,delay:1.6+Math.random()*1.6-Math.min(.65,f.xp/1000),net:gear.k==='net'};
- f.attempts++;wear(gear);persist();tone(480,.18);player.body.setVelocity(0,0);zsDirection=facing===1?0:4;
- gesture241=stowing241=null;
- zs241Show(player.getAt(0),1,0,zsDirection,'B',z.look,showGear(gear.k),gear.k);
+ cast.dir=zsDirection=octant(Math.atan2(y-player.y,x-player.x));
+ cast.kit=showGear(gear.k);cast.tier=infoTool(gear.k)?.t||0;
+ cast.panelKit=cast.kit.slice();
+ if(!cast.net)cast.kit[18]=true;
+ f.attempts++;wear(gear);persist();tone(480,.18);player.body.setVelocity(0,0);
+ gesture242=gesture241=stowing241=null;
+ zs242Show(player.getAt(0),cast.net?'net':'rod',0,cast.dir,z.look,cast.kit,cast.tier,true);
  say(school?'Cardumen · Más posibilidades de peces raros':'Espera la picada · Esc para retirar')
+}
+function cancelCast242(){
+ const a=cast;
+ cast=null;waterFX.clear();
+ startGesture242(a.net?'net':'rod',a.dir,{k:a.gear},a.net?9:13,true);
+ gesture242.kit=a.panelKit;
+ say('Lance retirado')
+}
+function reelPose242(a,resolved=false,win=false){
+ panel242(a.net?'net':'rod',a.dir,{k:a.gear},(a.net?8:12)+Number(resolved),!win,null,!resolved,a.panelKit)
 }
 function tickFishing(dt){
  waterTime+=dt;const g=waterFX.clear(),t=waterTime;
@@ -2421,20 +2551,30 @@ function tickFishing(dt){
  }
  if(!cast)return;
  const a=cast;a.t+=dt;
- const u=Math.min(1,a.t/.52),px=player.x,py=player.y-18,handX=px+(a.x>px?1:-1)*23,handY=player.y-27;
- const x=px+(a.x-px)*u,y=py+(a.y-py)*u-64*Math.sin(Math.PI*u)+Math.sin(t*5)*2+Math.max(0,a.t-a.delay+.22)*40;
- if(!a.net)g.lineStyle(1,0xfff1cc).lineBetween(handX,handY,x,y);
- if(u===1)g.lineStyle(2,0xbdeaff,.8).strokeEllipse(x,y,12+30*(a.t%1),6+12*(a.t%1));
- g.fillStyle(0xfff4de).fillRect(x-4,y-8,8,12).fillStyle(0xe53f33).fillRect(x-4,y-8,8,6);
- if(a.t>a.delay-.26){
- for(let j=0;j<7;j++){const v=(a.t-a.delay+.26)*4;
- g.fillStyle(0xc1ffff,.88).fillRect(x+(j-3)*v*8,y-14-22*Math.sin(Math.PI*v)*(j%2?.6:1),3,3)}
+ const body=player.getAt(0),u=Math.min(1,a.t/.52),left=a.delay-a.t;
+ const i=a.net?Math.min(8,zs242Index('net',a.t*1000)):
+  left<=.26?(left<=.15?12:11):a.t<.61?zs242Index('rod',a.t*1000):8+(Math.floor((a.t-.61)/.17)%3);
+ zs242Show(body,a.net?'net':'rod',i,a.dir,z.look,a.kit,a.tier,true);
+ if(!a.net){
+  const [tx,ty]=body.zs242.marks.end,px=player.x+tx-64,py=player.y+ty-80;
+  const x=Math.round(px+(a.x-px)*u),y=Math.round(py+(a.y-py)*u-32*Math.sin(Math.PI*u)+Math.sin(t*5)*2+Math.max(0,.22-left)*40);
+  const n=Math.max(1,Math.ceil(Math.hypot(x-px,y-py)));
+  g.fillStyle(0xfff1cc,1);
+  for(let j=0;j<=n;j++){
+   const v=j/n;g.fillRect(Math.round(px+(x-px)*v),Math.round(py+(y-py)*v+v*(1-v)*9),1,1)
+  }
+  if(u===1&&rich242())g.lineStyle(2,0xbdeaff,.8).strokeEllipse(x,y,12+30*(a.t%1),6+12*(a.t%1));
+  g.fillStyle(0x191326,1).fillRect(x-3,y-6,7,9).fillStyle(0xfff4de).fillRect(x-2,y-5,5,7).fillStyle(0xe53f33).fillRect(x-2,y-5,5,4);
+  if(left<.26&&rich242())for(let j=0;j<7;j++){
+   const v=(.26-left)*4;
+   g.fillStyle(0xc1ffff,.88).fillRect(Math.round(x+(j-3)*v*8),Math.round(y-14-22*Math.sin(Math.PI*v)*(j%2?.6:1)),3,3)
+  }
  }
- if(a.t>=a.delay){cast=null;tone(670,.16);startReel(a)}
+ if(a.t>=a.delay){cast=null;g.clear();tone(670,.16);startReel(a)}
 }
 function startReel(a){
  modal(icon('rod')+' CARRETE DE PESCA','<div id="reelPanel"><canvas id="reel" width="220" height="185"></canvas><p id="reelMsg" aria-live="polite">Detén la aguja en la zona verde.</p><button class="green" id="stopReel">PARAR</button><p>Botón o barra espaciadora</p></div>');
- overlay.classList.add('angling');
+ overlay.classList.add('angling');reelPose242(a);
  const c=ui('reel').getContext('2d'),tau=Math.PI*2,cx=109,cy=93,black='#170f21',gold='#ffcf75',btn=ui('stopReel');
  const start=Math.random()*tau,width=tau*species[a.id][1]/100*(1+(infoTool(a.gear)?.t||0)*.045),period=species[a.id][2],dir=Math.random()<.5?1:-1;
  let angle=(start+width+1)%tau,last=performance.now();
@@ -2482,7 +2622,7 @@ function draw(){
  if(reelStop!==stop)return;
  reelStop=null;
  const win=inside(angle),text=win?landFish(a.id,(a.net&&a.id<3||infoTool(a.gear)?.t===4&&Math.random()<.1)?2:1):'El pez ha escapado, suerte para la próxima.';
- if(!win)tone(130,.35);
+ if(!win)tone(130,.35);reelPose242(a,true,win);
  ui('reelMsg').innerHTML=win?icon('fish'+a.id)+' ¡Captura! '+text:text;
  btn.replaceWith(Object.assign(document.createElement('button'),{textContent:'Volver al río',className:'green',onclick:closeModal}));
  ui('reelPanel').lastChild.textContent='Consulta tus récords en Pesca'
@@ -2616,6 +2756,9 @@ if(zsCamp){
  const bench={k:'workbench',x:536,y:264};
  const chest={k:'chest',x:368,y:264,name:'Cofre del bosque',slots:emptySlots()};
  chest.slots[0]={k:'wood',n:12,life:0};
+ // El equipo de ensayo solo existe en el cofre de la sesión temporal.
+ const demo=['shovel','sickle','knife','hammer','heavyHammer','spick','sonarPick','rod2','net','bucket','shears','spear','bow','arrow'];
+ demo.forEach((k,i)=>{chest.slots[i+1]={k,n:k==='arrow'?12:1,life:limits[k]||0}});
  z.sites.push(bench,chest);
  const left=stationJobs.hammer[4];
  smithState(bench).orders.push({k:'hammer',n:5,left});
@@ -2732,7 +2875,7 @@ function pulseScan(){
   const cell=Math.floor((r.y-oyC)/32)*cave.plan.w+Math.floor((r.x-oxC)/32);
   return !cave.hidden.has(cell)&&veinInSight(cave.plan.grid,x-oxC,y-oyC,r.x-oxC,r.y-oyC)
  });
- pulse={x,y,targets,cave,start:clock};
+ pulse={x,y,targets,cave,start:clock};startGesture242('sonarPick',zsDirection,pick);
  if(scanCost(z)<2)z.wearSaved=(z.wearSaved||0)+.3;
  tone(targets.some(r=>r.ore>=4)?880:490,.28);persist();say(targets.length?'Vetas cercanas · '+targets.length:'Sin vetas a 9 casillas')
 }
@@ -2749,7 +2892,7 @@ function drawSonar(g){
  const t=clock-pulse.start;
  if(t>=5||t<0||pulse.cave!==cave){pulse=null;return}
  const reduced=z.reduceFX||z.quality===0;
- if(!reduced)for(const delay of [0,.18,.36]){
+ if(!reduced)for(const delay of [.5,.68,.86]){
   const f=(t-delay)/.94;
   if(f>=0&&f<=1)g.lineStyle(3,0x57ebff,1-f).strokeCircle(pulse.x,pulse.y-6,f*288)
  }
@@ -2855,7 +2998,7 @@ function strikeVein(r){
  if(cave)tone([420,580,105,260,840,720,330,990][r.ore],.1,r.ore===2?'sawtooth':'triangle',true);
  const w=deposits[r.tier][3],x=r.x,y=r.y-w*.35;
  const color=parseInt(ores[r.ore][4].slice(1),16);
- for(let j=0;j<10;j++){
+ if(rich242())for(let j=0;j<10;j++){
   const p=scene.add.rectangle(x,y,4,4,j%2?color:good?0xffdd58:0xc9b9a7).setDepth(705);
   scene.tweens.add({targets:p,x:x+Math.cos(j*2.4)*34,y:y-12+Math.sin(j*2.4)*26,alpha:0,duration:330,onComplete:()=>p.destroy()})
  }
@@ -2967,12 +3110,12 @@ function roomUse(p){
  const tier=[1,4,5][i],o=bestTool(carried(),['pickaxe'],tier);
  if(!o){hold=null;return say('Necesitas un pico de '+grades[tier][0])}
  p.perfect=cueState(p,clock).ready;p.start=Infinity;p.pick=p.using=o;p.hit=false;
- facing=direction(p.x-player.x,p.y-player.y);handTool=o.k;mode=5;elapsed=0;repeating241=false;action=hold=p;return
+ facing=direction(p.x-player.x,p.y-player.y);handTool=o.k;mode=5;elapsed=0;repeating241=false;action=hold=p;job242=toolPose242(p);return
  }
  if(!gateLit(p))return say('Ilumina el sello con una antorcha o un farol')
  }
  roomPanel(p.barrier?'seal':p.type,r,{z,clock,hp,page,B,icon,names,bag,can,pay,close:closeModal,save:()=>{lastHUD='';persist()},notify,heal:n=>changeHP(n),seed:cave.d.seed+cave.floor,level:cave.d.level,
- openSite(s){s.fixed=true;workshop(s)},
+ openSite(s){s.fixed=true;workshop(s);siteMotion241(s,p)},
  loot(items){
  const rest=roomCollect(r,items,(k,n)=>{
  const left=insert(z.slots,{k,n,life:limits[k]||0});
@@ -2991,7 +3134,7 @@ function hitWall(p){
  p.r.damage=(p.r.damage||0)+wallBlow(p.i,m.t,p.perfect,boon(1));
  impactTool(m,p);wear(o,p.perfect?.5:1);spend(1);
  tone([124,187,252][p.i],.24,'sine');
- for(let i=0;i<(z.quality===0?3:10);i++){
+ if(rich242())for(let i=0;i<10;i++){
  const bit=scene.add.rectangle(p.x,p.y-18,5,5,[0xa6a0bd,0xe4ae71,0xb877ef][p.i]).setDepth(603);
  scene.tweens.add({targets:bit,x:p.x+Math.cos(i*4)*44,y:p.y+Math.sin(i*4)*22,alpha:0,duration:390,onComplete:()=>bit.destroy()})
  }
@@ -3643,7 +3786,7 @@ function create(){
  s.physics.world.setBounds(16,68,9000000,5600000);
  followWorld=streamWorld(s,plants,place,wildlife);skyTick=climate(s);
  keys=s.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,C,ESC,SHIFT');
- s.input.keyboard.on('keydown-E',e=>{if(!e.repeat&&!oreCue())gather()});s.input.keyboard.on('keydown-I',openInventory);s.input.keyboard.on('keydown-C',openCraft);s.input.keyboard.on('keydown-ESC',()=>frontMenu?undefined:cast?(cast=null,say('Lance retirado')):!ui('side').hidden?drawer(false):ui('radar').classList.contains('large')?ui('radar').classList.remove('large'):placing?cancelPlace():document.getElementById('modal').style.display==='flex'?closeModal():openPause());
+ s.input.keyboard.on('keydown-E',e=>{if(!e.repeat&&!oreCue())gather()});s.input.keyboard.on('keydown-I',openInventory);s.input.keyboard.on('keydown-C',openCraft);s.input.keyboard.on('keydown-ESC',()=>frontMenu?undefined:cast?cancelCast242():action&&!action.hit&&!inMenu()&&ui('side').hidden?cancelAction242():!ui('side').hidden?drawer(false):ui('radar').classList.contains('large')?ui('radar').classList.remove('large'):placing?cancelPlace():document.getElementById('modal').style.display==='flex'?closeModal():openPause());
  waterFX=s.add.graphics().setDepth(570);start3(s);setupSurvival();setupDebug(s,()=>({player,entities,sites:localSites,farm:localFarm,farmBox,footprint,zones,slot:saves?.id}));if(hp)clearSavedPosition();followWorld();skyTick(true);lastHUD="";paint();updateMap(0);if(hp){
  if(z.underground){const u=z.underground,d=[...doors.values()].find(o=>o.id===u.d?.id);if(d)caveTravel(d,u.floor===1?1:0,u);else z.underground=null}
  let fresh=zsCamp;try{if(!zsCamp){fresh=sessionStorage.getItem('zirionNew')==='1';sessionStorage.removeItem('zirionNew')}}catch{}
@@ -3721,7 +3864,7 @@ function gather(force=null,perfect=false){
  handTool=k||'';
  mode=infoTool(k)?.f==='axe'?4:infoTool(k)?.f==='pickaxe'?5:3;
  repeating241=!!stowing241&&handTool===stowing241.item;
- action=target;hold=target;target.hit=false;
+ action=target;hold=target;target.hit=false;job242=toolPose242(target);
  elapsed=0;
 }
 // Drops travel independently of the player. The scene clock stops in menus.
@@ -3743,7 +3886,7 @@ function collect(target,k,oreDrops=null){
  
  const colors=oreDrops?ores[target.ore].slice(3,6).map(c=>parseInt(c.slice(1),16)):type==='tree'?[0x854525,0xe39137,0xffcd76,0x8bc72c]:type==='rock'?[0x444057,0x817d94,0xe2dfce]:[0x226340,0x86d431,0xf62f43];
  const dust=scene.add.graphics().setDepth(602);
- const bits=Array.from({length:[6,12,18][z.quality]||12},(_,i)=>{
+ const bits=Array.from({length:rich242()?([6,12,18][z.quality]||12):0},(_,i)=>{
   const angle=i*2.4;
   return {vx:Math.cos(angle)*(38+Math.random()*82),vy:65+Math.random()*98,
     color:colors[i%colors.length],w:3+i%5,h:2+i%3}
@@ -3770,13 +3913,13 @@ function animateHarvest(delta){
   const e=impacts[i],{target:{x,y,type,container},dust,bits,drops,items}=e;
   const t=(e.age+=delta)/1000;
   if(t<.21){
-   const kick=Math.sin(t*64)*(1-t/.21);
+   const kick=rich242()?Math.sin(t*64)*(1-t/.21):0;
    container.x=x+kick*(type==='rock'?3:6);
    container.rotation=kick*(type==='tree'?.09:.045);
    container.alpha=Math.min(1,(.21-t)/.08)
   }else if(e.target.shaking){e.target.shaking=false;grow(e.target)}
   dust.clear();
-  if(t<.13){
+  if(t<.13&&rich242()){
    for(let j=0;j<8;j++){
     const a=j*Math.PI/4,r=6+t*118;
     dust.lineStyle(3,0xfff4a0,1-t/.13).lineBetween(x+Math.cos(a)*r,y-18+Math.sin(a)*r,x+Math.cos(a)*(r+7),y-18+Math.sin(a)*(r+7))
@@ -3858,8 +4001,8 @@ function update(time,delta){
  if(action){
   // Un solo impacto por acción. La entrega se anima por separado.
   if(elapsed>=zsContact(mode)&&action.active&&!action.hit){action.hit=true;strike(action)}
-  if(elapsed>=zsEnd(mode)){const finished=action;action=null;
-   if((mode===4||mode===5)&&handTool&&itemReady(handTool)&&worn(z,4)?.k!==handTool){
+  if(elapsed>=zsEnd(mode)){const finished=action;action=job242=null;
+   if(handTool&&itemReady(handTool)&&worn(z,4)?.k!==handTool){
     stowing241={item:handTool,dir:zsDirection,age:0}
    }
    if(finished.queued&&finished.active)gather(finished,finished.queued===2);
@@ -3898,21 +4041,37 @@ function update(time,delta){
  if(swing)breath241=Math.max(.65,breath241);
  if(roll)return zs241Show(bodyArt,4,zs241Index(4,(.24-roll)*1000),zsDirection,'A',z.look,liveKit);
  if(reaction241(delta,busy))return;
- if(guarding)return zs241Show(bodyArt,5,zs241Index(5,guardTime*1000),guardDir241,'B',z.look,liveKit);
+ if(tickGesture242(delta,busy))return;
+ if(guarding)return zs242Show(bodyArt,'shield',Math.min(5,zs242Index('shield',guardTime*1000)),guardDir241,z.look,liveKit);
  if(swing){
-  bodyArt.setPosition(0,0);
-  return zsShowBody(bodyArt,z.look,liveKit,attackKind==='sword',zsDirection,'attack',(.22-swing)*1000,attackKind)
+  const clip=zs242Moves[attackKind],duration=clip.starts[12]||clip.duration;
+  // En la lanza, conserva la preparación en el primer paso a 60 Hz.
+  // La corrección se desvanece en el contacto y no cambia la ventana de daño.
+  const phase=(1-swing/.22)*duration;
+  const lead=attackKind==='spear'?Math.max(0,1-phase/clip.contact)*duration/220:0;
+  let i=zs242Index(attackKind,phase-lead);
+  if(impact242?.paint){i=clip.hit;impact242.paint=false}
+  return zs242Show(bodyArt,attackKind,Math.min(11,i)+offset242,zsDirection,z.look,liveKit)
  }
  if(action){
   const kick=action.type==='vein'?Math.max(0,1-Math.abs(elapsed-555)/95):0;
-  const drawing=(mode===4||mode===5)&&handTool&&visibleTool!==handTool&&!repeating241;
+  const drawing=job242&&handTool&&visibleTool!==handTool&&!repeating241;
   if(drawing&&elapsed<135)return zs241Show(bodyArt,12,4+Math.floor(elapsed*6/135),zsDirection,'B',z.look,liveKit,handTool);
   const contact=zsContact(mode);
   const ms=drawing&&elapsed<contact?(elapsed-135)*contact/(contact-135):elapsed;
+  if(job242){
+   const a=job242;
+   let i=zs242Index(a.key,ms);
+   if(action.hit&&!a.shown){i=zs242Moves[a.key].hit;a.shown=true}
+   return zs242Show(bodyArt,a.key,i,zsDirection,z.look,a.kit,a.tier)
+  }
   bodyArt.setPosition(-[0,1,0,-1][facing]*kick*4,-[1,0,-1,0][facing]*kick*4);
   return zsShowBody(bodyArt,z.look,liveKit,false,zsDirection,zsJobName(mode),ms,handTool)
  }
- if(hammering)return zs241Show(bodyArt,11,zs241Index(11,900*(1-workPose/.45)),zsDirection,'B',z.look,liveKit);
+ if(hammering){
+  const tool=stationHammer242(),key=hammerKey242(tool);
+  return zs242Show(bodyArt,key,zs242Index(key,zs242Moves[key].duration*(1-workPose/.45)),zsDirection,z.look,showGear(tool?.k),infoTool(tool?.k)?.t||0)
+ }
  if(stowing241){
   const a=stowing241;
   if(a.age<180){

@@ -33,11 +33,11 @@ window.qa241 = {
    for(let j=0;j<Math.ceil(ms/dt-1e-6);j++){
      this.clock+=dt;
      scene.game.step(this.clock,dt);
-     const img=player.getAt(0), f=img.zs241;
+     const img=player.getAt(0), f=img.zs242?{...img.zs242,id:img.zs242.key}:img.zs241;
      this.total++;
      const anchor=[img.scaleX,img.scaleY,img.displayOriginX,img.displayOriginY,
                    player.body.width,player.body.height,img.rotation,img.frame.cutWidth,img.frame.cutHeight];
-     if(anchor.join(',')!=='1,1,48,58,18,10,0,96,96')
+     if(anchor.join(',')!==(img.zs242?'1,1,64,80,18,10,0,128,128':'1,1,48,58,18,10,0,96,96'))
        throw Error('Cambio de escala, pivote, colisión o rotación en '+img.texture.key+' '+anchor);
      if(f){
        if(!Number.isInteger(f.i)||!Number.isInteger(f.dir)||f.dir<0||f.dir>7)
@@ -165,7 +165,7 @@ def run(page, fps):
     page.evaluate('qa241.shield()')
     kb.down('k')
     guard=tick(510)
-    expect(guard,'5B',6)
+    expect(guard,'shieldB',5)
     kb.up('k')
     tick(250)
     # Se introduce un lobo a punto de golpear, sin sustituir la IA ni defend().
@@ -205,7 +205,7 @@ def run(page, fps):
     check(page.evaluate("qa241.count('berries')")==[0,0] and
           abs(sample['food']-(25 if dropped else 35))<.2, 'descarte durante el bocado')
 
-    for x,code,field,key in [(410,'11A','box','chest'),(476,'11B','bench','workbench')]:
+    for x,code,field,key in [(410,'11A','box','chest'),(476,'hammerA','bench','workbench')]:
         reset(x,278)
         tick(60)
         kb.press('e')

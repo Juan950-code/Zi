@@ -18,7 +18,7 @@ def comprobar_taller(page,out,mode):
     page.keyboard.press('F3')
     require(page.locator('#artFrame').inner_text()=='6 / 12','paso manual del ataque')
     stage={}
-    for key,texture,pose in [('hero','zsSwordHero',77),('chest','zsChest',0),('tree','zsTree',0),
+    for key,texture,pose in [('hero',page.evaluate('artStage.dataset.texture'),5),('chest','zsChest',0),('tree','zsTree',0),
                              ('workbench','zsBench',0),('sword','v3sword','__BASE')]:
         if key!='hero': page.click('[data-art="'+key+'"]')
         for light in ('dia','noche'):
@@ -64,7 +64,7 @@ def comprobar_campamento(page,out,mode):
        window.camp={hero,bench:img('zsBench'),chest:img('zsChest'),frames:new Set(),attacked:false};
        hero.scene.events.on('postupdate',()=>{
          camp.frames.add(camp.bench.frame.name);
-         if(hero.list[0].texture.key==='zsSwordHero'&&+hero.list[0].frame.name%42>=30)camp.attacked=true;
+         if(hero.list[0].zs242?.key==='sword')camp.attacked=true;
        })
     }""")
     require(page.evaluate("""()=>{const {hero,bench,chest}=camp;
@@ -109,7 +109,7 @@ def comprobar_recoleccion(page,out,mode):
             camp.checkHarvest=true;
             hero.scene.events.on('postupdate',()=>{
               const img=hero.list[0];
-              if(!img.texture.key.startsWith('zsWork'))return;
+              if(!img.texture.key.startsWith('zsWork')&&!['axe','pickaxe'].includes(img.zs242?.key))return;
               camp.poses.push([img.texture.key,Number(img.frame.name),img.scaleX,img.scaleY,
                 img.displayOriginX,img.displayOriginY,hero.body.width,hero.body.height,hero.x,hero.y])
             })
@@ -119,8 +119,11 @@ def comprobar_recoleccion(page,out,mode):
         page.keyboard.press('e')
         page.wait_for_function("camp.poses.length && camp.hero.list[0].zs241?.id===1 && camp.hero.list[0].zs241.item==='sword'",timeout=8500)
         poses=page.evaluate("camp.poses")
-        name='zsWork'+str(direction)
-        require(all(a[0]==name and a[2:]==[1,1,48,58,18,10,x,y] for a in poses),'escala, orientación o ancla de '+task)
+        name=poses[0][0]
+        pivot=[48,58] if task=='gather' else [64,80]
+        prefix={'gather':'zsWork','chop':'zs242Body01B_','mine':'zs242Body02A_'}[task]+str(direction)
+        require(name==prefix if task=='gather' else name.startswith(prefix+'_'),'hoja equivocada '+name)
+        require(all(a[0]==name and a[2:]==[1,1,*pivot,18,10,x,y] for a in poses),'escala, orientación o ancla de '+task)
         require(min(a[1] for a in poses)<7<=max(a[1] for a in poses),'contacto de '+task)
         frames=page.evaluate(MEDIR_ARTE,[name])
         require(len(frames)==12,'doce poses de '+task)
@@ -128,15 +131,19 @@ def comprobar_recoleccion(page,out,mode):
           const t=__zsTextures.get(key);
           return Array.from({length:12},(_,i)=>{
             const f=t.get(String(i)),g=t.getSourceImage(String(i)).getContext('2d');
-            const px=g.getImageData(f.cutX,f.cutY,96,96).data;
-            let lo=96,hi=0;
+            const px=g.getImageData(f.cutX,f.cutY,f.cutWidth,f.cutHeight).data;
+            let lo=f.cutHeight,hi=0;
             for(let j=3;j<px.length;j+=4)if(px[j]===255){
-              const y=Math.floor(j/384);lo=Math.min(lo,y);hi=Math.max(hi,y)
+              const y=Math.floor(j/(4*f.cutWidth));lo=Math.min(lo,y);hi=Math.max(hi,y)
             }
             return hi-lo+1
           })
         }""",name)
-        require(all(46<=v<=49 for v in heights),'salto de altura de '+task)
+        # La silueta incluye el extremo del hacha o pico al levantarlo.
+        reference={'chop':[48,48,49,56,58,55,47,46,46,47,48,48],
+                   'mine':[48,48,49,50,51,49,47,46,46,47,48,48],
+                   'gather':[48,48,48,49,49,48,48,47,47,47,48,48]}
+        require(heights==reference[task],'altura con herramienta de '+task+str(heights))
         page.keyboard.press('Escape')
         page.click('#openPilot')
         page.evaluate("""([key,dir])=>{
@@ -144,12 +151,13 @@ def comprobar_recoleccion(page,out,mode):
            artAction.value=key;artAction.dispatchEvent(new Event('change'));
            for(let i=0;i<2;i++)(dir===0?artLeft:artRight).click()
         }""",[task,direction])
-        preview=page.evaluate(MEDIR_ARTE,['zsWorkPreview'])
+        texture=page.evaluate('artStage.dataset.texture') if task!='gather' else 'zsWorkPreview'
+        preview=page.evaluate(MEDIR_ARTE,[texture])
         hashes=[frames[name+'#'+str(i)]['rgba'] for i in range(12)]
-        require(hashes==[preview['zsWorkPreview#'+str(i)]['rgba'] for i in range(12)],'visor y mundo difieren en '+task)
+        require(hashes==[preview[texture+'#'+str(i)]['rgba'] for i in range(12)],'visor y mundo difieren en '+task)
         page.click('#artReference')
         page.click('#artReference')
         page.keyboard.press('Escape')
         page.wait_for_selector('#modal',state='hidden')
-        results[task]={'direccion':direction,'alturas':heights,'hashes':hashes,'escala':1,'ancla':[48,58],'colision':[18,10]}
+        results[task]={'direccion':direction,'alturas':heights,'hashes':hashes,'escala':1,'ancla':pivot,'colision':[18,10]}
     (out/('recoleccion-'+mode+'.json')).write_text(json.dumps(results,indent=2),encoding='utf8')

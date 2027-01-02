@@ -1,4 +1,4 @@
-# Zirion Studio · ZS.2.4.1
+# Zirion Studio · ZS.2.4.2
 
 El usuario dirige la parte creativa. Responde en español. Al empezar confirma rama y revisión, lee docs/DECISIONES.md y docs/ROADMAP.md y consulta los documentos del área. Para operar el equipo usa docs/ZIRION_STUDIO.md.
 
@@ -24,3 +24,5 @@ Antes de crear o cambiar recursos lee docs/ARTE_PIXEL.md. Aplica el límite de 1
 El catálogo tiene 14 perfiles, máximo tres simultáneos. El integrador coordina a artist, pixel_artist, animator y technical_artist según la tarea. Pide a visual_qa una revisión independiente de la referencia y de las capturas. Consulta la guía para las rondas y los niveles de verificación.
 
 Para movimiento del explorador consulta docs/MOVIMIENTO_241.md. La comprobación de las poses originales y la simulación de acciones en Phaser complementan las pruebas de calidad del piloto.
+
+Para acciones de herramienta, combate y pesca consulta docs/ACCIONES_242.md. Mantén separados el reloj de juego y la presentación. Verifica tanto las referencias de arte como los controles de la partida.

@@ -15,7 +15,7 @@ export function paint241(ctx,id,i,dir,v,look=0,kit=[],item='',food='',terrain='d
   return ritual241(ctx,id,i,dir,choice,look,kit,food)
  }
  function act(type,j,held=item,mode='',strength=1){
-  motion241(ctx,type,dir,j,look,kit,held==='sword',zsHeldPainter(held,type,kit),held,v,mode,strength)
+  motion241(ctx,type,dir,j,look,kit,held==='sword',zsHeldPainter(held,mode==='stow'&&!item?'preview241':type,kit),held,v,mode,strength)
  }
  if(id<=3){
   act(['','idle','walk','run'][id],i);

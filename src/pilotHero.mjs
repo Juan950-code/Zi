@@ -1,10 +1,31 @@
 import {zsJobs} from './spriteEngine.mjs';
 import {drawHeldItem} from './animations.mjs';
 import {infoTool} from './implements.mjs';
+// El inventario registra el pincel al iniciar. Así los dibujos de combate y
+// oficios pueden compartir la base del explorador sin importaciones circulares.
+let zsEquipPainter242;
+export function zsUseHeld242(painter){zsEquipPainter242=painter}
+
+// El mismo esmalte que en el icono, a escala 1 en la mano y 2 en la ficha.
+export function zs242Shield(ctx,x,y,scale=1){
+ const widths=[1,4,7,9,9,9,9,9,9,9,9,9,9,8,8,7,6,5,4,3,1,0];
+ const jewel=['#eaffff','#76efff','#10abd9','#191326','#ffcc4f','#883c2a'];
+ for(let j=-10;j<=11;j++){
+  const w=widths[j+10];
+  for(let i=-w;i<=w;i++){
+   const e=Math.min(w-Math.abs(i),j+10,11-j),q=Math.round(Math.abs(i)*1.25)+Math.abs(j);
+   ctx.fillStyle=jewel[q]||(e===0?'#191326':e===1?'#ffda71':e===2?'#d97931':i<0?'#185592':'#16275c');
+   ctx.fillRect(x+i*scale,y+j*scale,scale,scale)
+  }
+ }
+}
+
 // Las herramientas giran alrededor del puño. Muestreo inverso sobre píxeles enteros
 // para evitar bordes borrosos y huecos al dibujar mangos de un píxel.
-export function zsHeldPainter(item,action,kit){
+export function zsHeldPainter(item,action,kit=[]){
  if(!item||item==='sword'||item==='fists')return null;
+ const carried=zsEquipPainter242?.(item,action,kit);
+ if(carried)return carried;
  const meta=infoTool(item),kind=meta?.f||item,attack=action==='attack';
  const mining=kind==='pickaxe'&&action==='mine';
  return (ctx,x,y,a,i)=>{
@@ -205,7 +226,7 @@ export function paintHeroFrame(ctx,action,dir,i,look=0,kit=[],armed=true,paintTo
   }
   if(sign<0&&kit[5]){
    if(kit[5]==='shield'){
-    box(x-5,y-5,11,12,gold);box(x-4,y-4,9,10,'#77402c');r(x-1,y-3,3,8,gold);r(x-3,y,7,2,shine);return
+    zs242Shield(ctx,x,y);return
    }
    const on=kit[14]!==false,low=kit[10]&&!kit[12]&&i%4<2;
    if(kit[5].endsWith('Lamp')){

@@ -1,5 +1,7 @@
 import {species} from './config.mjs';
 import {outfits} from './wardrobe.mjs';
+import {grades} from './implements.mjs';
+import {zs242Moves} from './runtime242.mjs';
 
 // Cada acción comparte identificador y variante con el pintor del juego.
 export const zs241Gallery={
@@ -17,6 +19,14 @@ export function pilotHTML(){
  const poses=reserved=>Object.entries(zs241Gallery)
   .filter(([k])=>['trail','seal'].includes(k)===reserved)
   .map(([k,[id,,name]])=>option([k,String(id).padStart(2,'0')+' · '+name])).join('');
+ // Se mantienen los valores de las tres acciones que ya tenía el piloto.
+ const aliases={axe:'chop',pickaxe:'mine',sword:'attack'};
+ const groups=['Oficios','Río y granja','Minería y taller','Combate'].map((name,group)=>{
+  const options=Object.values(zs242Moves).filter(m=>m.group===group).map(m=>
+   `<option value="${aliases[m.key]||m.key}" data-move="${m.key}">${m.num}${m.rec} · ${m.name}</option>`).join('');
+  return `<optgroup label="${name} · ZS.2.4.2">${options}</optgroup>`
+ });
+ const materials=grades.map(([name],i)=>option([i,name[0].toUpperCase()+name.slice(1)])).join('');
  const meals=[['berries','Bayas'],['apple','Manzana'],['mushroom','Hongo'],['roast','Hongo asado'],
   ['milk','Leche'],['omelet','Tortilla'],['custard','Flan'],...species.map(([name],i)=>['grill'+i,name+' a la parrilla'])];
  return `<div class="artLab">
@@ -30,13 +40,14 @@ export function pilotHTML(){
       <button type="button" id="artNext" aria-label="Fotograma siguiente" title="Fotograma siguiente">+</button>
       <input id="artScrub" type="range" min="0" max="7" step="1" value="0" aria-label="Elegir fotograma">
      </div>
-     <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+     <div class="artPlayback">
       <select id="artSpeed" aria-label="Velocidad de reproducción" style="background:#352037">
        <option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option>
       </select>
-      <select id="artOutfit" aria-label="Atuendo de prueba" style="flex:1;background:#352037">
+      <select id="artOutfit" aria-label="Atuendo de prueba" style="background:#352037">
        ${outfits.map((name,i)=>option([i,name])).join('')}
       </select>
+      <button type="button" id="artHit" hidden>Ver contacto</button>
      </div>
     </div>
     <div class="artSpec">
@@ -48,13 +59,15 @@ export function pilotHTML(){
       </dl>
       <label id="artMove" for="artAction">Acción<select id="artAction" style="flex:1">
        <optgroup label="Movimiento · ZS.2.4.1">${poses(false)}</optgroup>
-       <optgroup label="Combate y recursos">
-        <option value="attack">Atacar</option><option value="gather">Recoger a mano</option>
-        <option value="chop">Talar con hacha</option><option value="mine">Picar roca</option>
-       </optgroup>
+       <option value="gather">Recoger a mano</option>
+       ${groups.join('')}
        <optgroup label="Solo en el taller">${poses(true)}</optgroup>
       </select></label>
       <label id="artMenu" for="artFood" style="display:flex;align-items:center;gap:6px" hidden>Comida<select id="artFood" style="flex:1;background:#352037">${meals.map(option).join('')}</select></label>
+      <div id="artTool" hidden>
+       <label id="artMetal" for="artMaterial">Material<select id="artMaterial">${materials}</select></label>
+       <button type="button" id="artWear" aria-pressed="false">Sin desgaste</button>
+      </div>
       <div id="artTurn">
        <button type="button" id="artLeft" aria-label="Girar a la izquierda">◀</button>
        <span id="artDirection" aria-live="polite"></span>

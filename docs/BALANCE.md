@@ -1,5 +1,9 @@
 # Referencia de talleres · T.2.4.2d.2a.1
 
+## ZS.2.4.2 · Oficios, pesca y combate
+
+La ventana de ataque sigue durando 220 ms. Una pulsación aceptada mantiene el daño y coste de su arma. Se alternan las dos secuencias de puños. Los ensayos de J sin objetivo se permiten solo en el campamento desechable. La tala, el pico y los oficios conservan sus tiempos base de contacto de 525, 500 y 520 ms, con los modificadores de herramienta y equipamiento vigentes. El sondeo, los pedidos y la pesca usan sus reglas previas. Retirar un lance conserva su coste. Cancelar una tarea de recolección antes del contacto no consume la herramienta.
+
 ## ZS.2.4.1 · Movimiento del explorador
 
 Los 15 PV de daño efectivo marcan solo el cambio de gesto. La reacción visual dura 240 ms. El ciclo del visor de alimentación ocupa 900 ms y en juego se adapta a los 850 ms del bocado. La rodada conserva 240 ms, la caída y el renacimiento duran 1.200 ms cada uno, y se conservan los 5 s de protección al reaparecer. La herramienta se prepara dentro del tiempo de trabajo. Una secuencia de golpes encadenados evita volver a sacarla. No se cambian precios, recetas, recompensas ni tiempos de producción.

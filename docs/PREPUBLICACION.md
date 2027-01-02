@@ -1,5 +1,9 @@
 # Control de entrega
 
+## ZS.2.4.2 · Oficios, pesca y combate
+
+Usar la [guía de acciones](ACCIONES_242.md). Conservar las dos referencias originales y el control de los tres iconos renovados. Verificar el resultado real de la ruleta y un cambio de pedido durante el golpe en el panel. Revisar la primera pose de la lanza, el contacto y la posición del personaje al usar Esc. Excluir del repositorio las grabaciones, copias de Phaser, paquetes y registros del entorno de pruebas.
+
 ## ZS.2.4.1 · Movimiento del explorador
 
 Antes de publicar una actualización de movimiento consulta [la guía de verificación](MOVIMIENTO_241.md). Conserva el paquete de propuestas y el registro de texturas previo fuera de la carpeta de resultados. Prueba el campamento a 30 y 60 FPS simulados, verifica el archivo autónomo sin conexión y revisa la tala en sus cuadros de elevación. La comprobación de perfiles aislados describe la configuración. La activación de un equipo completo requiere su propia ronda.

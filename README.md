@@ -1,6 +1,6 @@
 # Zirion · The First Flame
 
-Juego de supervivencia y exploración en pixel art. **ZS.2.4.1** renueva el movimiento del explorador sobre la versión jugable **T.2.4.2d.2b.3b.3b.1** de la rama JSupervivencia. La revisión de partida es `0932c01`. El formato de las partidas se conserva.
+Juego de supervivencia y exploración en pixel art. **ZS.2.4.2** incorpora 19 animaciones de oficios, pesca, ganadería y combate sobre la versión jugable **T.2.4.2d.2b.3b.3b.1** de la rama JSupervivencia. La revisión de partida es `dd67c2e`. El formato de las partidas se conserva.
 
 ## Prueba sin afectar tu progreso
 
@@ -12,8 +12,10 @@ Juego de supervivencia y exploración en pixel art. **ZS.2.4.1** renueva el movi
 
 **Continuar** abre una partida normal. Cada origen del navegador gestiona su propio almacenamiento. El HTML descargado puede tener ranuras distintas a las de Pages.
 
+El cofre de la izquierda incluye herramientas y armas de práctica. Retíralas con **E** y equípalas con **U**. Ensaya **J** sin objetivo, **Z** con el pico de sondeo, **P** en el río y **G** para ganadería. Con **Esc** puedes cancelar una recolección antes del impacto.
+
 ## Desarrollo
 
-Desde la raíz del proyecto, ejecuta `python -m http.server 8000` y abre la página local en el puerto 8000. La versión modular carga Phaser 3.80.1 desde jsDelivr. Para construir la versión sin conexión ejecuta `node build.mjs phaser.js Zirion-ZS.2.4.1.html` con la distribución de Phaser 3.80.1 de index.html.
+Desde la raíz del proyecto, ejecuta `python -m http.server 8000` y abre la página local en el puerto 8000. La versión modular carga Phaser 3.80.1 desde jsDelivr. Para construir la versión sin conexión ejecuta `node build.mjs phaser.js Zirion-ZS.2.4.2.html` con la distribución de Phaser 3.80.1 de index.html.
 
-La [guía de movimiento](docs/MOVIMIENTO_241.md) recoge la selección aprobada, los criterios de aceptación y los comandos de prueba. La [guía del equipo](docs/ZIRION_STUDIO.md) describe los perfiles de Zirion Studio.
+La [guía de acciones](docs/ACCIONES_242.md) recoge la selección aprobada, los criterios de aceptación y los comandos de prueba. La [guía del equipo](docs/ZIRION_STUDIO.md) describe los perfiles de Zirion Studio.

@@ -1,5 +1,9 @@
 # Decisiones vigentes
 
+## ZS.2.4.2 · Oficios, pesca y combate
+
+El 1 de enero de 2027 se aprobó implementar las 19 variantes de la [selección de acciones](ACCIONES_242.md) y los puntos 20 a 34. Los dibujos del visor y de las acciones comparten generadores. Se conservan los pasos y la guardia perfecta de ZS.2.4.1. El campamento temporal incluye un cofre de ensayo y permite practicar J sin enemigo. Se aprobó integrar ZS.2.4.2 en la rama `JSupervivencia` de `Juan950-code/Zi`.
+
 ## ZS.2.4.1 · Movimiento del explorador
 
 Selección aprobada el 30 de diciembre de 2026. B para respiración, caminata y carrera, A para la rodada, B para la guardia y el bloqueo perfecto. A y B según el daño, B para la caída, A para Primera Llama y alimento según la ración. Los dos gestos de interacción y ambas transiciones se conservan. La estela y el sello permanecen en el Taller. El campamento de prueba es temporal. El usuario autorizó la integración de ZS.2.4.1 en JSupervivencia después de recibir la versión de prueba.

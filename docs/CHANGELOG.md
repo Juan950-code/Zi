@@ -1,5 +1,9 @@
 # Historial
 
+## ZS.2.4.2 · Oficios, pesca y combate
+
+Se añadieron 19 animaciones en ocho direcciones, 67 iconos, guías de agarre, desgaste y selección de materiales en el Taller. La ruleta determina la captura antes de que aparezca el pez. La mesa conserva el movimiento aunque termine un pedido. Esc permite interrumpir la recolección antes de gastar el uso. La [guía de acciones](ACCIONES_242.md) explica los controles y las pruebas.
+
 ## ZS.2.4.1 · Movimiento del explorador
 
 Doce familias de movimiento en ocho direcciones y un Taller ampliado. El explorador rueda, se cubre, bloquea, reacciona a los golpes, cae, revive, come y trabaja con los fotogramas aprobados. Se añadió visibilidad de mochila en U y se equipó al campamento temporal con escudo y alimentos. Integración en JSupervivencia sobre 0932c01. Véase [el detalle de los 22 puntos](MOVIMIENTO_241.md).

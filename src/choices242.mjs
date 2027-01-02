@@ -1,0 +1,1 @@
+export const choices242=Object.freeze({axe:'B',pickaxe:'A',shovel:'B',hammer:'A',sickle:'B',knife:'A',rod:'B',net:'B',bucket:'B',milk:'A',shears:'B',sonarPick:'B',heavyHammer:'B',perfect:'B',sword:'B',spear:'A',bow:'B',fists:'A',shield:'B'});

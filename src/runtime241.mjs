@@ -84,7 +84,7 @@ export function zs241Show(img,id,i,dir,v,look,kit,item='',food='',terrain='dust'
  else if(img.frame.name!==frame)img.setFrame(frame);
  const {size,x,y,scale}=zsHeroSpec;
  img.setPosition(0,0).setOrigin(x/size,y/size).setScale(scale).setRotation(0);
- img.zs241={id,v,i,dir,item,food,terrain}
+ img.zs242=null;img.zs241={id,v,i,dir,item,food,terrain}
 }
 // Una misma fase de zancada al pasar de andar a correr evita cambiar de pie de apoyo.
 export function zs241Gait(state,next,ms,rate){
@@ -113,7 +113,7 @@ export function zs241Interaction(canvas,img,chest,i,kit,stationId){
  const f=zsSource(scene,img.texture.key,img.frame.name);
  const custom=stationId&&!['chest','workbench'].includes(stationId)&&scene.textures.exists('v3'+stationId);
  const obj=custom?zsSource(scene,'v3'+stationId):zsSource(scene,chest?'zsChest':'zsBench',chest?zs241Lid(i):0);
- const dir=img.zs241.dir,[u,v]=zs241Vector(dir);
+ const dir=(img.zs242||img.zs241).dir,[u,v]=zs241Vector(dir);
  const sx=Math.round(u*(chest?43:60)),sy=Math.round(v*(chest?32:36));
  const x=76-Math.round(sx*.58),y=73-Math.round(sy*.45)-(chest?3:6);
  c.clearRect(0,0,152,96);
@@ -122,9 +122,9 @@ export function zs241Interaction(canvas,img,chest,i,kit,stationId){
  const w=Math.round(obj.w*ratio),h=Math.round(obj.h*ratio);
  const station=()=>c.drawImage(obj.image,obj.x,obj.y,obj.w,obj.h,Math.round(x+sx-w/2),y+sy+(chest?4:14)-h,w,h);
  if(v<=.5)station();
- put(f,x-48,y-58);
+ put(f,x-(f.w===128?64:48),y-(f.h===128?80:58));
  if(v>.5)station();
- if(!chest&&!kit[12])zs241Spark(i,dir,(px,py,w,h,color)=>{
+ if(!img.zs242&&!chest&&!kit[12])zs241Spark(i,dir,(px,py,w,h,color)=>{
   c.fillStyle='#'+color.toString(16);c.fillRect(x+px,y+py,w,h)
  })
 }

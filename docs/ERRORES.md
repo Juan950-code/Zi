@@ -1,5 +1,11 @@
 # Auditoría inicial ZS.1 · 783c07b
 
+## ZS.2.4.2 · Oficios, pesca y combate
+
+Al completar un pedido, la reconstrucción del panel detenía el martillo. Ahora se conserva el mismo lienzo y reloj al refrescar la estación. En pesca, el cambio de fase omitía la pose de entrada de la boya. También se perdía el nivel de la caña al salir del carrete. Se ajustó la transición y se mantiene la herramienta hasta la retirada. El sedal se limpia al abrir la ruleta para evitar una segunda boya.
+
+La primera pose de lanza terminaba antes de un paso de 60 Hz. La preparación se prolonga una fracción de fotograma y esa diferencia desaparece en el contacto. La prueba de acciones exige todos los dibujos de combate a 60 Hz. Se verifican además los dos martillos con un pedido que finaliza a los 0,4 s y los finales de pesca con cancelación, fallo y captura. En el control del piloto se corrigió una transcripción de alturas de recolección a mano tras cotejar las doce huellas de la versión anterior.
+
 ## ZS.2.4.1 · Movimiento del explorador
 
 Se corrigió el retroceso no deseado al pulsar L sin dirección. La esquiva sigue la orientación del explorador incluso en diagonal. Durante el bocado se impide soltar la ración con Q y se valida la pila antes de consumirla. El hacha podía cruzar el ojo al pasar de la preparación al golpe. La tala comparte ahora los cuadros 10 a 21 de 12B con la muestra y se valida su agarre en las ocho direcciones. Al romperse la herramienta se omite el gesto de guardarla.

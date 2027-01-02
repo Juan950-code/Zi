@@ -1,6 +1,6 @@
 import {zsJobs} from './spriteEngine.mjs';
 import {infoTool} from './implements.mjs';
-import {zirconBlade,zirconHair} from './pilotHero.mjs';
+import {zirconBlade,zirconHair,zs242Shield} from './pilotHero.mjs';
 
 // ZS.2.4.1 · El pivote, los colores y el agarre son los del piloto a escala 1.
 export function motion241(ctx,action,dir,i,look=0,kit=[],armed=true,paintTool=null,item='',v='A',mode='',strength=1){
@@ -159,7 +159,7 @@ export function motion241(ctx,action,dir,i,look=0,kit=[],armed=true,paintTool=nu
   }
   if(sign<0&&kit[5]){
    if(kit[5]==='shield'){
-    box(x-5,y-5,11,12,gold);box(x-4,y-4,9,10,'#77402c');r(x-1,y-3,3,8,gold);r(x-3,y,7,2,shine);return
+    zs242Shield(ctx,x,y);return
    }
    const on=kit[14]!==false,low=kit[10]&&!kit[12]&&i%4<2;
    if(kit[5].endsWith('Lamp')){
